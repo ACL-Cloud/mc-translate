@@ -54,8 +54,8 @@ fn clean(j: &Jar, to: &Path) -> Result<(), String> {
 /// Same class name with other content in two plugins: one program cannot hold both.
 pub fn clash<'a>(j: &Jar, taken: &'a [&Jar], platform: impl Fn(&str) -> bool) -> Option<(String, Option<&'a str>)> {
     for (n, b) in &j.class_bytes {
-        if shared(n) && platform(n) { continue; }
-        if platform(n) || shared(n) { return Some((n.replace('/', "."), None)); }
+        if shared(n) { continue; }
+        if platform(n) { return Some((n.replace('/', "."), None)); }
         if let Some(o) = taken.iter().find(|o| o.class_bytes.get(n).is_some_and(|x| x != b)) { return Some((n.replace('/', "."), Some(&o.yml.name))); }
     }
     None

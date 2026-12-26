@@ -44,6 +44,7 @@ const NO_EFFECT: &[&str] = &[
 const LOCAL_EVENTS: &[&str] = &["org/bukkit/event/server/PluginEnableEvent", "org/bukkit/event/server/PluginDisableEvent", "org/bukkit/event/server/ServiceRegisterEvent", "org/bukkit/event/server/ServiceUnregisterEvent", "org/bukkit/event/inventory/InventoryOpenEvent"];
 
 const EVENTS_SOURCE: &str = include_str!("../../../shim/src/nativehost/Events.java");
+const EVENT_GAPS: &str = include_str!("../../../shim/event-gaps.txt");
 const HARMLESS: &str = include_str!("../../../shim/memory-ok.txt");
 
 pub struct Platform {
@@ -146,8 +147,7 @@ impl Platform {
     /// None when the call works, or the problem.
     fn check(&self, r: &MemberRef, depth: u8) -> Option<Problem> {
         if let Some((_, to)) = LINKED.iter().find(|(i, _)| *i == r.class) {
-            let ask = if r.class == "org/bukkit/Bukkit" { self.find(to, &r.name, &r.desc) } else { self.find(to, &r.name, &r.desc) };
-            let Some((k, m)) = ask else { return if self.find(&r.class, &r.name, &r.desc).is_some() { None } else { Some(Problem::Missing) } };
+            let Some((k, m)) = self.find(to, &r.name, &r.desc) else { return if self.find(&r.class, &r.name, &r.desc).is_some() { None } else { Some(Problem::Missing) } };
             if k.name.starts_with("nativehost/") { return None; }
             if Self::unfinished(m) || m.access & 0x400 != 0 { return Some(Problem::Missing); }
             if k.name.starts_with("org/mockbukkit/") {
@@ -160,6 +160,10 @@ impl Platform {
                 let same = self.supers(to).contains(&c.class);
                 self.check(&if same { MemberRef { class: r.class.clone(), ..c.clone() } } else { c.clone() }, depth + 1)
             });
+        }
+        if r.class.contains("/event/") {
+            let gap = |c: &str| EVENT_GAPS.lines().any(|l| l.split_once('.').is_some_and(|(e, m)| m == r.name && c.rsplit('/').next() == Some(e)));
+            if gap(&r.class) { return Some(Problem::NoEffect); }
         }
         if NO_EFFECT.iter().any(|p| r.class.starts_with(p)) { return Some(Problem::NoEffect); }
         if r.class.starts_with("org/bukkit/entity/") && r.class != "org/bukkit/entity/EntityType" { return Some(Problem::NoEffect); }
