@@ -174,10 +174,13 @@ impl Link {
 
     fn route(self: &Arc<Self>, f: Frame, main: &Sender<Frame>) {
         let key = if f.kind == RESULT || f.kind == ERROR { f.id } else { f.parent };
-        let to = self.waiting.lock().unwrap().get(&key).cloned();
-        let f = match to {
-            Some(tx) => match tx.send(f) { Ok(()) => return, Err(e) => e.0 },
-            None => f,
+        // Sent under the lock: a request that ends removes itself first, then reads what is left.
+        let f = {
+            let waiting = self.waiting.lock().unwrap();
+            match waiting.get(&key) {
+                Some(tx) => match tx.send(f) { Ok(()) => return, Err(e) => e.0 },
+                None => f,
+            }
         };
         if f.kind == CALL || f.kind == CAST { let _ = main.send(f); }
     }

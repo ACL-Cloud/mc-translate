@@ -28,11 +28,11 @@ fn run(a: &[String]) -> Result<(), String> {
         None => Err(USAGE.into()),
         Some("serve") => {
             let [_, socket, work] = words[..] else { return Err(USAGE.into()) };
-            let s = Box::leak(Box::new(serve::Service { platform: platform()?, home: home(), work: work.into(), queue: Default::default() }));
+            let s = Box::leak(Box::new(serve::Service { platform: platform()?, home: home(), work: work.into(), queue: Default::default(), kit: serve::kit(&home())? }));
             s.run(socket.as_ref())
         }
         Some("build") if words.len() > 2 => {
-            let s = serve::Service { platform: platform()?, home: home(), work: words[1].into(), queue: Default::default() };
+            let s = serve::Service { platform: platform()?, home: home(), work: words[1].into(), queue: Default::default(), kit: serve::kit(&home())? };
             let files: Vec<_> = words[2..].iter().map(|f| (f.to_string(), PathBuf::from(f))).collect();
             let o = s.translate(&files, &s.work.join("build"), &mut |m| eprintln!("{m}"))?;
             for (f, why) in &o.refused { println!("refused {f}: {why}"); }

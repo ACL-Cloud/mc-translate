@@ -16,7 +16,23 @@ use std::{
 const MAX_PLUGINS: usize = 100;
 const MAX_JAR: u64 = 64 << 20;
 
-pub struct Service { pub platform: Platform, pub home: PathBuf, pub work: PathBuf, pub queue: Mutex<()> }
+pub struct Service { pub platform: Platform, pub home: PathBuf, pub work: PathBuf, pub queue: Mutex<()>, pub kit: String }
+
+/// Identity of everything we add to the plugins: a build is only reused with the same.
+pub fn kit(home: &Path) -> Result<String, String> {
+    fn add(d: &Path, all: &mut String) -> std::io::Result<()> {
+        let mut l: Vec<_> = fs::read_dir(d)?.collect::<Result<_, _>>()?;
+        l.sort_by_key(|e| e.file_name());
+        for e in l {
+            let p = e.path();
+            if p.is_dir() { add(&p, all)?; } else { *all += &format!("{} {}\n", p.display(), build::sum(&fs::read(&p)?)); }
+        }
+        Ok(())
+    }
+    let mut all = env!("CARGO_PKG_VERSION").to_string();
+    for d in ["shim", "libs", "meta"] { add(&home.join(d), &mut all).map_err(|e| format!("{d}: {e}"))?; }
+    Ok(build::sum(all.as_bytes()))
+}
 
 pub struct Outcome { pub accepted: Vec<String>, pub refused: Vec<(String, String)>, pub built: Option<build::Built> }
 
@@ -46,7 +62,7 @@ impl Service {
         let built = if keep.is_empty() { None } else {
             let _one = self.queue.lock().unwrap_or_else(|e| e.into_inner());
             // Same plugins, same translation: one build serves every server which supplies these files.
-            let mut key = env!("CARGO_PKG_VERSION").to_string() + &build::sum(&fs::read(self.home.join("meta/reachability-metadata.json")).unwrap_or_default());
+            let mut key = self.kit.clone();
             for j in &keep {
                 let path = &files.iter().find(|f| open.iter().any(|o| o.0 == f.0 && std::ptr::eq(&o.1, *j))).ok_or("lost file")?.1;
                 key += &build::sum(&fs::read(path).map_err(|e| e.to_string())?);
