@@ -48,7 +48,7 @@ enabled = false
 [plugins]
 ask_permission_confirmation = false
 ''')
-s = qalib.Srv('mct-' + kind, d, cmd, cpus=os.environ.get('CPUS', '0-3'), mem='3G', env=env, port=PORT)
+s = qalib.Srv('mct-' + kind, d, cmd, cpus='4-11', mem='3G', env=env, port=PORT)
 facts = {'kind': kind}
 start = s.wait(900)
 facts['start_s'] = start

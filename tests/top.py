@@ -1,0 +1,30 @@
+#!/usr/bin/env python3
+"""top.py paper|dev|native [-j N] [KEY...]: runs the case of each plugin of the frozen list (cases/KEY.json, or a start-up check).
+Results in runs/top/KIND/KEY. dev: the plugin side runs on a JVM of the test machine, to find problems quickly; never counted as a success."""
+import json, os, subprocess, sys, threading, queue
+T = '/opt/mc-translate'; here = os.path.dirname(os.path.abspath(__file__)) + '/top100'
+a = sys.argv[1:]; kind = a.pop(0); n = int(a[a.index('-j') + 1]) if '-j' in a else 3
+if '-j' in a: del a[a.index('-j'):a.index('-j') + 2]
+all_ = {e['key']: e for e in json.load(open(here + '/list.json'))}; deps = json.load(open(here + '/deps.json'))
+keys = a or [k for k in all_ if os.path.exists(f'{T}/top/jars/{k}.jar')]
+q = queue.Queue(); [q.put(k) for k in keys]
+def smoke(k):
+    import zipfile, re
+    z = zipfile.ZipFile(f'{T}/top/jars/{k}.jar'); y = z.read(all_[k]['yml'][0]).decode('utf8', 'replace')
+    name = re.search(r'^name:\s*[\'"]?([^\'"\r\n#]+)', y, re.M)[1].strip()
+    return [['alice', 'join', 4], ['console', 'op alice0', 1], ['alice', 'say /version ' + name, 1], ['alice', 'say /plugins', 1]]
+def work(i):
+    while True:
+        try: k = q.get_nowait()
+        except queue.Empty: return
+        out = f'{T}/runs/top/{kind}/{k}'; os.makedirs(os.path.dirname(out), exist_ok=True)
+        c = f'{here}/cases/{k}.json'
+        if not os.path.exists(c): c = f'{T}/work/smoke-{k}.json'; json.dump(smoke(k), open(c, 'w'))
+        env = dict(os.environ, STEPS=c, SLIM='1', PORT=str({'paper': 25640, 'dev': 25660, 'native': 25680}[kind] + i), SEED_DIR=f'{here}/seed/{k}', PUMPKIN=os.environ.get('PUMPKIN', T + '/bin/pumpkin'))
+        if kind == 'dev': env.update(BRIDGE=T + '/bin/dev/plugin_bridge.so', PLUGIN_BRIDGE_DEV=T + '/repo/tests/devprog.sh')
+        jars = [f'{T}/top/jars/{x}.jar' for x in deps.get(k, []) + [k]]
+        with open(out + '.txt', 'w') as o:
+            try: r = subprocess.run(['timeout', '420', 'python3', T + '/repo/tests/scenario.py', 'paper' if kind == 'paper' else 'native', out, *jars], stdout=o, stderr=o, env=env).returncode
+            except Exception as x: r = x
+        print(k, r, flush=True)
+ts = [threading.Thread(target=work, args=(i,)) for i in range(n)]; [t.start() for t in ts]; [t.join() for t in ts]

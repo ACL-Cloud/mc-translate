@@ -96,6 +96,7 @@ pub fn build(jars: &[&Jar], events: &BTreeSet<String>, home: &Path, work: &Path,
         "NoNewPrivileges=yes", "CapabilityBoundingSet=", "RestrictAddressFamilies=AF_UNIX", "MemoryMax=11G", "MemorySwapMax=0", "TasksMax=512", "RuntimeMaxSec=1500", "Nice=19", "LimitFSIZE=1G", "Environment=PATH=/usr/bin:/bin HOME=/tmp"] {
         c.arg("-p").arg(p);
     }
+    if let Ok(cpus) = std::env::var("PLUGIN_TRANSLATE_CPUS") { c.arg("-p").arg(format!("AllowedCPUs={cpus}")); }
     let out = work.join("out");
     std::os::unix::fs::chown(&out, Some(0), Some(0)).ok();
     fs::set_permissions(&out, std::os::unix::fs::PermissionsExt::from_mode(0o1777)).map_err(io)?;

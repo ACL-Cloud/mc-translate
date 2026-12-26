@@ -1,0 +1,5 @@
+{"viabackwards":["viaversion"],"viarewind":["viaversion","viabackwards"],"worldguard":["worldedit"],"essentialsxspawn":["essentialsx"],"essentialsxchat":["essentialsx","vault"],
+"essentialsxprotect":["essentialsx"],"ajleaderboards":["placeholderapi"],"multiverse-inventories":["multiverse-core"],"multiverse-portals":["multiverse-core"],"multiverse-netherportals":["multiverse-core"],
+"interactivechat":["placeholderapi","vault","protocollib"],"skbee":["skript"],"skript-reflect":["skript"],"worldguard-extra-flags":["worldedit","worldguard"],"worldguardextraflagsplus":["worldedit","worldguard"],
+"chunkyborder":["chunky"],"economyshopgui":["vault","essentialsx"],"deluxemenus":["placeholderapi"],"quickshop-hikari":["vault","essentialsx"],"vault":["essentialsx"],"vaultunlocked":["essentialsx"],
+"fancyholograms":[],"commandwhitelistspigot":[]}

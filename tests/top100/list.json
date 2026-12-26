@@ -1,0 +1,1548 @@
+[
+ {
+  "name": "LuckPerms",
+  "key": "luckperms",
+  "servers": 108000,
+  "basis": "est",
+  "source": "mr:luckperms",
+  "mc": "1.8.9",
+  "version": "v5.5.95-bukkit",
+  "size": 1509558,
+  "sha256": "f559bad1effa0eaa00f44191d13512dcce962f271186043ed7ee1c10f39f36cf",
+  "url": "https://cdn.modrinth.com/data/Vebnzrzj/versions/kDV5uNjT/LuckPerms-Bukkit-5.5.95.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 1
+ },
+ {
+  "name": "ViaVersion",
+  "key": "viaversion",
+  "servers": 98100,
+  "basis": "est",
+  "source": "mr:viaversion",
+  "mc": "26.4.1",
+  "version": "5.13.3-SNAPSHOT+1184",
+  "size": 6611707,
+  "sha256": "562fc8b5df9413efcd91f69b8e26aa65da4286ff21ca97d01866a42147a07ded",
+  "url": "https://cdn.modrinth.com/data/P1OZGk5p/versions/qHLCvk7T/ViaVersion-5.13.3-SNAPSHOT.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 2
+ },
+ {
+  "name": "PlaceholderAPI",
+  "key": "placeholderapi",
+  "servers": 64980,
+  "basis": "bstats",
+  "source": "mr:placeholderapi",
+  "mc": "26.4",
+  "version": "2.12.3",
+  "size": 1160690,
+  "sha256": "fde03259f5af6938f3c33eeb4d814000a1adabf1d2304ce14970be81f609a437",
+  "url": "https://cdn.modrinth.com/data/lKEzGugV/versions/pIvQcXW8/PlaceholderAPI-2.12.3.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 3
+ },
+ {
+  "name": "packetevents",
+  "key": "packetevents",
+  "servers": 64702,
+  "basis": "bstats",
+  "source": "mr:packetevents",
+  "mc": "26.4",
+  "version": "2.15.1+spigot",
+  "size": 5982960,
+  "sha256": "7574f06ce5bbe2fc6c342c220465eeba4bae95b1aa9765d7ae2c636f370ddd53",
+  "url": "https://cdn.modrinth.com/data/HYKaKraK/versions/qayhOCO2/packetevents-spigot-2.15.1.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 4
+ },
+ {
+  "name": "EssentialsX",
+  "key": "essentialsx",
+  "servers": 64645,
+  "basis": "bstats",
+  "source": "mr:essentialsx",
+  "mc": "26.4.1",
+  "version": "2.22.1",
+  "size": 4825842,
+  "sha256": "0ca91cd8bdc0f05cdfa38f3d891bb51638f499ed02448259d5d677f566e0347f",
+  "url": "https://cdn.modrinth.com/data/hXiIvTyT/versions/B0EYVC8h/EssentialsX-2.22.1.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 5
+ },
+ {
+  "name": "WorldEdit",
+  "key": "worldedit",
+  "servers": 60618,
+  "basis": "bstats",
+  "source": "mr:worldedit",
+  "mc": "26.4.1",
+  "version": "7.4.7-beta-01",
+  "size": 8028931,
+  "sha256": "2c93b35abf43251dc82f07cdf22fc1c9496498228359a31267b797970ad0883e",
+  "url": "https://cdn.modrinth.com/data/1u6JkXh5/versions/zKJ4fmA9/worldedit-bukkit-7.4.7-beta-01.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 6
+ },
+ {
+  "name": "Floodgate",
+  "key": "floodgate",
+  "servers": 59800,
+  "basis": "share",
+  "source": "url:https://download.geysermc.org/v2/projects/floodgate/versions/latest/builds/latest/downloads/spigot",
+  "version": "",
+  "size": 11561378,
+  "sha256": "139e2cf7fbe5cc58f2533c1fc560395cbf1b7cd304667c6b19537e1486c628f1",
+  "url": "https://download.geysermc.org/v2/projects/floodgate/versions/latest/builds/latest/downloads/spigot",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 7
+ },
+ {
+  "name": "ViaBackwards",
+  "key": "viabackwards",
+  "servers": 57700,
+  "basis": "est",
+  "source": "mr:viabackwards",
+  "mc": "26.4.1",
+  "version": "5.13.2",
+  "size": 1442227,
+  "sha256": "160582b694ceb3353bcaec726bab11570c52b5349e5dec457f2ce8263c00dc85",
+  "url": "https://cdn.modrinth.com/data/NpvuJQoq/versions/dEwi3U1a/ViaBackwards-5.13.2.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 8
+ },
+ {
+  "name": "WorldGuard",
+  "key": "worldguard",
+  "servers": 56386,
+  "basis": "bstats",
+  "source": "mr:worldguard",
+  "mc": "26.4.1",
+  "version": "7.0.22",
+  "size": 1201738,
+  "sha256": "63cd44720f57312dc23bdeddab8996c4a9453f977ed7fece546fedb916e42291",
+  "url": "https://cdn.modrinth.com/data/DKY9btbd/versions/dsmlZDF4/worldguard-bukkit-7.0.22.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 9
+ },
+ {
+  "name": "SkinsRestorer",
+  "key": "skinsrestorer",
+  "servers": 49505,
+  "basis": "bstats",
+  "source": "mr:skinsrestorer",
+  "mc": "1.8",
+  "version": "15.12.7",
+  "size": 8127194,
+  "sha256": "d0e39d8bb2032e53a23ef9c9fc19bc2b8d0c08a130e28a77a9754089b4a1ccc3",
+  "url": "https://cdn.modrinth.com/data/TsLS8Py5/versions/kDI5xf0m/SkinsRestorer.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 10
+ },
+ {
+  "name": "TAB Reborn",
+  "key": "tab-reborn",
+  "servers": 49095,
+  "basis": "bstats",
+  "source": "mr:tab-was-taken",
+  "mc": "26.4",
+  "version": "6.3.0",
+  "size": 8344558,
+  "sha256": "cc3abae189503a34d4d70aa869a9d9e85f9b6328b55588d26c0fbb52bf2a2000",
+  "url": "https://cdn.modrinth.com/data/gG7VFbG0/versions/OhuNIUO2/TAB%20v6.3.0.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 11
+ },
+ {
+  "name": "Chunky",
+  "key": "chunky",
+  "servers": 48635,
+  "basis": "bstats",
+  "source": "mr:chunky",
+  "mc": "26.4.1",
+  "version": "1.5.123",
+  "size": 405400,
+  "sha256": "3666cb5fe003a977db0d4acc3519584d3a08f3ddb2d0dd9f92e99ca54e58dc3b",
+  "url": "https://cdn.modrinth.com/data/fALzjamp/versions/OHR5NWjD/Chunky-Paper-1.5.123.jar",
+  "yml": [
+   "paper-plugin.yml"
+  ],
+  "rank": 12
+ },
+ {
+  "name": "Geyser-Spigot",
+  "key": "geyser-spigot",
+  "servers": 47300,
+  "basis": "share",
+  "source": "url:https://download.geysermc.org/v2/projects/geyser/versions/latest/builds/latest/downloads/spigot",
+  "version": "",
+  "size": 54172706,
+  "sha256": "ecbb216ab4148f45eff170108ee27f39f1f419381776b3484217e860fd87e947",
+  "url": "https://download.geysermc.org/v2/projects/geyser/versions/latest/builds/latest/downloads/spigot",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 13
+ },
+ {
+  "name": "Multiverse-Core",
+  "key": "multiverse-core",
+  "servers": 43974,
+  "basis": "bstats",
+  "source": "mr:multiverse-core",
+  "mc": "1.18.2",
+  "version": "5.9.0",
+  "size": 4648725,
+  "sha256": "5eef63454113aa9a0fe1b2e7a624c24b6020b0cbd16f9b2575b102a8f719de1c",
+  "url": "https://cdn.modrinth.com/data/3wmN97b8/versions/2KFzaPNh/multiverse-core-5.9.0.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 14
+ },
+ {
+  "name": "ProtocolLib",
+  "key": "protocollib",
+  "servers": 42613,
+  "basis": "bstats",
+  "source": "gh:dmulloy2/ProtocolLib:ProtocolLib.*jar",
+  "version": "5.4.0",
+  "size": 10251186,
+  "sha256": "ee2e7ab9b5386f2d103081c4d108e61b1035df2ca692b53d6e2409fb1f5caccf",
+  "url": "https://github.com/dmulloy2/ProtocolLib/releases/download/5.4.0/ProtocolLib.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 15
+ },
+ {
+  "name": "Vault",
+  "key": "vault",
+  "servers": 42496,
+  "basis": "bstats",
+  "source": "gh:MilkBowl/Vault:Vault.*jar",
+  "version": "1.7.3",
+  "size": 272259,
+  "sha256": "a6b5ed97f43a5cf5bbaf00a7c8cd23c5afc9bd003f849875af8b36e6cf77d01d",
+  "url": "https://github.com/MilkBowl/Vault/releases/download/1.7.3/Vault.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 16
+ },
+ {
+  "name": "ItemNBTAPI",
+  "key": "itemnbtapi",
+  "servers": 42251,
+  "basis": "bstats",
+  "source": "mr:nbtapi",
+  "mc": "26.4.1",
+  "version": "2.16.2",
+  "size": 268984,
+  "sha256": "5808e514107bc6c0b62a71f1bfa0a605e5467c7983c70bae2f41ff31b17e4ef4",
+  "url": "https://cdn.modrinth.com/data/nfGCP9fk/versions/YbFHnngu/item-nbt-api-plugin-2.16.2.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 17
+ },
+ {
+  "name": "SimpleVoiceChat",
+  "key": "simplevoicechat",
+  "servers": 41300,
+  "basis": "est",
+  "source": "mr:simple-voice-chat",
+  "mc": "26.4.1",
+  "version": "bukkit-2.6.28",
+  "size": 899751,
+  "sha256": "0765ea4edcd45e244fd2aa2f96d5ccaebb29494903e7186f39ea300d575718bc",
+  "url": "https://cdn.modrinth.com/data/9eGKb6K1/versions/D1HSyonS/voicechat-bukkit-2.6.28.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 18
+ },
+ {
+  "name": "FastAsyncWorldEdit",
+  "key": "fastasyncworldedit",
+  "servers": 39212,
+  "basis": "bstats",
+  "source": "mr:fastasyncworldedit",
+  "mc": "26.3",
+  "version": "2.16.3",
+  "size": 15214397,
+  "sha256": "ee8c30a18bfc0909cb708f45a6d33c64c3e47b48b5b10d98673987b2cbdc3bce",
+  "url": "https://cdn.modrinth.com/data/z4HZZnLr/versions/lmHhJ4ZF/FastAsyncWorldEdit-Paper-2.16.3.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 19
+ },
+ {
+  "name": "CoreProtect",
+  "key": "coreprotect",
+  "servers": 34680,
+  "basis": "bstats",
+  "source": "mr:coreprotect",
+  "mc": "26.3",
+  "version": "25.0",
+  "size": 14177875,
+  "sha256": "830ae2ed497dd9859444bc7ac675b1c23f064bfdb5edeae19a5d319279c06fed",
+  "url": "https://cdn.modrinth.com/data/Lu3KuzdV/versions/PTDli43x/CoreProtect-CE-25.0.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 20
+ },
+ {
+  "name": "EssentialsXSpawn",
+  "key": "essentialsxspawn",
+  "servers": 28722,
+  "basis": "bstats",
+  "source": "mr:essentialsx-spawn",
+  "mc": "26.4.1",
+  "version": "2.22.1",
+  "size": 18670,
+  "sha256": "3b11106ea6d0ef1d977676df9a780e0be378302154a997c7da4aefa3691da064",
+  "url": "https://cdn.modrinth.com/data/sYpvDxGJ/versions/FLW2BHfp/EssentialsXSpawn-2.22.1.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 21
+ },
+ {
+  "name": "GSit",
+  "key": "gsit",
+  "servers": 25086,
+  "basis": "bstats",
+  "source": "mr:gsit",
+  "mc": "26.4.1",
+  "version": "3.9.0",
+  "size": 861357,
+  "sha256": "6e27c8624c822fcb438757f6f7081161b650d823d4f227979287a9c1d2b16799",
+  "url": "https://cdn.modrinth.com/data/GOHbQGyX/versions/qANr4L2u/GSit-3.9.0.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 22
+ },
+ {
+  "name": "Grim",
+  "key": "grim",
+  "servers": 23215,
+  "basis": "bstats",
+  "source": "mr:grimac",
+  "mc": "1.7.2",
+  "version": "2.3.75-75ee45e",
+  "size": 13359721,
+  "sha256": "02bb528ca13b58d69d1b5a674b31e2502f69a84831094a3804c0ae25e781d9d4",
+  "url": "https://cdn.modrinth.com/data/LJNGWSvH/versions/1cwHlofK/grimac-bukkit-2.3.75-75ee45e.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 23
+ },
+ {
+  "name": "Skript",
+  "key": "skript",
+  "servers": 22088,
+  "basis": "bstats",
+  "source": "mr:skript",
+  "mc": "26.3",
+  "version": "2.17.2",
+  "size": 5486335,
+  "sha256": "046d28f809b1d8834dad34ea91d727e4b25e8a2b587cbb9c80bd98482659866a",
+  "url": "https://cdn.modrinth.com/data/xFNYAvMk/versions/Wd3A3JB4/Skript-2.17.2.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 24
+ },
+ {
+  "name": "EssentialsXChat",
+  "key": "essentialsxchat",
+  "servers": 21395,
+  "basis": "bstats",
+  "source": "mr:essentialsx-chat-module",
+  "mc": "26.4.1",
+  "version": "2.22.1",
+  "size": 21980,
+  "sha256": "8df0c8bcc070cf0595938c5097454f2eeb394edcb1de862c8bba6177997d9de8",
+  "url": "https://cdn.modrinth.com/data/2qgyQbO1/versions/z6rp0f2m/EssentialsXChat-2.22.1.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 25
+ },
+ {
+  "name": "DecentHolograms",
+  "key": "decentholograms",
+  "servers": 19967,
+  "basis": "bstats",
+  "source": "mr:decentholograms",
+  "mc": "26.3",
+  "version": "2.10.2",
+  "size": 4014227,
+  "sha256": "99bc2b7b0af7846cc45d5800ea0acfae6846d479e048b8e5995c5afa53df27be",
+  "url": "https://cdn.modrinth.com/data/w02MKsTg/versions/fbE7wARc/DecentHolograms-2.10.2.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 26
+ },
+ {
+  "name": "Citizens",
+  "key": "citizens",
+  "servers": 18551,
+  "basis": "bstats",
+  "source": "url:https://ci.citizensnpcs.co/job/Citizens2/lastSuccessfulBuild/artifact/dist/target/",
+  "version": "",
+  "size": 4404543,
+  "sha256": "35cbb4c4e987c149f7db4b38ef56452cf3887081d0475f275ac217e79555c3ce",
+  "url": "https://ci.citizensnpcs.co/job/Citizens2/lastSuccessfulBuild/artifact/dist/target/Citizens-2.0.45-b4287.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 27
+ },
+ {
+  "name": "Npc Plugin by OliverHD",
+  "key": "npc-plugin-by-oliverhd",
+  "servers": 18209,
+  "basis": "bstats",
+  "source": "mr:fancynpcs",
+  "mc": "26.4.1",
+  "version": "2.13.0",
+  "size": 7470871,
+  "sha256": "37625a6415a111ad2e1025054cfa7e2cd0888fa27d3e09c1ec5b5a5e3297c18e",
+  "url": "https://cdn.modrinth.com/data/EeyAn23L/versions/dUW8LoKR/FancyNpcs-2.13.0.jar",
+  "yml": [
+   "paper-plugin.yml"
+  ],
+  "rank": 28
+ },
+ {
+  "name": "BlueMap",
+  "key": "bluemap",
+  "servers": 16650,
+  "basis": "bstats",
+  "source": "mr:bluemap",
+  "mc": "26.4.1",
+  "version": "5.31-spigot",
+  "size": 7224779,
+  "sha256": "8a1b6b9a75a626d351f7b867b41575b8182c2d16e6676c91537c58c616bf4536",
+  "url": "https://cdn.modrinth.com/data/swbUV1cr/versions/EonDa1SQ/bluemap-5.31-spigot.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 29
+ },
+ {
+  "name": "DeluxeMenus",
+  "key": "deluxemenus",
+  "servers": 16644,
+  "basis": "bstats",
+  "source": "mr:deluxemenus",
+  "mc": "26.4",
+  "version": "1.14.1-Release",
+  "size": 4075217,
+  "sha256": "ec10a1317152aa57d76eec8cb3e1e7dc7f52e45c7a5d742c0baa1e394496ec20",
+  "url": "https://cdn.modrinth.com/data/kKZkPgJ7/versions/PNKQ6RMs/DeluxeMenus-1.14.1-Release.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 30
+ },
+ {
+  "name": "AuthMe",
+  "key": "authme",
+  "servers": 16565,
+  "basis": "bstats",
+  "source": "mr:authmereloaded",
+  "mc": "26.4.1",
+  "version": "6.1.0",
+  "size": 1187225,
+  "sha256": "3f86d53f50ce73345d5708155d4587eab1cdb543b4864e4236f310fd6e8f929a",
+  "url": "https://cdn.modrinth.com/data/9js4IEHC/versions/1uYi91BR/AuthMe-6.1.0-Folia.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 31
+ },
+ {
+  "name": "DiscordSRV",
+  "key": "discordsrv",
+  "servers": 16176,
+  "basis": "bstats",
+  "source": "mr:discordsrv",
+  "mc": "1.8",
+  "version": "1.30.6",
+  "size": 10656522,
+  "sha256": "4bb07ba9277613a9d5124b4ce071ecd437e5da1688a6c02d02754a7e615e84b9",
+  "url": "https://cdn.modrinth.com/data/UmLGoGij/versions/nUzWjRTx/DiscordSRV-Build-1.30.6.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 32
+ },
+ {
+  "name": "FancyHolograms",
+  "key": "fancyholograms",
+  "servers": 15515,
+  "basis": "bstats",
+  "source": "mr:fancyholograms",
+  "mc": "26.4.1",
+  "version": "2.13.0",
+  "size": 1242459,
+  "sha256": "2a2f72bde23ab8a425b2f79a231336ca3d4fadfcc012aa256d6b35436b5b5e99",
+  "url": "https://cdn.modrinth.com/data/5QNgOj66/versions/ieoBW9v7/FancyHolograms-2.13.0.jar",
+  "yml": [
+   "paper-plugin.yml"
+  ],
+  "rank": 33
+ },
+ {
+  "name": "ViaRewind",
+  "key": "viarewind",
+  "servers": 15000,
+  "basis": "est",
+  "source": "mr:viarewind",
+  "mc": "1.8.8",
+  "version": "4.2.2-SNAPSHOT+408",
+  "size": 470429,
+  "sha256": "86f5d9f03df52c415d7b8c4330a5b8d659651af5ad43bf5e9e99fa2979f40faf",
+  "url": "https://cdn.modrinth.com/data/TbHIxhx5/versions/mri85zRo/ViaRewind-4.2.2-SNAPSHOT.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 34
+ },
+ {
+  "name": "InvseePlusPlus",
+  "key": "invseeplusplus",
+  "servers": 14559,
+  "basis": "bstats",
+  "source": "gh:Jannyboy11/InvSee-plus-plus:InvSee\\+\\+\\.jar",
+  "version": "v0.31.25",
+  "size": 2535193,
+  "sha256": "e5abb4de313a3a34de13d9365546a8071064c853ded637e482a502b618753009",
+  "url": "https://github.com/Jannyboy11/InvSee-plus-plus/releases/download/v0.31.25/InvSee%2B%2B.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 35
+ },
+ {
+  "name": "VaultUnlocked",
+  "key": "vaultunlocked",
+  "servers": 13245,
+  "basis": "bstats",
+  "source": "mr:vaultunlocked",
+  "mc": "1.0",
+  "version": "2.21.1",
+  "size": 216887,
+  "sha256": "df0c0199554bdc93d76aa957ae037f62c0f57584db205f81f0050b6f7b15961d",
+  "url": "https://cdn.modrinth.com/data/ayRaM8J7/versions/PekMzpZA/VaultUnlocked-2.21.1.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 36
+ },
+ {
+  "name": "MythicMobs",
+  "key": "mythicmobs",
+  "servers": 11317,
+  "basis": "bstats",
+  "source": "mr:mythicmobs",
+  "mc": "26.3",
+  "version": "5.14.0",
+  "size": 21836163,
+  "sha256": "664ae11591ed8d78638a711eeb95af18ecd776d032c8da6eb24888704f9efefc",
+  "url": "https://cdn.modrinth.com/data/NLuc7Jjh/versions/ionz4v5c/MythicMobs-5.14.0.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 37
+ },
+ {
+  "name": "ImageFrame",
+  "key": "imageframe",
+  "servers": 11162,
+  "basis": "bstats",
+  "source": "mr:imageframe",
+  "mc": "1.16",
+  "version": "2026.1.7",
+  "size": 4792485,
+  "sha256": "5cb6569aad5973368f526a84daa84c00a5f979c33004436339d196088613be21",
+  "url": "https://cdn.modrinth.com/data/lJFOpcEj/versions/mrtB9T1R/ImageFrame-2026.1.7.0.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 38
+ },
+ {
+  "name": "ajLeaderboards",
+  "key": "ajleaderboards",
+  "servers": 10217,
+  "basis": "bstats",
+  "source": "mr:ajleaderboards",
+  "mc": "26.4",
+  "version": "2.11.0",
+  "size": 2417750,
+  "sha256": "e4cdc0b097b6f95a4e5781ccacf05785e26bd3c796d5ed894284aeadfb8714c5",
+  "url": "https://cdn.modrinth.com/data/C9BKEl8Y/versions/6nwpDKtA/ajLeaderboards-2.11.0.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 39
+ },
+ {
+  "name": "Multiverse-Inventories",
+  "key": "multiverse-inventories",
+  "servers": 10041,
+  "basis": "bstats",
+  "source": "mr:multiverse-inventories",
+  "mc": "26.4",
+  "version": "5.3.7",
+  "size": 1805114,
+  "sha256": "6e0c19a4bca45f8da1a231a3df0b8a9154708ea55d6fc0d8f4a2e3053b4d5a9f",
+  "url": "https://cdn.modrinth.com/data/qvdtDX3s/versions/HfOi4VU9/multiverse-inventories-5.3.7.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 40
+ },
+ {
+  "name": "GriefPrevention-legacy",
+  "key": "griefprevention-legacy",
+  "servers": 9929,
+  "basis": "bstats",
+  "source": "mr:griefprevention",
+  "mc": "26.4",
+  "version": "16.18.8",
+  "size": 384582,
+  "sha256": "83d199575808ddbab49de36990b99ed1e5549a8c4e844a9906ac30e90fe51701",
+  "url": "https://cdn.modrinth.com/data/O4o4mKaq/versions/MtwPHMAS/GriefPrevention.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 41
+ },
+ {
+  "name": "ItemEdit by Emanon",
+  "key": "itemedit-by-emanon",
+  "servers": 9882,
+  "basis": "bstats",
+  "source": "mr:itemedit",
+  "mc": "26.4",
+  "version": "4.0.2",
+  "size": 679709,
+  "sha256": "e6a6225e2fcf6213418e316d7d9a06d9384e3d1dbd51cb6bc5dbdd5c86aba334",
+  "url": "https://cdn.modrinth.com/data/yx81EHRu/versions/CfbT0nlZ/ItemEdit-4.0.2.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 42
+ },
+ {
+  "name": "Instantrestock",
+  "key": "instantrestock",
+  "servers": 9381,
+  "basis": "bstats",
+  "source": "mr:infinite-villager-trading",
+  "mc": "26.4",
+  "version": "2.6.8",
+  "size": 1516895,
+  "sha256": "b0a7e513f350ae720ddc57c9e9f77af3ade7b6f62fe57b352868b49d2461726c",
+  "url": "https://cdn.modrinth.com/data/7pdfxYHV/versions/9M9nEfaP/instantrestock_2.6.8.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 43
+ },
+ {
+  "name": "SkBee",
+  "key": "skbee",
+  "servers": 8661,
+  "basis": "bstats",
+  "source": "mr:skbee",
+  "mc": "26.3",
+  "version": "3.26.0",
+  "size": 2597819,
+  "sha256": "68c0bc5a98478ffe16ad08e179bdf3825bbb4efcc4c68bfe81345e28b79ed4a2",
+  "url": "https://cdn.modrinth.com/data/a0tlbHZO/versions/FUHfTDWo/SkBee-3.26.0.jar",
+  "yml": [
+   "paper-plugin.yml"
+  ],
+  "rank": 44
+ },
+ {
+  "name": "Multiverse-Portals",
+  "key": "multiverse-portals",
+  "servers": 8602,
+  "basis": "bstats",
+  "source": "mr:multiverse-portals",
+  "mc": "26.4",
+  "version": "5.3.0",
+  "size": 189730,
+  "sha256": "345f0f296bb54e1fd98494260f93fb1ab97ba92f8ad7f6bfba129ea90021ea8d",
+  "url": "https://cdn.modrinth.com/data/8VMk6P0I/versions/otf0vOqh/multiverse-portals-5.3.0.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 45
+ },
+ {
+  "name": "VoidGen",
+  "key": "voidgen",
+  "servers": 8424,
+  "basis": "bstats",
+  "source": "mr:voidgen",
+  "mc": "26.4",
+  "version": "2.4.0",
+  "size": 457807,
+  "sha256": "993f80797ad9786db80c6d2f5bcf1eedcc67bf6019a17aefe2102c6dbf3b4a18",
+  "url": "https://cdn.modrinth.com/data/DCTiMOWF/versions/I6aqaoDV/VoidGen-2.4.0.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 46
+ },
+ {
+  "name": "ClickVillagers",
+  "key": "clickvillagers",
+  "servers": 8282,
+  "basis": "bstats",
+  "source": "mr:clickvillagers",
+  "mc": "26.4.1",
+  "version": "paper-1.6.4",
+  "size": 262828,
+  "sha256": "48590fb83d601ebe3abcd1cd6d5c24189e0a418b507b4bfb66e237d4801d610c",
+  "url": "https://cdn.modrinth.com/data/BITzwT7B/versions/doOhiqAV/ClickVillagers-paper-1.6.4.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 47
+ },
+ {
+  "name": "InventoryRollbackPlus",
+  "key": "inventoryrollbackplus",
+  "servers": 7807,
+  "basis": "bstats",
+  "source": "mr:inventoryrollbackplus",
+  "mc": "1.9",
+  "version": "1.8.6",
+  "size": 1200454,
+  "sha256": "3b31bb96ec8721920949b0f3dd438406bbb4df3b481031be9ff63c529c1d0f71",
+  "url": "https://cdn.modrinth.com/data/XWKWAzd8/versions/XwGZ4WVN/InventoryRollbackPlus-1.8.6.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 48
+ },
+ {
+  "name": "EconomyShopGUI",
+  "key": "economyshopgui",
+  "servers": 7804,
+  "basis": "bstats",
+  "source": "mr:economyshopgui",
+  "mc": "1.17",
+  "version": "7.4.0",
+  "size": 1948801,
+  "sha256": "122507128283364ce45e1ba7e67c2e495bee20584d84f193d7057db80235866d",
+  "url": "https://cdn.modrinth.com/data/khsXZqla/versions/hgq1ZuDM/EconomyShopGUI-7.4.0.jar",
+  "yml": [
+   "plugin.yml",
+   "paper-plugin.yml"
+  ],
+  "rank": 49
+ },
+ {
+  "name": "Shopkeepers",
+  "key": "shopkeepers",
+  "servers": 7759,
+  "basis": "bstats",
+  "source": "url:https://mediafilez.forgecdn.net/files/10525/309/Shopkeepers-2.29.0.jar",
+  "version": "",
+  "size": 2605854,
+  "sha256": "7b9f3243aac4db598c41f1a72bbc9889bfc30a368670aea74d0f345dfda15228",
+  "url": "https://mediafilez.forgecdn.net/files/10525/309/Shopkeepers-2.29.0.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 50
+ },
+ {
+  "name": "PlayerKits 2",
+  "key": "playerkits-2",
+  "servers": 7357,
+  "basis": "bstats",
+  "source": "mr:playerkits-2",
+  "mc": "26.1.1",
+  "version": "1.25.2",
+  "size": 495436,
+  "sha256": "cf67424aeb234643fb500f5857c060f74d429b0fbf9ab484021ccf27d70104f2",
+  "url": "https://cdn.modrinth.com/data/VuKoQN3Q/versions/P1j6MgUX/PlayerKits2-1.25.2.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 51
+ },
+ {
+  "name": "BetterRTP",
+  "key": "betterrtp",
+  "servers": 7212,
+  "basis": "bstats",
+  "source": "sp:36081",
+  "version": "3.7.4",
+  "size": 560818,
+  "sha256": "cfdd9d9e6f7e6bfa1f7ae0746ef16799aaa4d42cfd34b8477f4436de1ad71c28",
+  "url": "https://api.spiget.org/v2/resources/36081/download",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 52
+ },
+ {
+  "name": "MiniMOTD",
+  "key": "minimotd",
+  "servers": 6627,
+  "basis": "bstats",
+  "source": "mr:minimotd",
+  "mc": "26.3",
+  "version": "2.2.5",
+  "size": 758777,
+  "sha256": "a1f5bff3abf4c9c90bd4417ce26612e621c83a1564f3fc7aa39848996cbea6c6",
+  "url": "https://cdn.modrinth.com/data/16vhQOQN/versions/Ch5nDFAs/minimotd-paper-2.2.5.jar",
+  "yml": [
+   "plugin.yml",
+   "paper-plugin.yml"
+  ],
+  "rank": 53
+ },
+ {
+  "name": "LibsDisguises",
+  "key": "libsdisguises",
+  "servers": 6534,
+  "basis": "bstats",
+  "source": "gh:libraryaddict/LibsDisguises:.*jar",
+  "version": "v26.12.15",
+  "size": 2717555,
+  "sha256": "3efcd58e71189191fa0d7e9aca5dd50e21f012b5597b89d4cd11494be2b45905",
+  "url": "https://github.com/libraryaddict/LibsDisguises/releases/download/v26.12.15/LibsDisguises-26.12.15-Github.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 54
+ },
+ {
+  "name": "Vulcan",
+  "key": "vulcan",
+  "servers": 6420,
+  "basis": "bstats",
+  "source": "paid",
+  "rank": 55
+ },
+ {
+  "name": "PlayerPoints",
+  "key": "playerpoints",
+  "servers": 6250,
+  "basis": "bstats",
+  "source": "mr:playerpoints",
+  "mc": "26.2",
+  "version": "3.3.5",
+  "size": 602351,
+  "sha256": "4b15ba1654463a3f7363dc3d9b7330d5675b800d55efe70631b32eed03669ac3",
+  "url": "https://cdn.modrinth.com/data/bPX4jcVd/versions/Jgohk2ua/PlayerPoints-3.3.5.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 56
+ },
+ {
+  "name": "AuraSkills",
+  "key": "auraskills",
+  "servers": 5905,
+  "basis": "bstats",
+  "source": "mr:auraskills",
+  "mc": "26.4.1",
+  "version": "2.4.2",
+  "size": 3884429,
+  "sha256": "2d5095c64975567e6dd9e6c4ea25baae5c8ceaaf5a6fce89741fa39030c87c2d",
+  "url": "https://cdn.modrinth.com/data/uDdZAVls/versions/SBBKhB53/AuraSkills-2.4.2.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 57
+ },
+ {
+  "name": "AxGraves",
+  "key": "axgraves",
+  "servers": 5841,
+  "basis": "bstats",
+  "source": "mr:axgraves",
+  "mc": "1.20.6",
+  "version": "1.34.0",
+  "size": 3977700,
+  "sha256": "d141e85bc3838bce7c6d52670c51f3209cc80f997c05cf8bd950229db6aa7320",
+  "url": "https://cdn.modrinth.com/data/Cz6msz34/versions/QWxqif3j/AxGraves-1.34.0.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 58
+ },
+ {
+  "name": "HeadDatabase",
+  "key": "headdatabase",
+  "servers": 5553,
+  "basis": "bstats",
+  "source": "paid",
+  "rank": 59
+ },
+ {
+  "name": "Plan",
+  "key": "plan",
+  "servers": 5430,
+  "basis": "bstats",
+  "source": "mr:plan",
+  "mc": "1.13",
+  "version": "5.9+build.3986",
+  "size": 18904025,
+  "sha256": "3f1fa61f928e398f730ebfa456b10057f90b79f65a2a006e2446c6e0d9370cab",
+  "url": "https://cdn.modrinth.com/data/wJQfHhxh/versions/Ek7emLOs/Plan-5.9-build-3986.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 60
+ },
+ {
+  "name": "Nexo",
+  "key": "nexo",
+  "servers": 5020,
+  "basis": "bstats",
+  "source": "paid",
+  "rank": 61
+ },
+ {
+  "name": "QuickShop-Hikari",
+  "key": "quickshop-hikari",
+  "servers": 4860,
+  "basis": "bstats",
+  "source": "mr:quickshop-hikari",
+  "mc": "1.20",
+  "version": "6.3.0.6",
+  "size": 4713949,
+  "sha256": "329fac34099df29fd970c429e1574bdd8242a595a68082e379724440bfb1f52a",
+  "url": "https://cdn.modrinth.com/data/ijC5dDkD/versions/dJg44Cdr/QuickShop-Hikari-6.3.0.6.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 62
+ },
+ {
+  "name": "TAB-Bridge",
+  "key": "tab-bridge",
+  "servers": 4771,
+  "basis": "bstats",
+  "source": "mr:tab-bridge",
+  "mc": "1.7.2",
+  "version": "6.2.4",
+  "size": 91805,
+  "sha256": "e1cbdcd669ac60a5e39248102745508820e2bc9b671b4fb220501ba94dcc45c5",
+  "url": "https://cdn.modrinth.com/data/kG3hVbBX/versions/95cH31C3/TAB-Bridge%20v6.2.4%20-%20Bukkit.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 63
+ },
+ {
+  "name": "WorldGuard Extra Flags",
+  "key": "worldguard-extra-flags",
+  "servers": 4753,
+  "basis": "bstats",
+  "source": "sp:4823",
+  "version": "4.2.4",
+  "size": 114789,
+  "sha256": "43baf19d4d1d2274239cec60bfcd540433a7c03fb77fbb75a55e879f6e492114",
+  "url": "https://api.spiget.org/v2/resources/4823/download",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 64
+ },
+ {
+  "name": "Multiverse-NetherPortals",
+  "key": "multiverse-netherportals",
+  "servers": 4557,
+  "basis": "bstats",
+  "source": "mr:multiverse-netherportals",
+  "mc": "26.4",
+  "version": "5.1.0",
+  "size": 96162,
+  "sha256": "a4b3750970b5b710aa942baaff07a8fcef56802cf286b9dcda7e69dd904492cc",
+  "url": "https://cdn.modrinth.com/data/vtawPsTo/versions/RRa80eDI/multiverse-netherportals-5.1.0.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 65
+ },
+ {
+  "name": "AdvancedPortals",
+  "key": "advancedportals",
+  "servers": 4543,
+  "basis": "bstats",
+  "source": "mr:advanced-portals",
+  "mc": "26.3",
+  "version": "2.8.1-spigot",
+  "size": 3221662,
+  "sha256": "003d1700776f9a8e78afdf61c17cc828bb95707e66ce0f1653c4c4a33a970109",
+  "url": "https://cdn.modrinth.com/data/axTqSWQA/versions/lyFt8T2z/advanced-portals-2.8.1-spigot.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 66
+ },
+ {
+  "name": "StringDupersReturn",
+  "key": "stringdupersreturn",
+  "servers": 4470,
+  "basis": "bstats",
+  "source": "mr:string-dupers-return",
+  "mc": "26.4.1",
+  "version": "1.0.15",
+  "size": 36929,
+  "sha256": "0d37d9b2a8a98b736c2024f4ae742313ed09e4d9f0b1ebfdc88a4658a3407726",
+  "url": "https://cdn.modrinth.com/data/U6d1TJQm/versions/T5Oc8Lj5/StringDupersReturn-1.0.15.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 67
+ },
+ {
+  "name": "dynmap",
+  "key": "dynmap",
+  "servers": 4448,
+  "basis": "bstats",
+  "source": "mr:dynmap",
+  "mc": "1.19.4",
+  "version": "3.5-spigot",
+  "size": 10158429,
+  "sha256": "5440c3c4822e0d7dd6c2de5e382f396d03529cd6ac0cee5d68feb04a64a58803",
+  "url": "https://cdn.modrinth.com/data/fRQREgAc/versions/YsFoYsPV/Dynmap-3.5-spigot.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 68
+ },
+ {
+  "name": "CommandWhitelistSpigot",
+  "key": "commandwhitelistspigot",
+  "servers": 4442,
+  "basis": "bstats",
+  "source": "mr:commandwhitelist",
+  "mc": "26.4",
+  "version": "2.13.1",
+  "size": 1616427,
+  "sha256": "2dd0cf4387ba451540261257d2bc8d55bca38974488b403a3ffea24f4ecff67f",
+  "url": "https://cdn.modrinth.com/data/NnzdhiPb/versions/mPWa8xK1/CommandWhitelist-Bukkit-2.13.1.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 69
+ },
+ {
+  "name": "AxTrade",
+  "key": "axtrade",
+  "servers": 4361,
+  "basis": "bstats",
+  "source": "mr:axtrade",
+  "mc": "1.20.6",
+  "version": "1.30.0",
+  "size": 4130673,
+  "sha256": "e5abae982be9c2a73fc49576e0b1fb4e89b46e4b9c43794914eae607b8dd65e1",
+  "url": "https://cdn.modrinth.com/data/nZSk44a8/versions/NiL8QhSH/AxTrade-1.30.0.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 70
+ },
+ {
+  "name": "MyCommand",
+  "key": "mycommand",
+  "servers": 4310,
+  "basis": "bstats",
+  "source": "sp:22272",
+  "version": "v5.7.4",
+  "size": 635128,
+  "sha256": "3ee6152f886e057dfe77897e8e59ebb4a8d19a3e5ef77650a882ac86eab20481",
+  "url": "https://api.spiget.org/v2/resources/22272/download",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 71
+ },
+ {
+  "name": "VotingPlugin",
+  "key": "votingplugin",
+  "servers": 4252,
+  "basis": "bstats",
+  "source": "sp:15358",
+  "version": "7.1.1",
+  "size": 6051894,
+  "sha256": "e2120aec46d032cf247da63eb692e202191329f12d7f44f7c060469e00a68a06",
+  "url": "https://api.spiget.org/v2/resources/15358/download",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 72
+ },
+ {
+  "name": "MaintenanceSpigot",
+  "key": "maintenancespigot",
+  "servers": 4226,
+  "basis": "bstats",
+  "source": "mr:maintenance",
+  "mc": "26.4",
+  "version": "5.1.1",
+  "size": 235953,
+  "sha256": "56dd1df8ac6b807c246f0611e54a04b5efb1c8489390ca4d8aa559a775dbee12",
+  "url": "https://cdn.modrinth.com/data/VCAqN1ln/versions/n4mZg8uE/Maintenance-Paper-5.1.1.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 73
+ },
+ {
+  "name": "TreeTimber",
+  "key": "treetimber",
+  "servers": 3883,
+  "basis": "bstats",
+  "source": "mr:treetimber",
+  "mc": "26.4",
+  "version": "1.8.6",
+  "size": 159307,
+  "sha256": "e80255fa2c5758c7707670e9ac716ac1d3d382a805b1bc4def4982591cf5bdbb",
+  "url": "https://cdn.modrinth.com/data/52W2RPUh/versions/SDM4TbVq/timber-1.8.6.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 74
+ },
+ {
+  "name": "skript-reflect",
+  "key": "skript-reflect",
+  "servers": 3847,
+  "basis": "bstats",
+  "source": "gh:SkriptLang/skript-reflect:.*jar",
+  "version": "v2.6.3",
+  "size": 266951,
+  "sha256": "0b422b828e17aac9e8417b6876924c1dcc221f6a065fb0a21b00da07fc298877",
+  "url": "https://github.com/SkriptLang/skript-reflect/releases/download/v2.6.3/skript-reflect-2.6.3.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 75
+ },
+ {
+  "name": "PvPManager",
+  "key": "pvpmanager",
+  "servers": 3840,
+  "basis": "bstats",
+  "source": "mr:pvpmanager",
+  "mc": "26.3",
+  "version": "4.0.30",
+  "size": 1221890,
+  "sha256": "37681ba31ef9f72609a74ae085f9b5d043efc1e8e18037c33611b08028932b94",
+  "url": "https://cdn.modrinth.com/data/1Ffl2uIq/versions/eKgXGdO2/PvPManager.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 76
+ },
+ {
+  "name": "Graves",
+  "key": "graves",
+  "servers": 3698,
+  "basis": "bstats",
+  "source": "sp:74208",
+  "version": "4.9",
+  "size": 349218,
+  "sha256": "d1b101b6c6e5e6dcded27bbf189d6af007f35df24734da7180c951f4756bb32b",
+  "url": "https://api.spiget.org/v2/resources/74208/download",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 77
+ },
+ {
+  "name": "UltimateAutoRestart",
+  "key": "ultimateautorestart",
+  "servers": 3691,
+  "basis": "bstats",
+  "source": "mr:uar",
+  "mc": "1.8.8",
+  "version": "2026.11",
+  "size": 779135,
+  "sha256": "dc1b49da532c718aaa06538dfbea8b2b8f01f23b9ebee552301e2c8179a59320",
+  "url": "https://cdn.modrinth.com/data/nMwMeNFr/versions/wmY3HYf6/UltimateAutoRestart-2026.11.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 78
+ },
+ {
+  "name": "mcMMO",
+  "key": "mcmmo",
+  "servers": 3688,
+  "basis": "bstats",
+  "source": "gh:mcMMO-Dev/mcMMO:.*jar",
+  "version": "2.0.0",
+  "size": 1301177,
+  "sha256": "02ddf829634571867095e365b708fe008b0d0db86a62961d7b5359f945f75d54",
+  "url": "https://github.com/mcMMO-Dev/mcMMO/releases/download/2.0.0/mcMMO.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 79
+ },
+ {
+  "name": "WorldGuardExtraFlagsPlus",
+  "key": "worldguardextraflagsplus",
+  "servers": 3668,
+  "basis": "bstats",
+  "source": "mr:worldguard-extraflags-plus",
+  "mc": "26.4",
+  "version": "4.4.7",
+  "size": 802712,
+  "sha256": "7439ea33b0e5ba39f7e35ed007e58601b6adb7c1488bb66e863a929935901152",
+  "url": "https://cdn.modrinth.com/data/DsxKmIdB/versions/cIfm2KyC/worldguard-extraflagsplus-4.4.7.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 80
+ },
+ {
+  "name": "EntityLib-Spigot",
+  "key": "entitylib-spigot",
+  "servers": 3599,
+  "basis": "bstats",
+  "source": "gh:Tofaa2/EntityLib:.*jar",
+  "rank": 81
+ },
+ {
+  "name": "GravesX",
+  "key": "gravesx",
+  "servers": 3598,
+  "basis": "bstats",
+  "source": "mr:gravesx",
+  "mc": "1.18",
+  "version": "2026.4.9.3",
+  "size": 1373043,
+  "sha256": "c88c52ea8ce83e57c26db6d65244b6f16e26e76b0f86c533440c638dab5e6c2c",
+  "url": "https://cdn.modrinth.com/data/vCFaodCy/versions/4n77mgrV/GravesX-2026.4.9.3.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 82
+ },
+ {
+  "name": "EssentialsXProtect",
+  "key": "essentialsxprotect",
+  "servers": 3569,
+  "basis": "bstats",
+  "source": "gh:EssentialsX/Essentials:EssentialsXProtect.*jar",
+  "version": "2.22.1",
+  "size": 27263,
+  "sha256": "f5314f566bdaa44243caa551ac8a80c11c7550164e7a0632337bda210812795f",
+  "url": "https://github.com/EssentialsX/Essentials/releases/download/2.22.1/EssentialsXProtect-2.22.1.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 83
+ },
+ {
+  "name": "squaremap",
+  "key": "squaremap",
+  "servers": 3507,
+  "basis": "bstats",
+  "source": "mr:squaremap",
+  "mc": "26.1.2",
+  "version": "1.3.13.6",
+  "size": 8195053,
+  "sha256": "afa95a1291f808d03ced2db9b3f9ab20da6d8d5e15a650d6054e8bb6663d56e6",
+  "url": "https://cdn.modrinth.com/data/PFb7ZqK6/versions/c5QDflk3/squaremap-paper-mc26.1.2-1.3.13.6.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 84
+ },
+ {
+  "name": "zMenu",
+  "key": "zmenu",
+  "servers": 3470,
+  "basis": "bstats",
+  "source": "mr:zmenu",
+  "mc": "26.3",
+  "version": "1.1.2.1",
+  "size": 3391511,
+  "sha256": "3064b73cb09cf5c6935f68e5bdd7a12786e408013d4314f003145c21fcb68e64",
+  "url": "https://cdn.modrinth.com/data/XPQ42u1g/versions/v6xNp3NN/zMenu-1.1.2.1.jar",
+  "yml": [
+   "plugin.yml",
+   "paper-plugin.yml"
+  ],
+  "rank": 85
+ },
+ {
+  "name": "ChunkyBorder",
+  "key": "chunkyborder",
+  "servers": 3406,
+  "basis": "bstats",
+  "source": "mr:chunkyborder",
+  "mc": "26.4.1",
+  "version": "1.2.89",
+  "size": 124138,
+  "sha256": "aa45a9d0ee14cbe962e0410b73942abeb843e4b126acab09b23c5cf801781415",
+  "url": "https://cdn.modrinth.com/data/s86X568j/versions/8irHXIY1/ChunkyBorder-Paper-1.2.89.jar",
+  "yml": [
+   "paper-plugin.yml"
+  ],
+  "rank": 86
+ },
+ {
+  "name": "InteractiveChat",
+  "key": "interactivechat",
+  "servers": 3319,
+  "basis": "bstats",
+  "source": "mr:interactivechat",
+  "mc": "1.8",
+  "version": "2026.1.4",
+  "size": 7879523,
+  "sha256": "19e8778bb34676eb4e0fb80139c60b4042c67f4cafac08217ce1daca88e39190",
+  "url": "https://cdn.modrinth.com/data/VOenPQ01/versions/84icvVsK/InteractiveChat-2026.1.4.0.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 87
+ },
+ {
+  "name": "SmartSpawner",
+  "key": "smartspawner",
+  "servers": 3192,
+  "basis": "bstats",
+  "source": "mr:smartspawner",
+  "mc": "26.3",
+  "version": "1.9.0",
+  "size": 1954120,
+  "sha256": "0b936edfe2e9607a05e989bd8576ad83b7b902ebc76752c752679d22bf4413ce",
+  "url": "https://cdn.modrinth.com/data/9tQwxSFr/versions/1DHK0j7H/SmartSpawner-1.9.0.jar",
+  "yml": [
+   "plugin.yml",
+   "paper-plugin.yml"
+  ],
+  "rank": 88
+ },
+ {
+  "name": "AuthMeReloaded-Fork",
+  "key": "authmereloaded-fork",
+  "servers": 3166,
+  "basis": "bstats",
+  "source": "mr:authmerereloaded",
+  "mc": "26.4",
+  "version": "5.7.0-FORK-b53",
+  "size": 23107304,
+  "sha256": "0bfb96d93f0b659791df4df2b98b95dc2d6dc1ab211787f0f1bc97a604d6122e",
+  "url": "https://cdn.modrinth.com/data/3IEZ9vol/versions/oezVemzR/AuthMe-5.7.0-FORK-Universal.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 89
+ },
+ {
+  "name": "SimpleTpa",
+  "key": "simpletpa",
+  "servers": 3161,
+  "basis": "bstats",
+  "source": "sp:74834",
+  "version": "2.5",
+  "size": 12099,
+  "sha256": "42d0c6405adddaf1537136b28a5fd3b47988bb3820fc03f08e390bb617fcf043",
+  "url": "https://api.spiget.org/v2/resources/74834/download",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 90
+ },
+ {
+  "name": "Let Me Despawn",
+  "key": "let-me-despawn",
+  "servers": 3098,
+  "basis": "bstats",
+  "source": "mr:lmd",
+  "mc": "26.4.1",
+  "version": "1.26.10.3",
+  "size": 58746,
+  "sha256": "f3f1f8fe90aaa044299b046d38412a82ba80e66ead5b35cdae8980033c5309d1",
+  "url": "https://cdn.modrinth.com/data/vE2FN5qn/versions/TQCJjueW/LetMeDespawn-1.26.10.3.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 91
+ },
+ {
+  "name": "LagFixer",
+  "key": "lagfixer",
+  "servers": 3080,
+  "basis": "bstats",
+  "source": "mr:lagfixer",
+  "mc": "26.3",
+  "version": "1.7.2-folia",
+  "size": 617823,
+  "sha256": "cdc78970e93077051fd9e9f13a4297a3fbc69284c69ec15f5b1ec5ee7897caa9",
+  "url": "https://cdn.modrinth.com/data/fD1X4Kwd/versions/1E3uHH5Z/LagFixer-1.7.2-folia.jar",
+  "yml": [
+   "paper-plugin.yml"
+  ],
+  "rank": 92
+ },
+ {
+  "name": "DH Support",
+  "key": "dh-support",
+  "servers": 2985,
+  "basis": "bstats",
+  "source": "mr:distant-horizons-support",
+  "mc": "26.2",
+  "version": "0.14.0",
+  "size": 454213,
+  "sha256": "3dd299bb8dc6fb38cde9bec54e9a87b51161ed1e44b9245f637513472c1985ca",
+  "url": "https://cdn.modrinth.com/data/IjY7seTG/versions/R1UjEyjz/DistantHorizonsSupport-0.14.0.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 93
+ },
+ {
+  "name": "vault2",
+  "key": "vault2",
+  "servers": 2964,
+  "basis": "bstats",
+  "source": "?",
+  "rank": 94
+ },
+ {
+  "name": "ExecutableItems",
+  "key": "executableitems",
+  "servers": 2961,
+  "basis": "bstats",
+  "source": "mr:executableitems",
+  "mc": "26.4.1",
+  "version": "7.26.12.25",
+  "size": 932418,
+  "sha256": "743b18117e9ffe6c590392049b3e0d4f5f07dc208ee492dc50c74a080fdd587c",
+  "url": "https://cdn.modrinth.com/data/g8Zwnnmn/versions/EyyuDUbs/ExecutableItems-7.26.12.25.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 95
+ },
+ {
+  "name": "BetterModel",
+  "key": "bettermodel",
+  "servers": 2951,
+  "basis": "bstats",
+  "source": "mr:bettermodel",
+  "mc": "26.4.1",
+  "version": "3.10.0-SNAPSHOT-566",
+  "size": 3260197,
+  "sha256": "3ce14195e8ee4094648299f870dad9c7e4b40f61f7ff51a776a60cbf442a46cf",
+  "url": "https://cdn.modrinth.com/data/4h8rX3rt/versions/DRs1erxG/bettermodel-3.10.0-SNAPSHOT-566-paper.jar",
+  "yml": [
+   "paper-plugin.yml"
+  ],
+  "rank": 96
+ },
+ {
+  "name": "BetterTeams",
+  "key": "betterteams",
+  "servers": 2892,
+  "basis": "bstats",
+  "source": "sp:17129",
+  "version": "5.1.9",
+  "size": 2339662,
+  "sha256": "b437753d16d841f26add1054286269efd70cf34a20ec88b6c9275fd089ef5636",
+  "url": "https://api.spiget.org/v2/resources/17129/download",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 97
+ },
+ {
+  "name": "ConditionalEvents",
+  "key": "conditionalevents",
+  "servers": 2888,
+  "basis": "bstats",
+  "source": "mr:conditionalevents",
+  "mc": "26.4",
+  "version": "4.81.1",
+  "size": 345585,
+  "sha256": "3d1e654f8dd834c2fa87429588e03e6ced903d29c0aee9bc7986bc913dcc5b68",
+  "url": "https://cdn.modrinth.com/data/4EEcEnDG/versions/lzNQjGle/ConditionalEvents-4.81.1.jar",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 98
+ },
+ {
+  "name": "HuskHomes",
+  "key": "huskhomes",
+  "servers": 2887,
+  "basis": "bstats",
+  "source": "mr:huskhomes",
+  "mc": "26.4.1",
+  "version": "4.11.2-bf75bcb",
+  "size": 2309654,
+  "sha256": "d431ce50ec845a93a599ab4c1c8306a725a3aa98c5f5b7d5fcd5dfd2bd46a1f3",
+  "url": "https://cdn.modrinth.com/data/J6U9o3JG/versions/A0oGHR45/HuskHomes-Paper-4.11.2-bf75bcb.jar",
+  "yml": [
+   "plugin.yml",
+   "paper-plugin.yml"
+  ],
+  "rank": 99
+ },
+ {
+  "name": "PL-Hide",
+  "key": "pl-hide",
+  "servers": 2887,
+  "basis": "bstats",
+  "source": "sp:68767",
+  "version": "2.0.8",
+  "size": 146863,
+  "sha256": "d7ad12a4c3b01daed7a89d23cde9b9a7bbbcd7a068a54771dcb763967137e577",
+  "url": "https://api.spiget.org/v2/resources/68767/download",
+  "yml": [
+   "plugin.yml"
+  ],
+  "rank": 100
+ }
+]
