@@ -183,7 +183,9 @@ impl Link {
     }
 
     fn serve(&self, f: Frame) {
+        let t = Instant::now();
         let r = std::panic::catch_unwind(|| (self.exec)(&f.op, &f.args)).unwrap_or_else(|_| Err("operation failed in the server".into()));
+        if t.elapsed() > Duration::from_secs(1) { crate::warn(&format!("The server took {} ms for '{}' asked by a plugin", t.elapsed().as_millis(), f.op)); }
         if f.kind == CALL {
             match r {
                 Ok(v) => self.send(RESULT, f.id, "", &[v]),

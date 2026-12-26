@@ -1,1 +1,2 @@
-[["alice","join",2],["bob","join",2],["console","tp alice0 100 120 100",3],["carl","join",2],["bob","quit",2],["dan","join",2],["dan","pos"],["alice","quit"],["carl","quit"],["dan","quit",2],["eve","join"],["fay","join"]]
+[["alice","join",4],["console","tp alice0 100 120 100",2],["console","fill 96 119 96 104 119 104 minecraft:stone"],["console","effect give alice0 minecraft:instant_health 1 5"],["console","tp alice0 100 120 100",3],["alice","pos"],
+["console","tp alice0 60 120 60",2],["console","fill 56 119 56 64 119 64 minecraft:stone"],["console","effect give alice0 minecraft:instant_health 1 5"],["console","tp alice0 60 120 60",3],["alice","pos"],["alice","pos",3],["alice","pos"]]

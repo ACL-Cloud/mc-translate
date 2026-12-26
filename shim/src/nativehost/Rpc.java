@@ -41,6 +41,8 @@ public final class Rpc {
     private final ConcurrentHashMap<Integer, CompletableFuture<Frame>> waiting = new ConcurrentHashMap<>();
     private final LinkedBlockingDeque<Frame> inbox = new LinkedBlockingDeque<>();
     private final ArrayDeque<Integer> serving = new ArrayDeque<>();
+    /** Answers to an outer request, received while serving an inner one (main thread only). */
+    private final java.util.HashMap<Integer, Frame> early = new java.util.HashMap<>();
     private final Handler handler;
     private Thread main;
 
@@ -130,11 +132,12 @@ public final class Rpc {
                 send(CALL, id, parent(), op, java.util.Arrays.asList(args));
                 ArrayDeque<Frame> later = null;
                 long end = System.nanoTime() + 20_000_000_000L;
-                while (r == null) {
+                while (r == null && (r = early.remove(id)) == null) {
                     Frame f = inbox.poll(end - System.nanoTime(), TimeUnit.NANOSECONDS);
                     if (f == null) break;
                     if (f.kind == RESULT || f.kind == ERROR) {
                         if (f.id == id) r = f;
+                        else early.put(f.id, f);
                     } else if (f.kind == CALL) dispatch(f);
                     else {
                         if (later == null) later = new ArrayDeque<>();
@@ -145,6 +148,8 @@ public final class Rpc {
             }
         } catch (Exception e) {
             throw new IllegalStateException("No answer from the server for " + op, e);
+        } finally {
+            if (onMain && serving.isEmpty()) early.clear();
         }
         if (r == null) throw new IllegalStateException("No answer from the server for " + op);
         if (r.kind == ERROR) throw new IllegalStateException(op + ": " + r.op);
