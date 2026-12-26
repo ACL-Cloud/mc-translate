@@ -106,6 +106,7 @@ public final class Main {
         Host.server.getScheduler().performOneTick();
         // Permissions can change at any time (operators, permission plugins).
         if (ticks % 20 == 0) Net.check();
+        if (ticks % 20 == 0 && Loader.CAPTURE != null) for (PluginLoading.Unit u : PluginLoading.UNITS) u.keep();
         if (ticks % 20 == 0) for (var p : Host.server.getOnlinePlayers()) allow((NPlayer) p);
     }
 

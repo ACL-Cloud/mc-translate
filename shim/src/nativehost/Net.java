@@ -93,6 +93,8 @@ public final class Net {
     }
 
     /** pkt.in / pkt.out: connection, player or null, bytes, state. Answer: true to keep, null to drop, or the packets to use instead. */
+    private static final java.util.Set<String> SHOWN = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final boolean DEBUG = Boolean.getBoolean("nativehost.net");
     static Object packet(boolean in, List<Object> a) {
         long id = ((Number) a.get(0)).longValue();
         Client c = CLIENTS.get(id);
@@ -116,6 +118,7 @@ public final class Net {
         }
         byte[] b = (byte[]) a.get(2);
         List<byte[]> out = c.pass(in, b);
+        if (DEBUG && (out.size() != 1 || out.get(0)[0] != b[0] || out.get(0).length != b.length)) System.err.println("net " + (in ? "in " : "out ") + a.get(3) + " id " + b[0] + " length " + b.length + " -> " + out.stream().map(x -> x[0] + ":" + x.length).toList() + " " + c.pipeline().names());
         if (out.size() == 1 && java.util.Arrays.equals(out.get(0), b)) return true;
         return out.isEmpty() ? null : out;
     }
@@ -218,7 +221,8 @@ public final class Net {
             pass(true, hello(PROTOCOL, 2));
             pass(true, bytes(uuid(str(varint(b, 0), name), who)));
             b.clear();
-            pass(false, bytes(varint(str(uuid(varint(b, 2), who), name), 0)));
+            // Id, name, no properties, session, options.
+            pass(false, bytes(uuid(varint(str(uuid(varint(b, 2), who), name), 0), UUID.randomUUID()).writeByte(0)));
             pass(true, new byte[]{3});
             pass(false, new byte[]{3});
             pass(true, new byte[]{3});
@@ -232,7 +236,14 @@ public final class Net {
                 Rpc.ANSWERING.set(request);
                 try {
                     if (in) pipeline().fireChannelRead(Unpooled.wrappedBuffer(b));
-                    else pipeline().writeAndFlush(new Raw(b));
+                    else {
+                        Throwable t = pipeline().writeAndFlush(new Raw(b)).cause();
+                        // The player must still get what a plugin failed to look at.
+                        if (t != null) {
+                            if (SHOWN.add(String.valueOf(t))) Main.log.log(java.util.logging.Level.WARNING, "A plugin could not handle a packet", t);
+                            if (mine.isEmpty()) mine.add(b);
+                        }
+                    }
                 } finally {
                     out = had;
                     Rpc.ANSWERING.set(was);

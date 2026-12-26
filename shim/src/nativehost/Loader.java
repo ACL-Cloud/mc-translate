@@ -36,6 +36,10 @@ public class Loader extends URLClassLoader {
 
     @Override protected void addURL(URL u) { capture(u); super.addURL(u); }
 
+    /** Jars plugins put in without asking the loader. */
+    void keep() { for (URL u : getURLs()) if (kept.add(u.toString())) capture(u); }
+    private final java.util.Set<String> kept = new java.util.HashSet<>();
+
     private void capture(URL u) {
         if (CAPTURE == null || unit == null || u == null || this instanceof PluginLoading.Unit && u.getPath().equals(unit.jar.toURI().getPath())) return;
         try {

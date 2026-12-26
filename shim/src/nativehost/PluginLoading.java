@@ -78,6 +78,8 @@ public final class PluginLoading {
             }
         }
 
+        @Override void keep() { super.keep(); inner.forEach(Loader::keep); }
+
         /** Loaders the plugin made for its own jars. */
         final List<Loader> inner = new java.util.concurrent.CopyOnWriteArrayList<>();
         final Map<Class<?>, Loader> loaders = new java.util.concurrent.ConcurrentHashMap<>();
