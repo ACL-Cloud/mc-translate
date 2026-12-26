@@ -1,0 +1,5 @@
+# Put in place of the server-internal part of WorldEdit, in its own jar.
+needs com/sk89q/worldedit/bukkit/adapter/BukkitImplAdapter
+unless com/fastasyncworldedit/bukkit/FaweBukkit
+drop com/sk89q/worldedit/bukkit/adapter/impl/
+property worldedit.bukkit.adapter=nativehost.adapters.WorldEdit

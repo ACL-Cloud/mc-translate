@@ -41,10 +41,20 @@ pub fn player(id: &str) -> Result<Arc<Player>, String> {
     Ok(p)
 }
 
-/// "minecraft:overworld" and the like, whatever the server uses as world name.
-pub fn world_name(w: &World) -> String { w.get_name() }
-fn world(name: &str) -> Result<World, String> {
-    server()?.get_all_worlds().into_iter().find(|w| w.get_name() == name).ok_or_else(|| format!("unknown world {name}"))
+/// The folder name the original server gives: "world", "world_nether", "world_the_end".
+pub fn world_name(w: &World) -> String {
+    let (n, d) = (w.get_name(), w.get_dimension());
+    match d.rsplit(':').next() {
+        Some("the_nether") if !n.ends_with("_nether") => n + "_nether",
+        Some("the_end") if !n.ends_with("_the_end") => n + "_the_end",
+        _ => n,
+    }
+}
+pub fn world(name: &str) -> Result<Arc<World>, String> {
+    if let Some(w) = state().worlds.lock().unwrap().get(name) { return Ok(w.clone()); }
+    let w = Arc::new(server()?.get_all_worlds().into_iter().find(|w| world_name(w) == name).ok_or_else(|| format!("unknown world {name}"))?);
+    state().worlds.lock().unwrap().insert(name.into(), w.clone());
+    Ok(w)
 }
 
 pub fn place(w: &World, p: (f64, f64, f64), yaw: f32, pitch: f32) -> V { V::List(vals![world_name(w), p.0, p.1, p.2, yaw, pitch]) }
@@ -200,7 +210,7 @@ pub fn exec(op: &str, a: &[V]) -> R {
         "p.setvel" => player(id)?.set_velocity((arg(1).num(), arg(2).num(), arg(3).num())),
         "p.bed" => {
             return Ok(player(id)?.get_respawn_location_full().and_then(|(w, b, yaw, pitch)| {
-                let w = server().ok()?.get_all_worlds().into_iter().find(|x| x.get_name() == w || full(&x.get_dimension()) == full(&w))?;
+                let w = server().ok()?.get_all_worlds().into_iter().find(|x| world_name(x) == w || full(&x.get_dimension()) == full(&w))?;
                 Some(place(&w, (f64::from(b.x) + 0.5, f64::from(b.y), f64::from(b.z) + 0.5), yaw, pitch))
             }).unwrap_or(V::Null));
         }
@@ -251,6 +261,14 @@ pub fn exec(op: &str, a: &[V]) -> R {
         "i.held" => return Ok(i32::from(player(id)?.get_selected_slot()).into()),
         "i.sethold" => player(id)?.get_inventory().set_selected_slot(arg(1).int() as u8),
 
+        "blocks" => return Ok(crate::blocks::table()),
+        "w.ids" => return Ok(crate::blocks::read(&*world(id)?, arg(1).int() as i32, arg(2).int() as i32, arg(3).int() as i32, (arg(4).int() as i32, arg(5).int() as i32, arg(6).int() as i32))),
+        "w.put" => {
+            let flags = if arg(2).bool() { BlockFlags::NOTIFY_NEIGHBORS | BlockFlags::NOTIFY_LISTENERS } else { BlockFlags::NOTIFY_LISTENERS | BlockFlags::FORCE_STATE };
+            crate::blocks::write(&*world(id)?, arg(1).bytes(), flags);
+        }
+        "b.nbt" => return Ok(world(id)?.get_block_entity_nbt(block()).map_or(V::Null, V::Bytes)),
+        "b.setnbt" => world(id)?.set_block_entity_nbt(block(), arg(4).bytes())?,
         "b.get" => { let s = world(id)?.get_block_state(block()); return Ok(state_string(&s.block_name, &s.properties).into()); }
         "b.set" => {
             let flags = if arg(5).bool() { BlockFlags::NOTIFY_NEIGHBORS | BlockFlags::NOTIFY_LISTENERS } else { BlockFlags::NOTIFY_LISTENERS | BlockFlags::FORCE_STATE };

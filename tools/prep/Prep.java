@@ -22,7 +22,7 @@ public final class Prep {
     static final Map<String, Set<String>> missing = new TreeMap<>();
     static final String L = "nativehost/Loading";
 
-    static final class Plugin { String name, key; Set<String> made = new HashSet<>(); Map<String, String> sums = new TreeMap<>(); Map<String, byte[]> classes = new TreeMap<>(); Map<String, byte[]> services = new TreeMap<>(); Map<String, String> renamed = new HashMap<>(); }
+    static final class Plugin { String name, key, properties; Set<String> made = new HashSet<>(); Map<String, String> sums = new TreeMap<>(); Map<String, byte[]> classes = new TreeMap<>(); Map<String, byte[]> services = new TreeMap<>(); Map<String, String> renamed = new HashMap<>(); }
 
     static Info info(byte[] raw) {
         byte[] b = patch(raw);
@@ -226,6 +226,31 @@ public final class Prep {
         miss("class " + o, by);
     }
 
+    /** Our own sources in place of the part of a plugin that enters the original server. adapters/NAME/adapter.txt says for which jars. */
+    record Adapter(Path dir) {
+        void apply(Plugin p, String path, Path captured, StringBuilder properties) throws IOException {
+            List<String[]> rules = new ArrayList<>();
+            for (String l : Files.readAllLines(dir.resolve("adapter.txt"))) if (!l.isBlank() && !l.startsWith("#")) rules.add(l.trim().split("\\s+", 2));
+            for (String[] r : rules) if (r[0].equals("needs") && !p.classes.containsKey(r[1]) || r[0].equals("unless") && p.classes.containsKey(r[1])) return;
+            if (Files.isDirectory(captured)) try (var s = Files.walk(captured)) { for (Path f : (Iterable<Path>) s.filter(x -> x.toString().endsWith(".jar"))::iterator) path += ":" + f; }
+            Path out = Files.createTempDirectory("adapter");
+            List<String> args = new ArrayList<>(List.of("-nowarn", "-proc:none", "-implicit:none", "-Xlint:none", "-cp", path, "-d", out.toString()));
+            try (var s = Files.walk(dir)) { s.map(Path::toString).filter(x -> x.endsWith(".java")).forEach(args::add); }
+            ByteArrayOutputStream err = new ByteArrayOutputStream();
+            if (javax.tools.ToolProvider.getSystemJavaCompiler().run(null, err, err, args.toArray(String[]::new)) != 0) throw new IOException(p.name + ": adapter " + dir.getFileName() + " does not fit:\n" + err);
+            for (String[] r : rules) {
+                if (r[0].equals("drop")) p.classes.keySet().removeIf(x -> x.startsWith(r[1]));
+                if (r[0].equals("property")) properties.append(r[1]).append('\n');
+            }
+            try (var s = Files.walk(out)) {
+                for (Path f : (Iterable<Path>) s.sorted(Comparator.reverseOrder())::iterator) {
+                    if (f.toString().endsWith(".class")) p.classes.put(strip(out.relativize(f).toString()), Files.readAllBytes(f));
+                    Files.delete(f);
+                }
+            }
+        }
+    }
+
     public static void main(String[] a) throws Exception {
         for (String s : a[0].split(":")) if (!s.isEmpty()) index(Path.of(s));
         for (String l : Files.readAllLines(Path.of(a[1]))) {
@@ -236,6 +261,9 @@ public final class Prep {
         }
         Path out = Path.of(a[2]), cap = Path.of(a[3]);
         Files.createDirectories(out);
+        List<Adapter> adapters = new ArrayList<>();
+        Path dir = Path.of(a[1]).resolveSibling("../../adapters").normalize();
+        if (Files.isDirectory(dir)) try (var s = Files.list(dir)) { for (Path d : (Iterable<Path>) s.sorted()::iterator) if (Files.exists(d.resolve("adapter.txt"))) adapters.add(new Adapter(d)); }
         List<Plugin> all = new ArrayList<>();
         Map<String, byte[]> taken = new HashMap<>();
         for (int i = 4; i < a.length; i++) {
@@ -255,6 +283,9 @@ public final class Prep {
                     else if (f.toString().endsWith(".class")) made(p, Files.readAllBytes(f), strip(f.getFileName().toString()));
                 }
             }
+            StringBuilder properties = new StringBuilder();
+            for (Adapter x : adapters) x.apply(p, a[0] + ":" + a[i], c, properties);
+            p.properties = properties.toString();
             // The original server looks in its own classes first.
             p.classes.keySet().removeIf(platform::containsKey);
             // Same names with other content: rename whole packages, and what refers to them among the shared ones.
@@ -300,6 +331,7 @@ public final class Prep {
                     z.putNextEntry(new ZipEntry("META-INF/services/" + p.renamed.getOrDefault(s.replace('.', '/'), s).replace('/', '.'))); z.write(t.toString().getBytes());
                 }
                 for (var e : p.sums.entrySet()) { z.putNextEntry(new ZipEntry("nativehost-made/" + e.getKey())); z.write(p.renamed.getOrDefault(e.getValue(), e.getValue()).replace('/', '.').getBytes()); }
+                if (!p.properties.isEmpty()) { z.putNextEntry(new ZipEntry("nativehost-properties/" + p.key)); z.write(p.properties.getBytes()); }
                 // Which plugin each class belongs to, read by nativehost.Loading.
                 z.putNextEntry(new ZipEntry("nativehost-classes/" + p.key)); z.write(names.toString().getBytes());
             }
@@ -320,7 +352,7 @@ public final class Prep {
                 w.print(sep + "\n{\"type\":\"" + c + "\",\"allDeclaredConstructors\":true,\"allDeclaredMethods\":true,\"allDeclaredFields\":true,\"allPublicMethods\":true}");
                 sep = ",";
             }
-            w.print("],\"resources\":[{\"glob\":\"nativehost-classes/*\"},{\"glob\":\"nativehost-made/*\"}]}");
+            w.print("],\"resources\":[{\"glob\":\"nativehost-classes/*\"},{\"glob\":\"nativehost-made/*\"},{\"glob\":\"nativehost-properties/*\"}]}");
         }
     }
 }

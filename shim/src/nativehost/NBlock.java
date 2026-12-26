@@ -22,7 +22,13 @@ public class NBlock extends BlockMock {
         this.z = z;
     }
 
-    private String state() { return world == null ? "minecraft:air" : (String) Host.call("b.get", world.getName(), x, y, z); }
+    private String state() { return world == null ? "minecraft:air" : Blocks.text(Blocks.at(world.getName(), x, y, z)); }
+
+    private void put(String text, boolean physics) {
+        int id = Blocks.id(text);
+        if (id < 0) throw new IllegalArgumentException("Unknown block " + text);
+        Blocks.set(world.getName(), x, y, z, id, physics);
+    }
 
     private static Material material(String state) {
         int p = state.indexOf('[');
@@ -34,14 +40,14 @@ public class NBlock extends BlockMock {
     @Override public Material getType() { return material(state()); }
     @Override public BlockData getBlockData() { return Host.server.createBlockData(state()); }
     @Override public void setType(Material m) { setType(m, true); }
-    @Override public void setType(Material m, boolean physics) { Host.call("b.set", world.getName(), x, y, z, m.getKey().toString(), physics); }
+    @Override public void setType(Material m, boolean physics) { put(m.getKey().toString(), physics); }
     @Override public void setBlockData(BlockData d) { setBlockData(d, true); }
-    @Override public void setBlockData(BlockData d, boolean physics) { Host.call("b.set", world.getName(), x, y, z, d.getAsString(), physics); }
+    @Override public void setBlockData(BlockData d, boolean physics) { put(d.getAsString(), physics); }
     @Override public boolean isEmpty() { return getType().isAir(); }
     @Override public boolean isLiquid() { Material m = getType(); return m == Material.WATER || m == Material.LAVA; }
     @Override public boolean isSolid() { return getType().isSolid(); }
     @Override public boolean isPassable() { return !getType().isSolid(); }
-    @Override public boolean breakNaturally() { return b(Host.call("b.break", world.getName(), x, y, z)); }
+    @Override public boolean breakNaturally() { boolean r = b(Host.call("b.break", world.getName(), x, y, z)); Blocks.forget(); return r; }
     @Override public boolean breakNaturally(ItemStack tool) { return breakNaturally(); }
     @Override public boolean equals(Object o) { return o instanceof NBlock b && b.world == world && b.x == x && b.y == y && b.z == z; }
     @Override public int hashCode() { return Objects.hash(world.getName(), x, y, z); }

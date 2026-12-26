@@ -3,6 +3,7 @@ mod api;
 mod events;
 mod link;
 mod ops;
+mod blocks;
 mod packets;
 mod sandbox;
 mod translate;
@@ -52,6 +53,8 @@ pub struct State {
     link: Mutex<Option<Arc<Link>>>,
     child: Mutex<Option<Child>>,
     pub players: Mutex<HashMap<String, Arc<Player>>>,
+    /// Worlds by the name plugins know, looked up again at each tick.
+    pub worlds: Mutex<HashMap<String, Arc<World>>>,
     /// Teleports asked by plugins, by player: cause, then "refused".
     pub causes: Mutex<HashMap<String, String>>,
     /// Last time a teleport command was typed.
@@ -122,6 +125,7 @@ pub fn next_tick() {
 fn tick() {
     let t = Instant::now();
     if link().is_none() { return; }
+    state().worlds.lock().unwrap().clear();
     ask("tick", &[]);
     let ns = t.elapsed().as_nanos() as u64;
     let s = state();

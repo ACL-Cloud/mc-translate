@@ -83,6 +83,19 @@ public final class Loading {
         @Override public java.util.Locale getLocale() { return locale; }
     }
 
+    /** A bundle the plugin made, then the more general one. Only the platform can link the two directly. */
+    private static final class Chain extends java.util.ResourceBundle {
+        private final java.util.ResourceBundle own;
+        Chain(java.util.ResourceBundle own, java.util.ResourceBundle parent) { this.own = own; setParent(parent); }
+        @Override protected Object handleGetObject(String k) { return own.containsKey(k) ? own.getObject(k) : null; }
+        @Override public java.util.Enumeration<String> getKeys() {
+            java.util.Set<String> k = new java.util.HashSet<>(own.keySet());
+            k.addAll(parent.keySet());
+            return java.util.Collections.enumeration(k);
+        }
+        @Override public java.util.Locale getLocale() { return own.getLocale(); }
+    }
+
     /** Language files, looked up in the order of the platform. A compiled program only knows those listed when it was built. */
     private static java.util.ResourceBundle bundle(String name, java.util.Locale wanted, ClassLoader from, java.util.ResourceBundle.Control k) {
         java.util.ResourceBundle.Control c = k != null ? k : java.util.ResourceBundle.Control.getControl(java.util.ResourceBundle.Control.FORMAT_DEFAULT);
@@ -95,7 +108,7 @@ public final class Loading {
                     if (k != null && k.getClass() != java.util.ResourceBundle.Control.class) {
                         // Set through its own method: it may read files outside of the jar.
                         java.util.ResourceBundle own = k.newBundle(name, x, "java.properties", from, false);
-                        if (own != null) { b = own; continue; }
+                        if (own != null) { b = b == null ? own : new Chain(own, b); continue; }
                     }
                     try (InputStream in = from.getResourceAsStream(n.replace('.', '/') + ".properties")) {
                         if (in != null) { b = new Bundle(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8), x, b); continue; }

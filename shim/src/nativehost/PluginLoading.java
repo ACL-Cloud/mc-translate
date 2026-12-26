@@ -61,7 +61,11 @@ public final class PluginLoading {
                 try (InputStream in = zip.getInputStream(yml)) { this.description = new PluginDescriptionFile(in); }
             }
             this.dataFolder = new File(pluginsDir, description.getName());
-            try (InputStream in = PluginLoading.class.getResourceAsStream("/nativehost-classes/" + Long.toHexString(yml.getCrc()) + "-" + jar.length())) {
+            String key = Long.toHexString(yml.getCrc()) + "-" + jar.length();
+            try (InputStream in = PluginLoading.class.getResourceAsStream("/nativehost-properties/" + key)) {
+                if (in != null) for (String l : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\n")) System.setProperty(l.substring(0, l.indexOf('=')), l.substring(l.indexOf('=') + 1));
+            }
+            try (InputStream in = PluginLoading.class.getResourceAsStream("/nativehost-classes/" + key)) {
                 if (in == null) throw new IOException(jar.getName() + " was not prepared for this program");
                 for (String l : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\n")) {
                     if (l.isEmpty()) continue;

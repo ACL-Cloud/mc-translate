@@ -147,6 +147,8 @@ public final class Main {
         });
     }
 
+    static int ticks() { return (int) ticks; }
+
     static NPlayer arrive(List<Object> d) {
         NServer s = Host.server;
         UUID id = UUID.fromString((String) d.get(0));
@@ -172,6 +174,7 @@ public final class Main {
 
 
     static Object handle(String op, List<Object> a) throws Throwable {
+        if (op.equals("event") || op.equals("command")) Blocks.forget();
         try {
             return switch (op) {
                 case "tick" -> { tick(); yield null; }
