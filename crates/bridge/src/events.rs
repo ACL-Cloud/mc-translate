@@ -1,5 +1,7 @@
 //! Server events handed to plugins.
 use crate::{
+    ops::{self,info,entities::key},
+    api::pumpkin::plugin::world::{self,World},
     api::pumpkin::plugin::{
         common::{BlockPos, ClickType, Hand},
         event::{Event, EventType, InteractAction},
@@ -31,12 +33,154 @@ pub const TABLE: &[(&str, u32, EventType)] = &[
     ("respawn", 19, EventType::PlayerRespawn),
     ("click", 20, EventType::InventoryClick),
     ("close", 21, EventType::InventoryClose),
+    ("player-exp-change", 30, EventType::PlayerExpChange),
+    ("player-item-held", 31, EventType::PlayerItemHeld),
+    ("player-changed-main-hand", 32, EventType::PlayerChangedMainHand),
+    ("player-gamemode-change", 33, EventType::PlayerGamemodeChange),
+    ("player-fish", 34, EventType::PlayerFish),
+    ("player-interact-entity", 35, EventType::PlayerInteractEntity),
+    ("player-toggle-sneak", 36, EventType::PlayerToggleSneak),
+    ("player-toggle-flight", 37, EventType::PlayerToggleFlight),
+    ("player-toggle-sprint", 38, EventType::PlayerToggleSprint),
+    ("block-redstone", 39, EventType::BlockRedstone),
+    ("block-burn", 40, EventType::BlockBurn),
+    ("block-grow", 41, EventType::BlockGrow),
+    ("server-list-ping", 42, EventType::ServerListPing),
+    ("chunk-load", 43, EventType::ChunkLoad),
+    ("entity-death", 44, EventType::EntityDeath),
+    ("entity-spawn", 45, EventType::EntitySpawn),
+    ("creature-spawn", 46, EventType::CreatureSpawn),
+    ("entity-combust", 47, EventType::EntityCombust),
+    ("entity-explode", 48, EventType::EntityExplode),
+    ("entity-pickup-item", 49, EventType::EntityPickupItem),
+    ("entity-target", 50, EventType::EntityTarget),
+    ("entity-teleport", 51, EventType::EntityTeleport),
+    ("player-item-consume", 52, EventType::PlayerItemConsume),
+    ("player-drop-item", 53, EventType::PlayerDropItem),
+    ("player-bed-enter", 54, EventType::PlayerBedEnter),
+    ("player-bed-leave", 55, EventType::PlayerBedLeave),
+    ("player-bucket-empty", 56, EventType::PlayerBucketEmpty),
+    ("player-bucket-fill", 57, EventType::PlayerBucketFill),
+    ("block-damage", 58, EventType::BlockDamage),
+    ("block-ignite", 59, EventType::BlockIgnite),
+    ("block-from-to", 60, EventType::BlockFromTo),
+    ("block-form", 61, EventType::BlockForm),
+    ("block-fade", 62, EventType::BlockFade),
+    ("block-dispense", 63, EventType::BlockDispense),
+    ("block-explode", 64, EventType::BlockExplode),
+    ("block-physics", 65, EventType::BlockPhysics),
+    ("block-piston-extend", 66, EventType::BlockPistonExtend),
+    ("block-piston-retract", 67, EventType::BlockPistonRetract),
+    ("sign-change", 68, EventType::SignChange),
+    ("weather-change", 69, EventType::WeatherChange),
+    ("thunder-change", 70, EventType::ThunderChange),
+    ("world-load", 71, EventType::WorldLoad),
+    ("world-unload", 72, EventType::WorldUnload),
+    ("chunk-populate", 73, EventType::ChunkPopulate),
+    ("chunk-unload", 74, EventType::ChunkUnload),
+    ("world-init", 75, EventType::WorldInit),
+    ("world-save", 76, EventType::WorldSave),
+    ("craft-item", 77, EventType::CraftItem),
+    ("furnace-smelt", 78, EventType::FurnaceSmelt),
+    ("furnace-burn", 79, EventType::FurnaceBurn),
+    ("furnace-extract", 80, EventType::FurnaceExtract),
+    ("vehicle-create", 81, EventType::VehicleCreate),
+    ("vehicle-damage", 82, EventType::VehicleDamage),
+    ("vehicle-destroy", 83, EventType::VehicleDestroy),
+    ("vehicle-enter", 84, EventType::VehicleEnter),
+    ("vehicle-exit", 85, EventType::VehicleExit),
+    ("vehicle-move", 86, EventType::VehicleMove),
+    ("vehicle-update", 87, EventType::VehicleUpdate),
+    ("prepare-item-enchant", 88, EventType::PrepareItemEnchant),
+    ("enchant-item", 89, EventType::EnchantItem),
+    ("leaves-decay", 90, EventType::LeavesDecay),
+    ("entity-change-block", 91, EventType::EntityChangeBlock),
+    ("entity-damage-by-entity", 92, EventType::EntityDamageByEntity),
+    ("entity-drop-item", 93, EventType::EntityDropItem),
+    ("entity-target-living-entity", 94, EventType::EntityTargetLivingEntity),
+    ("projectile-hit", 95, EventType::ProjectileHit),
+    ("projectile-launch", 96, EventType::ProjectileLaunch),
+    ("async-player-pre-login", 97, EventType::AsyncPlayerPreLogin),
+    ("player-advancement-done", 98, EventType::PlayerAdvancementDone),
+    ("player-changed-world", 99, EventType::PlayerChangedWorld),
+    ("player-kick", 100, EventType::PlayerKick),
+    ("player-level-change", 101, EventType::PlayerLevelChange),
+    ("player-statistic-increment", 102, EventType::PlayerStatisticIncrement),
+    ("player-swap-hands", 103, EventType::PlayerSwapHands),
+    ("player-velocity", 104, EventType::PlayerVelocity),
+    ("item-spawn", 105, EventType::ItemSpawn),
+    ("entity-regain-health", 106, EventType::EntityRegainHealth),
+    ("entity-air-change", 107, EventType::EntityAirChange),
+    ("entity-mount", 108, EventType::EntityMount),
+    ("entity-dismount", 109, EventType::EntityDismount),
+    ("entity-toggle-glide", 110, EventType::EntityToggleGlide),
+    ("entity-toggle-swim", 111, EventType::EntityToggleSwim),
+    ("player-item-damage", 112, EventType::PlayerItemDamage),
+    ("entity-breed", 113, EventType::EntityBreed),
+    ("entity-tame", 114, EventType::EntityTame),
+    ("explosion-prime", 115, EventType::ExplosionPrime),
+    ("item-despawn", 116, EventType::ItemDespawn),
+    ("item-merge", 117, EventType::ItemMerge),
+    ("player-item-break", 118, EventType::PlayerItemBreak),
+    ("block-spread", 119, EventType::BlockSpread),
+    ("player-pre-login", 120, EventType::PlayerPreLogin),
+    ("player-interact-at-entity", 121, EventType::PlayerInteractAtEntity),
+    ("player-egg-throw", 122, EventType::PlayerEggThrow),
+    ("player-animation", 123, EventType::PlayerAnimation),
+    ("player-locale-change", 124, EventType::PlayerLocaleChange),
+    ("entity-break-door", 125, EventType::EntityBreakDoor),
+    ("entity-interact", 126, EventType::EntityInteract),
+    ("entity-enter-block", 127, EventType::EntityEnterBlock),
+    ("entity-combust-by-entity", 128, EventType::EntityCombustByEntity),
+    ("entity-combust-by-block", 129, EventType::EntityCombustByBlock),
+    ("firework-explode", 130, EventType::FireworkExplode),
+    ("entity-remove", 131, EventType::EntityRemove),
+    ("entity-resurrect", 132, EventType::EntityResurrect),
+    ("sheep-regrow-wool", 133, EventType::SheepRegrowWool),
+    ("slime-split", 134, EventType::SlimeSplit),
+    ("food-level-change", 135, EventType::FoodLevelChange),
+    ("block-exp", 136, EventType::BlockExp),
+    ("block-damage-abort", 137, EventType::BlockDamageAbort),
+    ("time-skip", 138, EventType::TimeSkip),
+    ("player-recipe-discover", 139, EventType::PlayerRecipeDiscover),
+    ("player-harvest-block", 140, EventType::PlayerHarvestBlock),
+    ("player-shear-entity", 141, EventType::PlayerShearEntity),
+    ("player-leash-entity", 142, EventType::PlayerLeashEntity),
+    ("player-unleash-entity", 143, EventType::PlayerUnleashEntity),
+    ("player-register-channel", 144, EventType::PlayerRegisterChannel),
+    ("player-unregister-channel", 145, EventType::PlayerUnregisterChannel),
+    ("vehicle-block-collision", 146, EventType::VehicleBlockCollision),
+    ("vehicle-entity-collision", 147, EventType::VehicleEntityCollision),
+    ("player-portal", 148, EventType::PlayerPortal),
+    ("entity-damage-by-block", 149, EventType::EntityDamageByBlock),
+    ("player-login", 150, EventType::PlayerLogin),
+    ("server-load", 151, EventType::ServerLoad),
+    ("spawn-change", 152, EventType::SpawnChange),
+    ("entity-block-form", 153, EventType::EntityBlockForm),
+    ("entity-exhaustion", 154, EventType::EntityExhaustion),
+    ("entities-load", 155, EventType::EntitiesLoad),
+    ("entities-unload", 156, EventType::EntitiesUnload),
+    ("block-fertilize", 157, EventType::BlockFertilize),
 ];
 
 fn ask(name: &str, args: Vec<V>) -> Option<V> { crate::ask("event", &[name.into(), V::List(args)]) }
 fn id(p: &Player) -> V { uuid(p.get_id()).into() }
 fn at(b: BlockPos) -> [V; 3] { [b.x.into(), b.y.into(), b.z.into()] }
 fn pos(v: &V) -> (f64, f64, f64) { (v.at(1).num(), v.at(2).num(), v.at(3).num()) }
+
+fn row(world:Option<&World>,n:i32)->V {
+    if let Some(w)=world && let Some(e)=w.get_entity_by_id(n){return info(&e)}
+    let p=state().players.lock().unwrap().values().find(|p|p.as_entity().get_id() as i32==n).cloned();
+    if let Some(p)=p {return info(&p.as_entity())}
+    state().server.get().and_then(|s|s.get_all_worlds().into_iter().find_map(|w|w.get_entity_by_id(n))).as_ref().map(info).into()
+}
+fn point(p:(f64,f64,f64))->V { V::List(vals![p.0,p.1,p.2]) }
+fn xyz(v:&V)->(f64,f64,f64) { (v.at(0).num(),v.at(1).num(),v.at(2).num()) }
+fn block(p:BlockPos)->V { V::List(at(p).to_vec()) }
+fn read_block(v:&V)->BlockPos { BlockPos{x:v.at(0).int() as i32,y:v.at(1).int() as i32,z:v.at(2).int() as i32} }
+fn state_name(id:u16)->String {
+    world::block_state_to_info(id).map(|s|ops::state_string(&s.name,&s.properties)).unwrap_or_else(||"minecraft:air".into())
+}
 
 pub fn handle(event_id: u32, e: &Event) -> Result<(), ()> {
     match event_id {
@@ -171,10 +315,10 @@ pub fn handle(event_id: u32, e: &Event) -> Result<(), ()> {
         }
         17 => {
             let mut d = e.get_entity_damage()?;
-            let who = state().players.lock().unwrap().values().find(|p| p.as_entity().get_id() as i32 == d.entity_id).cloned();
-            let Some(p) = who else { return Ok(()) };
-            // A player just hurt is not hurt again by the same amount: plugins are not told either.
-            if p.as_entity().as_living().is_some_and(|l| l.get_no_damage_ticks() > 10 && d.damage <= l.get_last_damage()) { return Ok(()); }
+            let victim=row(Some(&d.target_world),d.entity_id);
+            if victim.is_null(){return Ok(())}
+            if let Some(e)=d.target_world.get_entity_by_id(d.entity_id)
+                && e.as_living().is_some_and(|l| l.get_no_damage_ticks()>10 && d.damage<=l.get_last_damage()){return Ok(())}
             let kind = crate::snake(&format!("{:?}", d.damage_type));
             let cause = match kind.trim_start_matches("damage_type::") {
                 "fall" => "FALL", "player_attack" | "mob_attack" | "mob_attack_no_aggro" => "ENTITY_ATTACK", "arrow" | "trident" | "thrown" | "fireball" => "PROJECTILE",
@@ -186,7 +330,7 @@ pub fn handle(event_id: u32, e: &Event) -> Result<(), ()> {
                 "falling_block" | "falling_anvil" | "falling_stalactite" => "FALLING_BLOCK", "dry_out" => "DRYOUT",
                 _ => "CUSTOM",
             };
-            if let Some(r) = ask("damage", vec![id(&p), cause.into(), d.damage.into()]) {
+            if let Some(r) = ask("damage", vec![victim, cause.into(), d.damage.into()]) {
                 d.cancelled |= r.at(0).bool();
                 d.damage = r.at(1).num() as f32;
             }
@@ -240,6 +384,875 @@ pub fn handle(event_id: u32, e: &Event) -> Result<(), ()> {
                 d.cancelled = crate::ask("command", &[V::Null, d.command.as_str().into()]).is_some_and(|r| r.bool());
             }
             e.set_server_command(&d)?;
+        }
+        30 => {
+            let mut d = e.get_player_exp_change()?;
+            if let Some(r) = ask("player-exp-change", vals![id(&d.player), d.amount]).filter(|r| !r.list().is_empty()) {
+                d.amount = r.at(1).int() as i32;
+                e.set_player_exp_change(d)?;
+            }
+        }
+        31 => {
+            let mut d = e.get_player_item_held()?;
+            if let Some(r) = ask("player-item-held", vals![id(&d.player), i32::from(d.previous_slot), i32::from(d.new_slot)]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_player_item_held(d)?;
+            }
+        }
+        32 => {
+            let d = e.get_player_changed_main_hand()?;
+            ask("player-changed-main-hand", vals![id(&d.player), key(d.main_hand)]);
+        }
+        33 => {
+            let mut d = e.get_player_gamemode_change()?;
+            if let Some(r) = ask("player-gamemode-change", vals![id(&d.player), key(d.previous_gamemode), key(d.new_gamemode)]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_player_gamemode_change(d)?;
+            }
+        }
+        34 => {
+            let mut d = e.get_player_fish()?;
+            if let Some(r) = ask("player-fish", vals![id(&d.player), d.caught_uuid.map(uuid), d.caught_type.as_str(), uuid(d.hook_uuid), key(d.state), key(d.hand), d.exp_to_drop]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool(); d.exp_to_drop = r.at(1).int() as i32;
+                e.set_player_fish(d)?;
+            }
+        }
+        35 => {
+            let mut d = e.get_player_interact_entity()?;
+            if let Some(r) = ask("player-interact-entity", vals![id(&d.player), row(None,d.entity_id), key(d.action), d.sneaking]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_player_interact_entity(d)?;
+            }
+        }
+        36 => {
+            let mut d = e.get_player_toggle_sneak()?;
+            if let Some(r) = ask("player-toggle-sneak", vals![id(&d.player), d.is_sneaking]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_player_toggle_sneak(d)?;
+            }
+        }
+        37 => {
+            let mut d = e.get_player_toggle_flight()?;
+            if let Some(r) = ask("player-toggle-flight", vals![id(&d.player), d.is_flying]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_player_toggle_flight(d)?;
+            }
+        }
+        38 => {
+            let mut d = e.get_player_toggle_sprint()?;
+            if let Some(r) = ask("player-toggle-sprint", vals![id(&d.player), d.is_sprinting]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_player_toggle_sprint(d)?;
+            }
+        }
+        39 => {
+            let mut d = e.get_block_redstone()?;
+            if let Some(r) = ask("block-redstone", vals![world_name(&d.target_world), i32::from(d.state_id), block(d.block_pos), d.old_current, d.new_current]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool(); d.new_current = r.at(1).int() as i32;
+                e.set_block_redstone(d)?;
+            }
+        }
+        40 => {
+            let mut d = e.get_block_burn()?;
+            if let Some(r) = ask("block-burn", vals![d.igniting_block.as_str(), d.block.as_str(), block(d.block_pos), world_name(&d.target_world)]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_block_burn(d)?;
+            }
+        }
+        41 => {
+            let mut d = e.get_block_grow()?;
+            if let Some(r) = ask("block-grow", vals![world_name(&d.target_world), d.old_block.as_str(), i32::from(d.old_state_id), d.new_block.as_str(), state_name(d.new_state_id), block(d.block_pos)]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool(); d.new_state_id = ops::parse_state(r.at(1).str()).unwrap_or(d.new_state_id);
+                e.set_block_grow(d)?;
+            }
+        }
+        42 => {
+            let mut d = e.get_server_list_ping()?;
+            if let Some(r) = ask("server-list-ping", vals![d.hostname.as_str(), d.address.host.as_str(), d.motd.to_json(), d.max_players, d.num_players, d.favicon.as_deref()]).filter(|r| !r.list().is_empty()) {
+                d.motd = text(r.at(1).str()); d.max_players = r.at(2).int() as u32;
+                e.set_server_list_ping(d)?;
+            }
+        }
+        43 => {
+            let mut d = e.get_chunk_load()?;
+            if let Some(r) = ask("chunk-load", vals![world_name(&d.target_world), d.chunk_x, d.chunk_z]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_chunk_load(d)?;
+            }
+        }
+        44 => {
+            let mut d = e.get_entity_death()?;
+            if let Some(r) = ask("entity-death", vals![row(None,d.entity_id), d.dropped_exp]).filter(|r| !r.list().is_empty()) {
+                d.dropped_exp = r.at(1).int() as i32;
+                e.set_entity_death(d)?;
+            }
+        }
+        45 => {
+            let mut d = e.get_entity_spawn()?;
+            if let Some(r) = ask("entity-spawn", vals![row(Some(&d.target_world),d.entity_id), d.entity_type.as_str(), point(d.position), world_name(&d.target_world)]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_entity_spawn(d)?;
+            }
+        }
+        46 => {
+            let mut d = e.get_creature_spawn()?;
+            if let Some(r) = ask("creature-spawn", vals![row(Some(&d.target_world),d.entity_id), d.entity_type.as_str(), point(d.position), world_name(&d.target_world), d.spawn_reason.as_str(), d.player.as_ref().map(id)]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_creature_spawn(d)?;
+            }
+        }
+        47 => {
+            let mut d = e.get_entity_combust()?;
+            if let Some(r) = ask("entity-combust", vals![row(None,d.entity_id), d.duration_secs]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool(); d.duration_secs = r.at(1).num() as f32;
+                e.set_entity_combust(d)?;
+            }
+        }
+        48 => {
+            let mut d = e.get_entity_explode()?;
+            if let Some(r) = ask("entity-explode", vals![world_name(&d.target_world), row(Some(&d.target_world),d.entity_id), point(d.position), d.yield_rate, d.affected_blocks.iter().copied().map(block).collect::<Vec<_>>()]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool(); d.yield_rate = r.at(1).num() as f32; d.affected_blocks = r.at(2).list().iter().map(read_block).collect();
+                e.set_entity_explode(d)?;
+            }
+        }
+        49 => {
+            let mut d = e.get_entity_pickup_item()?;
+            if let Some(r) = ask("entity-pickup-item", vals![row(None,d.entity_id), d.item_name.as_str(), i32::from(d.count)]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_entity_pickup_item(&d)?;
+            }
+        }
+        50 => {
+            let mut d = e.get_entity_target()?;
+            if let Some(r) = ask("entity-target", vals![row(None,d.entity_id), d.target_id.map(|v|row(None,v)), key(d.reason)]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool(); d.target_id = (!r.at(1).is_null()).then(||r.at(1).int() as i32);
+                e.set_entity_target(d)?;
+            }
+        }
+        51 => {
+            let mut d = e.get_entity_teleport()?;
+            if let Some(r) = ask("entity-teleport", vals![row(None,d.entity_id), point(d.from_position), point(d.to_position)]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool(); d.to_position = xyz(r.at(1));
+                e.set_entity_teleport(d)?;
+            }
+        }
+        52 => {
+            let mut d = e.get_player_item_consume()?;
+            if let Some(r) = ask("player-item-consume", vals![id(&d.player), d.item_name.as_str()]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool(); d.item_name = r.at(1).str().into();
+                e.set_player_item_consume(d)?;
+            }
+        }
+        53 => {
+            let mut d = e.get_player_drop_item()?;
+            if let Some(r) = ask("player-drop-item", vals![id(&d.player), d.item_name.as_str(), i32::from(d.count)]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_player_drop_item(d)?;
+            }
+        }
+        54 => {
+            let mut d = e.get_player_bed_enter()?;
+            if let Some(r) = ask("player-bed-enter", vals![id(&d.player), block(d.bed_pos)]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_player_bed_enter(d)?;
+            }
+        }
+        55 => {
+            let d = e.get_player_bed_leave()?;
+            ask("player-bed-leave", vals![id(&d.player), block(d.bed_pos)]);
+        }
+        56 => {
+            let mut d = e.get_player_bucket_empty()?;
+            if let Some(r) = ask("player-bucket-empty", vals![world_name(&d.target_world), id(&d.player), block(d.block_pos), d.bucket.as_str()]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_player_bucket_empty(d)?;
+            }
+        }
+        57 => {
+            let mut d = e.get_player_bucket_fill()?;
+            if let Some(r) = ask("player-bucket-fill", vals![world_name(&d.target_world), id(&d.player), block(d.block_pos), d.bucket.as_str()]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_player_bucket_fill(d)?;
+            }
+        }
+        58 => {
+            let mut d = e.get_block_damage()?;
+            if let Some(r) = ask("block-damage", vals![id(&d.player), block(d.block_pos), d.insta_break]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool(); d.insta_break = r.at(1).bool();
+                e.set_block_damage(d)?;
+            }
+        }
+        59 => {
+            let mut d = e.get_block_ignite()?;
+            if let Some(r) = ask("block-ignite", vals![block(d.block_pos)]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_block_ignite(d)?;
+            }
+        }
+        60 => {
+            let mut d = e.get_block_from_to()?;
+            if let Some(r) = ask("block-from-to", vals![world_name(&d.target_world), block(d.from_pos), block(d.to_pos)]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_block_from_to(d)?;
+            }
+        }
+        61 => {
+            let mut d = e.get_block_form()?;
+            if let Some(r) = ask("block-form", vals![world_name(&d.target_world), block(d.block_pos)]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_block_form(d)?;
+            }
+        }
+        62 => {
+            let mut d = e.get_block_fade()?;
+            if let Some(r) = ask("block-fade", vals![world_name(&d.target_world), block(d.block_pos)]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_block_fade(d)?;
+            }
+        }
+        63 => {
+            let mut d = e.get_block_dispense()?;
+            if let Some(r) = ask("block-dispense", vals![block(d.block_pos), d.item_name.as_str()]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool(); d.item_name = r.at(1).str().into();
+                e.set_block_dispense(&d)?;
+            }
+        }
+        64 => {
+            let mut d = e.get_block_explode()?;
+            if let Some(r) = ask("block-explode", vals![world_name(&d.target_world), block(d.block_pos), d.yield_rate, d.affected_blocks.iter().copied().map(block).collect::<Vec<_>>()]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool(); d.yield_rate = r.at(1).num() as f32; d.affected_blocks = r.at(2).list().iter().map(read_block).collect();
+                e.set_block_explode(d)?;
+            }
+        }
+        65 => {
+            let mut d = e.get_block_physics()?;
+            if let Some(r) = ask("block-physics", vals![world_name(&d.target_world), block(d.block_pos), block(d.changed_pos)]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_block_physics(d)?;
+            }
+        }
+        66 => {
+            let mut d = e.get_block_piston_extend()?;
+            if let Some(r) = ask("block-piston-extend", vals![world_name(&d.target_world), block(d.block_pos), d.direction.as_str(), d.blocks.iter().copied().map(block).collect::<Vec<_>>()]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_block_piston_extend(d)?;
+            }
+        }
+        67 => {
+            let mut d = e.get_block_piston_retract()?;
+            if let Some(r) = ask("block-piston-retract", vals![world_name(&d.target_world), block(d.block_pos), d.direction.as_str(), d.blocks.iter().copied().map(block).collect::<Vec<_>>()]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_block_piston_retract(d)?;
+            }
+        }
+        68 => {
+            let mut d = e.get_sign_change()?;
+            if let Some(r) = ask("sign-change", vals![world_name(&d.target_world), id(&d.player), block(d.block_pos), d.lines.iter().cloned().map(V::from).collect::<Vec<_>>(), d.is_front_text]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool(); d.lines = r.at(1).list().iter().map(|v|v.str().to_owned()).collect();
+                e.set_sign_change(d)?;
+            }
+        }
+        69 => {
+            let mut d = e.get_weather_change()?;
+            if let Some(r) = ask("weather-change", vals![world_name(&d.target_world), d.to_weather_state]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_weather_change(d)?;
+            }
+        }
+        70 => {
+            let mut d = e.get_thunder_change()?;
+            if let Some(r) = ask("thunder-change", vals![world_name(&d.target_world), d.to_thunder_state]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_thunder_change(d)?;
+            }
+        }
+        71 => {
+            let d = e.get_world_load()?;
+            ask("world-load", vals![world_name(&d.target_world)]);
+        }
+        72 => {
+            let mut d = e.get_world_unload()?;
+            if let Some(r) = ask("world-unload", vals![world_name(&d.target_world)]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_world_unload(d)?;
+            }
+        }
+        73 => {
+            let mut d = e.get_chunk_populate()?;
+            if let Some(r) = ask("chunk-populate", vals![d.chunk_x, d.chunk_z]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_chunk_populate(d)?;
+            }
+        }
+        74 => {
+            let mut d = e.get_chunk_unload()?;
+            if let Some(r) = ask("chunk-unload", vals![d.chunk_x, d.chunk_z]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_chunk_unload(d)?;
+            }
+        }
+        75 => {
+            let d = e.get_world_init()?;
+            ask("world-init", vals![world_name(&d.target_world)]);
+        }
+        76 => {
+            let mut d = e.get_world_save()?;
+            if let Some(r) = ask("world-save", vals![d.world_name.as_str()]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_world_save(&d)?;
+            }
+        }
+        77 => {
+            let mut d = e.get_craft_item()?;
+            if let Some(r) = ask("craft-item", vals![id(&d.player), d.recipe_id.as_str()]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_craft_item(d)?;
+            }
+        }
+        78 => {
+            let mut d = e.get_furnace_smelt()?;
+            if let Some(r) = ask("furnace-smelt", vals![block(d.block_pos), d.source_item.as_str(), d.result_item.as_str()]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool(); d.result_item = r.at(1).str().into();
+                e.set_furnace_smelt(&d)?;
+            }
+        }
+        79 => {
+            let mut d = e.get_furnace_burn()?;
+            if let Some(r) = ask("furnace-burn", vals![block(d.block_pos), d.fuel_item.as_str(), d.burn_time]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool(); d.burn_time = r.at(1).int() as u32;
+                e.set_furnace_burn(&d)?;
+            }
+        }
+        80 => {
+            let mut d = e.get_furnace_extract()?;
+            if let Some(r) = ask("furnace-extract", vals![id(&d.player), block(d.block_pos), d.item_id.as_str(), d.item_amount, d.exp_gained]).filter(|r| !r.list().is_empty()) {
+                d.exp_gained = r.at(1).num() as f32;
+                e.set_furnace_extract(d)?;
+            }
+        }
+        81 => {
+            let mut d = e.get_vehicle_create()?;
+            if let Some(r) = ask("vehicle-create", vals![row(None,d.vehicle_id)]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_vehicle_create(d)?;
+            }
+        }
+        82 => {
+            let mut d = e.get_vehicle_damage()?;
+            if let Some(r) = ask("vehicle-damage", vals![row(None,d.vehicle_id), d.damage, d.attacker_id.map(|v|row(None,v))]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool(); d.damage = r.at(1).num() as f32;
+                e.set_vehicle_damage(d)?;
+            }
+        }
+        83 => {
+            let mut d = e.get_vehicle_destroy()?;
+            if let Some(r) = ask("vehicle-destroy", vals![row(None,d.vehicle_id), d.attacker_id.map(|v|row(None,v))]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_vehicle_destroy(d)?;
+            }
+        }
+        84 => {
+            let mut d = e.get_vehicle_enter()?;
+            if let Some(r) = ask("vehicle-enter", vals![row(None,d.vehicle_id), row(None,d.entered_id)]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_vehicle_enter(d)?;
+            }
+        }
+        85 => {
+            let mut d = e.get_vehicle_exit()?;
+            if let Some(r) = ask("vehicle-exit", vals![row(None,d.vehicle_id), row(None,d.exited_id)]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_vehicle_exit(d)?;
+            }
+        }
+        86 => {
+            let mut d = e.get_vehicle_move()?;
+            if let Some(r) = ask("vehicle-move", vals![row(None,d.vehicle_id), point(d.from_position), point(d.to_position)]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_vehicle_move(d)?;
+            }
+        }
+        87 => {
+            let mut d = e.get_vehicle_update()?;
+            if let Some(r) = ask("vehicle-update", vals![row(None,d.vehicle_id)]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_vehicle_update(d)?;
+            }
+        }
+        88 => {
+            let mut d = e.get_prepare_item_enchant()?;
+            if let Some(r) = ask("prepare-item-enchant", vals![id(&d.player), ops::item(Some(d.item.clone())), d.offers.iter().map(|o|V::List(vals![o.cost,o.enchantment_id,o.enchantment_level])).collect::<Vec<_>>(), d.bookshelf_count]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_prepare_item_enchant(d)?;
+            }
+        }
+        89 => {
+            let mut d = e.get_enchant_item()?;
+            if let Some(r) = ask("enchant-item", vals![id(&d.player), ops::item(Some(d.item.clone())), d.option, d.cost, d.enchantments_to_add.iter().map(|o|V::List(vals![key(o.enchantment),o.level])).collect::<Vec<_>>()]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool(); d.cost = r.at(1).int() as i32;
+                e.set_enchant_item(d)?;
+            }
+        }
+        90 => {
+            let mut d = e.get_leaves_decay()?;
+            if let Some(r) = ask("leaves-decay", vals![block(d.block_pos), world_name(&d.target_world)]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_leaves_decay(d)?;
+            }
+        }
+        91 => {
+            let mut d = e.get_entity_change_block()?;
+            if let Some(r) = ask("entity-change-block", vals![row(None,d.entity_id), block(d.block_pos), d.new_block.as_str()]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool(); d.new_block = r.at(1).str().into();
+                e.set_entity_change_block(&d)?;
+            }
+        }
+        92 => {
+            let mut d = e.get_entity_damage_by_entity()?;
+            if let Some(r) = ask("entity-damage-by-entity", vals![world_name(&d.target_world), row(Some(&d.target_world),d.entity_id), row(Some(&d.target_world),d.damager_id), d.shooter_uuid.map(uuid), d.damage, d.cause.as_str()]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool(); d.damage = r.at(1).num() as f32;
+                e.set_entity_damage_by_entity(d)?;
+            }
+        }
+        93 => {
+            let mut d = e.get_entity_drop_item()?;
+            if let Some(r) = ask("entity-drop-item", vals![row(None,d.entity_id), d.item_name.as_str(), i32::from(d.count)]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_entity_drop_item(&d)?;
+            }
+        }
+        94 => {
+            let mut d = e.get_entity_target_living_entity()?;
+            if let Some(r) = ask("entity-target-living-entity", vals![row(None,d.entity_id), d.target_id.map(|v|row(None,v)), d.reason.as_str()]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool(); d.target_id = (!r.at(1).is_null()).then(||r.at(1).int() as i32);
+                e.set_entity_target_living_entity(&d)?;
+            }
+        }
+        95 => {
+            let mut d = e.get_projectile_hit()?;
+            if let Some(r) = ask("projectile-hit", vals![row(None,d.entity_id), point(d.hit_position), d.hit_entity_id.map(|v|row(None,v))]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_projectile_hit(d)?;
+            }
+        }
+        96 => {
+            let mut d = e.get_projectile_launch()?;
+            if let Some(r) = ask("projectile-launch", vals![row(None,d.entity_id), d.shooter_id.map(|v|row(None,v))]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_projectile_launch(d)?;
+            }
+        }
+        97 => {
+            let mut d = e.get_async_player_pre_login()?;
+            if let Some(r) = ask("async-player-pre-login", vals![d.player_name.as_str(), d.player_uuid.as_str(), d.ip_address.as_str(), d.kick_message.to_json()]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool(); d.kick_message = text(r.at(1).str());
+                e.set_async_player_pre_login(d)?;
+            }
+        }
+        98 => {
+            let mut d = e.get_player_advancement_done()?;
+            if let Some(r) = ask("player-advancement-done", vals![id(&d.player), d.advancement_id.as_str()]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_player_advancement_done(d)?;
+            }
+        }
+        99 => {
+            let mut d = e.get_player_changed_world()?;
+            if let Some(r) = ask("player-changed-world", vals![id(&d.player), world_name(&d.from_world), world_name(&d.to_world)]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_player_changed_world(d)?;
+            }
+        }
+        100 => {
+            let mut d = e.get_player_kick()?;
+            if let Some(r) = ask("player-kick", vals![id(&d.player), d.reason.as_str()]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool(); d.reason = r.at(1).str().into();
+                e.set_player_kick(d)?;
+            }
+        }
+        101 => {
+            let d = e.get_player_level_change()?;
+            ask("player-level-change", vals![id(&d.player), d.old_level, d.new_level]);
+        }
+        102 => {
+            let mut d = e.get_player_statistic_increment()?;
+            if let Some(r) = ask("player-statistic-increment", vals![id(&d.player), d.statistic_id.as_str(), d.amount]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_player_statistic_increment(d)?;
+            }
+        }
+        103 => {
+            let mut d = e.get_player_swap_hands()?;
+            if let Some(r) = ask("player-swap-hands", vals![id(&d.player)]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_player_swap_hands(d)?;
+            }
+        }
+        104 => {
+            let mut d = e.get_player_velocity()?;
+            if let Some(r) = ask("player-velocity", vals![id(&d.player), point(d.velocity)]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool(); d.velocity = xyz(r.at(1));
+                e.set_player_velocity(d)?;
+            }
+        }
+        105 => {
+            let mut d = e.get_item_spawn()?;
+            if let Some(r) = ask("item-spawn", vals![row(None,d.entity_id), point(d.position), d.item_name.as_str()]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_item_spawn(&d)?;
+            }
+        }
+        106 => {
+            let mut d = e.get_entity_regain_health()?;
+            if let Some(r) = ask("entity-regain-health", vals![row(None,d.entity_id), d.amount]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool(); d.amount = r.at(1).num() as f32;
+                e.set_entity_regain_health(d)?;
+            }
+        }
+        107 => {
+            let mut d = e.get_entity_air_change()?;
+            if let Some(r) = ask("entity-air-change", vals![row(None,d.entity_id), d.amount]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool(); d.amount = r.at(1).int() as i32;
+                e.set_entity_air_change(d)?;
+            }
+        }
+        108 => {
+            let mut d = e.get_entity_mount()?;
+            if let Some(r) = ask("entity-mount", vals![row(None,d.entity_id), row(None,d.mounted_id)]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_entity_mount(d)?;
+            }
+        }
+        109 => {
+            let mut d = e.get_entity_dismount()?;
+            if let Some(r) = ask("entity-dismount", vals![row(None,d.entity_id), row(None,d.dismounted_id)]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_entity_dismount(d)?;
+            }
+        }
+        110 => {
+            let mut d = e.get_entity_toggle_glide()?;
+            if let Some(r) = ask("entity-toggle-glide", vals![row(None,d.entity_id), d.is_gliding]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_entity_toggle_glide(d)?;
+            }
+        }
+        111 => {
+            let mut d = e.get_entity_toggle_swim()?;
+            if let Some(r) = ask("entity-toggle-swim", vals![row(None,d.entity_id), d.is_swimming]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_entity_toggle_swim(d)?;
+            }
+        }
+        112 => {
+            let mut d = e.get_player_item_damage()?;
+            if let Some(r) = ask("player-item-damage", vals![id(&d.player), d.item_name.as_str(), d.damage]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool(); d.damage = r.at(1).int() as i32;
+                e.set_player_item_damage(d)?;
+            }
+        }
+        113 => {
+            let mut d = e.get_entity_breed()?;
+            if let Some(r) = ask("entity-breed", vals![row(None,d.father_id), row(None,d.mother_id), row(None,d.child_id), d.experience]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool(); d.experience = r.at(1).int() as i32;
+                e.set_entity_breed(d)?;
+            }
+        }
+        114 => {
+            let mut d = e.get_entity_tame()?;
+            if let Some(r) = ask("entity-tame", vals![row(None,d.entity_id), id(&d.owner)]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_entity_tame(d)?;
+            }
+        }
+        115 => {
+            let mut d = e.get_explosion_prime()?;
+            if let Some(r) = ask("explosion-prime", vals![row(None,d.entity_id), d.radius, d.fire]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool(); d.radius = r.at(1).num() as f32; d.fire = r.at(2).bool();
+                e.set_explosion_prime(d)?;
+            }
+        }
+        116 => {
+            let mut d = e.get_item_despawn()?;
+            if let Some(r) = ask("item-despawn", vals![row(None,d.entity_id)]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_item_despawn(d)?;
+            }
+        }
+        117 => {
+            let mut d = e.get_item_merge()?;
+            if let Some(r) = ask("item-merge", vals![row(None,d.entity_id), row(None,d.target_id)]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_item_merge(d)?;
+            }
+        }
+        118 => {
+            let d = e.get_player_item_break()?;
+            ask("player-item-break", vals![id(&d.player), d.item_name.as_str()]);
+        }
+        119 => {
+            let mut d = e.get_block_spread()?;
+            if let Some(r) = ask("block-spread", vals![block(d.source_pos), block(d.target_pos), world_name(&d.target_world), state_name(d.new_state_id)]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool(); d.new_state_id = ops::parse_state(r.at(1).str()).unwrap_or(d.new_state_id);
+                e.set_block_spread(d)?;
+            }
+        }
+        120 => {
+            let mut d = e.get_player_pre_login()?;
+            if let Some(r) = ask("player-pre-login", vals![d.player_name.as_str(), d.player_uuid.as_str(), d.ip_address.as_str(), d.kick_message.to_json()]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool(); d.kick_message = text(r.at(1).str());
+                e.set_player_pre_login(d)?;
+            }
+        }
+        121 => {
+            let mut d = e.get_player_interact_at_entity()?;
+            if let Some(r) = ask("player-interact-at-entity", vals![id(&d.player), row(None,d.entity_id), d.clicked_x, d.clicked_y, d.clicked_z, i32::from(d.hand)]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_player_interact_at_entity(d)?;
+            }
+        }
+        122 => {
+            let mut d = e.get_player_egg_throw()?;
+            if let Some(r) = ask("player-egg-throw", vals![id(&d.player), uuid(d.egg_uuid), d.hatching, i32::from(d.num_hatches), d.hatching_type.as_str()]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool(); d.hatching = r.at(1).bool(); d.num_hatches = r.at(2).int() as u8; d.hatching_type = r.at(3).str().into();
+                e.set_player_egg_throw(d)?;
+            }
+        }
+        123 => {
+            let mut d = e.get_player_animation()?;
+            if let Some(r) = ask("player-animation", vals![id(&d.player), d.animation_type.as_str()]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_player_animation(d)?;
+            }
+        }
+        124 => {
+            let mut d = e.get_player_locale_change()?;
+            if let Some(r) = ask("player-locale-change", vals![id(&d.player), d.new_locale.as_str()]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_player_locale_change(d)?;
+            }
+        }
+        125 => {
+            let mut d = e.get_entity_break_door()?;
+            if let Some(r) = ask("entity-break-door", vals![row(None,d.entity_id), block(d.block_pos)]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_entity_break_door(d)?;
+            }
+        }
+        126 => {
+            let mut d = e.get_entity_interact()?;
+            if let Some(r) = ask("entity-interact", vals![row(None,d.entity_id), block(d.block_pos)]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_entity_interact(d)?;
+            }
+        }
+        127 => {
+            let mut d = e.get_entity_enter_block()?;
+            if let Some(r) = ask("entity-enter-block", vals![row(None,d.entity_id), block(d.block_pos)]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_entity_enter_block(d)?;
+            }
+        }
+        128 => {
+            let mut d = e.get_entity_combust_by_entity()?;
+            if let Some(r) = ask("entity-combust-by-entity", vals![row(None,d.entity_id), row(None,d.combuster_id), d.duration]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool(); d.duration = r.at(1).num() as f32;
+                e.set_entity_combust_by_entity(d)?;
+            }
+        }
+        129 => {
+            let mut d = e.get_entity_combust_by_block()?;
+            if let Some(r) = ask("entity-combust-by-block", vals![row(None,d.entity_id), block(d.combuster), d.duration]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool(); d.duration = r.at(1).num() as f32;
+                e.set_entity_combust_by_block(d)?;
+            }
+        }
+        130 => {
+            let mut d = e.get_firework_explode()?;
+            if let Some(r) = ask("firework-explode", vals![row(None,d.entity_id)]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_firework_explode(d)?;
+            }
+        }
+        131 => {
+            let mut d = e.get_entity_remove()?;
+            if let Some(r) = ask("entity-remove", vals![row(None,d.entity_id), d.cause.as_str()]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_entity_remove(&d)?;
+            }
+        }
+        132 => {
+            let mut d = e.get_entity_resurrect()?;
+            if let Some(r) = ask("entity-resurrect", vals![row(None,d.entity_id)]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_entity_resurrect(d)?;
+            }
+        }
+        133 => {
+            let mut d = e.get_sheep_regrow_wool()?;
+            if let Some(r) = ask("sheep-regrow-wool", vals![row(None,d.entity_id)]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_sheep_regrow_wool(d)?;
+            }
+        }
+        134 => {
+            let mut d = e.get_slime_split()?;
+            if let Some(r) = ask("slime-split", vals![row(None,d.entity_id), d.count]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool(); d.count = r.at(1).int() as i32;
+                e.set_slime_split(d)?;
+            }
+        }
+        135 => {
+            let mut d = e.get_food_level_change()?;
+            if let Some(r) = ask("food-level-change", vals![row(None,d.entity_id), i32::from(d.food_level)]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool(); d.food_level = r.at(1).int() as u8;
+                e.set_food_level_change(d)?;
+            }
+        }
+        136 => {
+            let mut d = e.get_block_exp()?;
+            if let Some(r) = ask("block-exp", vals![block(d.block_pos), world_name(&d.target_world), d.exp]).filter(|r| !r.list().is_empty()) {
+                d.exp = r.at(1).int() as i32;
+                e.set_block_exp(d)?;
+            }
+        }
+        137 => {
+            let d = e.get_block_damage_abort()?;
+            ask("block-damage-abort", vals![id(&d.player), block(d.block_pos), world_name(&d.target_world), ops::item(Some(d.item_in_hand.clone()))]);
+        }
+        138 => {
+            let mut d = e.get_time_skip()?;
+            if let Some(r) = ask("time-skip", vals![d.skip_amount]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool(); d.skip_amount = r.at(1).int() as i64;
+                e.set_time_skip(d)?;
+            }
+        }
+        139 => {
+            let mut d = e.get_player_recipe_discover()?;
+            if let Some(r) = ask("player-recipe-discover", vals![id(&d.player), d.recipe_id.as_str()]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_player_recipe_discover(d)?;
+            }
+        }
+        140 => {
+            let mut d = e.get_player_harvest_block()?;
+            if let Some(r) = ask("player-harvest-block", vals![id(&d.player), block(d.block_pos), d.harvested_items.iter().map(|s|s.clone()).map(|s|ops::item(Some(s))).collect::<Vec<_>>()]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_player_harvest_block(d)?;
+            }
+        }
+        141 => {
+            let mut d = e.get_player_shear_entity()?;
+            if let Some(r) = ask("player-shear-entity", vals![id(&d.player), row(None,d.entity_id), i32::from(d.hand)]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_player_shear_entity(d)?;
+            }
+        }
+        142 => {
+            let mut d = e.get_player_leash_entity()?;
+            if let Some(r) = ask("player-leash-entity", vals![id(&d.player), row(None,d.entity_id), row(None,d.holder_id)]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_player_leash_entity(d)?;
+            }
+        }
+        143 => {
+            let mut d = e.get_player_unleash_entity()?;
+            if let Some(r) = ask("player-unleash-entity", vals![id(&d.player), row(None,d.entity_id)]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_player_unleash_entity(d)?;
+            }
+        }
+        144 => {
+            let mut d = e.get_player_register_channel()?;
+            if let Some(r) = ask("player-register-channel", vals![id(&d.player), d.channel.as_str()]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_player_register_channel(d)?;
+            }
+        }
+        145 => {
+            let mut d = e.get_player_unregister_channel()?;
+            if let Some(r) = ask("player-unregister-channel", vals![id(&d.player), d.channel.as_str()]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_player_unregister_channel(d)?;
+            }
+        }
+        146 => {
+            let mut d = e.get_vehicle_block_collision()?;
+            if let Some(r) = ask("vehicle-block-collision", vals![row(None,d.vehicle_id), block(d.block_pos)]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_vehicle_block_collision(d)?;
+            }
+        }
+        147 => {
+            let mut d = e.get_vehicle_entity_collision()?;
+            if let Some(r) = ask("vehicle-entity-collision", vals![row(None,d.vehicle_id), row(None,d.collided_entity_id)]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_vehicle_entity_collision(d)?;
+            }
+        }
+        148 => {
+            let mut d = e.get_player_portal()?;
+            if let Some(r) = ask("player-portal", vals![id(&d.player), block(d.from_pos), d.to_pos.map(block)]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_player_portal(d)?;
+            }
+        }
+        149 => {
+            let mut d = e.get_entity_damage_by_block()?;
+            if let Some(r) = ask("entity-damage-by-block", vals![world_name(&d.target_world), row(Some(&d.target_world),d.entity_id), d.damager_pos.map(block), d.damage, d.cause.as_str()]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool(); d.damage = r.at(1).num() as f32;
+                e.set_entity_damage_by_block(d)?;
+            }
+        }
+        150 => {
+            let mut d = e.get_player_login()?;
+            if let Some(r) = ask("player-login", vals![id(&d.player), d.kick_message.to_json()]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool(); d.kick_message = text(r.at(1).str());
+                e.set_player_login(d)?;
+            }
+        }
+        151 => {
+            let d = e.get_server_load()?;
+            ask("server-load", vals![key(d.load_type)]);
+        }
+        152 => {
+            let d = e.get_spawn_change()?;
+            ask("spawn-change", vals![world_name(&d.target_world), block(d.previous_position), d.previous_yaw, d.previous_pitch, block(d.new_position), d.new_yaw, d.new_pitch]);
+        }
+        153 => {
+            let mut d = e.get_entity_block_form()?;
+            if let Some(r) = ask("entity-block-form", vals![row(Some(&d.target_world),d.entity_id), block(d.block_pos), world_name(&d.target_world), state_name(d.new_state_id)]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool(); d.new_state_id = ops::parse_state(r.at(1).str()).unwrap_or(d.new_state_id);
+                e.set_entity_block_form(d)?;
+            }
+        }
+        154 => {
+            let mut d = e.get_entity_exhaustion()?;
+            if let Some(r) = ask("entity-exhaustion", vals![row(None,d.entity_id), d.exhaustion]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool(); d.exhaustion = r.at(1).num() as f32;
+                e.set_entity_exhaustion(d)?;
+            }
+        }
+        155 => {
+            let mut d = e.get_entities_load()?;
+            if let Some(r) = ask("entities-load", vals![d.chunk_x, d.chunk_z, d.entity_count]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_entities_load(d)?;
+            }
+        }
+        156 => {
+            let mut d = e.get_entities_unload()?;
+            if let Some(r) = ask("entities-unload", vals![d.chunk_x, d.chunk_z, d.entity_count]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_entities_unload(d)?;
+            }
+        }
+        157 => {
+            let mut d = e.get_block_fertilize()?;
+            if let Some(r) = ask("block-fertilize", vals![block(d.block_pos), world_name(&d.target_world), d.player.as_ref().map(id), d.changed_blocks.iter().map(|(p,s)|V::List(vals![block(*p),state_name(*s)])).collect::<Vec<_>>()]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_block_fertilize(d)?;
+            }
         }
         _ => {}
     }

@@ -45,4 +45,16 @@ public class NBlock extends BlockMock {
     @Override public boolean breakNaturally(ItemStack tool) { return breakNaturally(); }
     @Override public boolean equals(Object o) { return o instanceof NBlock b && b.world == world && b.x == x && b.y == y && b.z == z; }
     @Override public int hashCode() { return Objects.hash(world.getName(), x, y, z); }
+    Object request(String op,Object... args) {
+        Object[] a=new Object[args.length+4];
+        a[0]=world.getName(); a[1]=x; a[2]=y; a[3]=z;
+        System.arraycopy(args,0,a,4,args.length);
+        return Host.call("w."+op,a);
+    }
+    @Override public byte getLightFromSky() { return (byte)i(request("sky")); }
+    @Override public byte getLightFromBlocks() { return (byte)i(request("light")); }
+    @Override public org.bukkit.block.BlockState getState() { return getState(true); }
+    @Override public org.bukkit.block.BlockState getState(boolean snapshot) {
+        return NStates.read(this);
+    }
 }

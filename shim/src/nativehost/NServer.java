@@ -104,6 +104,7 @@ public class NServer extends ServerMock {
     @Override public UUID getPlayerUniqueId(String n) { return getOfflinePlayer(n).getUniqueId(); }
     @Override public World getWorld(String name) { for (World w : getWorlds()) if (w.getName().equalsIgnoreCase(name)) return w; return null; }
     @Override public World getWorld(UUID id) { for (World w : getWorlds()) if (w.getUID().equals(id)) return w; return null; }
+    @Override public org.bukkit.entity.Entity getEntity(UUID id) { return NEntityLink.entity(Host.call("e.info", id.toString())); }
     NPlayer player(Object id) {
         NPlayer p = (NPlayer) getPlayer(UUID.fromString((String) id));
         if (p == null) for (Object x : list(Host.call("players"))) if (list(x).get(0).equals(id)) return Main.arrive(list(x));
