@@ -230,8 +230,12 @@ fn run(program: &Path, dir: &Path, jars: &[PathBuf]) -> Result<(), String> {
     let short = Path::new("plugins/.translated/link");
     let listener = UnixListener::bind(short).map_err(s)?;
     let memory = std::env::var("PLUGIN_BRIDGE_MEMORY_MB").ok().and_then(|m| m.parse::<u32>().ok()).unwrap_or(256);
+    // Database drivers unpack their library in the temporary folder.
+    let tmp = dir.join(".translated/tmp");
+    let _ = std::fs::remove_dir_all(&tmp);
+    std::fs::create_dir_all(&tmp).map_err(s)?;
     let mut cmd = Process::new(program);
-    cmd.arg(format!("-Xmx{memory}m")).arg(short).arg(dir).args(jars).current_dir(&server).env_clear()
+    cmd.arg(format!("-Xmx{memory}m")).arg(format!("-Djava.io.tmpdir={}", tmp.display())).arg(short).arg(dir).args(jars).current_dir(&server).env_clear()
         .env("PATH", "").env("HOME", dir).env("LANG", "C.UTF-8").env("TZ", std::env::var("TZ").unwrap_or_default())
         .stdin(Stdio::null()).stdout(Stdio::inherit()).stderr(Stdio::inherit());
     if std::env::var_os("TZ").is_none() { cmd.env_remove("TZ"); }

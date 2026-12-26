@@ -10,6 +10,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import net.kyori.adventure.audience.Audience;
@@ -147,9 +148,10 @@ public final class Events {
             case "death" -> {
                 NPlayer p = s.player(a.get(0));
                 PlayerDeathEvent e = new PlayerDeathEvent(p, org.bukkit.damage.DamageSource.builder(org.bukkit.damage.DamageType.GENERIC).build(), new ArrayList<>(), i(a.get(2)), text(a.get(1)), true);
+                var before = e.deathMessage();
                 e.setKeepInventory(b(a.get(3)));
                 fire(e);
-                return Arrays.asList(e.isCancelled(), e.deathMessage() == null ? null : json(e.deathMessage()), e.getDroppedExp(), e.getKeepInventory());
+                return Arrays.asList(e.isCancelled(), Objects.equals(before, e.deathMessage()) ? (Object) false : e.deathMessage() == null ? null : json(e.deathMessage()), e.getDroppedExp(), e.getKeepInventory());
             }
             case "respawn" -> {
                 Location at = place(a.get(1));

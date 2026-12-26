@@ -29,12 +29,23 @@ fn metadata(jars: &[&Jar], events: &BTreeSet<String>) -> Value {
 }
 
 /// A copy with classes and resources only: no build options, no signatures, no nested build hints.
+/// Libraries the original server also provides: its copy replaces that of the plugin.
+const SHARED: [&str; 2] = ["org/slf4j/", "org/sqlite/"];
+fn shared(class: &str) -> bool { SHARED.iter().any(|p| class.starts_with(p)) }
+
+/// The compiler reads class files up to this version. Later ones only differ by their number so far.
+const CLASS_VERSION: u8 = 69;
+
 fn clean(j: &Jar, to: &Path) -> Result<(), String> {
     let mut z = zip::ZipWriter::new(fs::File::create(to).map_err(|e| e.to_string())?);
     let o = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
-    for (n, b) in j.class_bytes.iter().map(|(n, b)| (format!("{n}.class"), b)).chain(j.resources.iter().filter(|(n, _)| n.starts_with("META-INF/services/")).map(|(n, b)| (n.clone(), b))) {
+    for (n, b) in j.class_bytes.iter().filter(|(n, _)| !shared(n)).map(|(n, b)| (format!("{n}.class"), b)).chain(j.resources.iter().filter(|(n, _)| n.starts_with("META-INF/services/")).map(|(n, b)| (n.clone(), b))) {
         z.start_file(n, o).map_err(|e| e.to_string())?;
-        z.write_all(b).map_err(|e| e.to_string())?;
+        if b.starts_with(&[0xca, 0xfe, 0xba, 0xbe]) && b.len() > 8 && (b[6], b[7]) > (0, CLASS_VERSION) {
+            z.write_all(&[&b[..6], &[0, CLASS_VERSION], &b[8..]].concat()).map_err(|e| e.to_string())?;
+        } else {
+            z.write_all(b).map_err(|e| e.to_string())?;
+        }
     }
     z.finish().map_err(|e| e.to_string())?;
     Ok(())
@@ -43,7 +54,8 @@ fn clean(j: &Jar, to: &Path) -> Result<(), String> {
 /// Same class name with other content in two plugins: one program cannot hold both.
 pub fn clash<'a>(j: &Jar, taken: &'a [&Jar], platform: impl Fn(&str) -> bool) -> Option<(String, Option<&'a str>)> {
     for (n, b) in &j.class_bytes {
-        if platform(n) { return Some((n.replace('/', "."), None)); }
+        if shared(n) && platform(n) { continue; }
+        if platform(n) || shared(n) { return Some((n.replace('/', "."), None)); }
         if let Some(o) = taken.iter().find(|o| o.class_bytes.get(n).is_some_and(|x| x != b)) { return Some((n.replace('/', "."), Some(&o.yml.name))); }
     }
     None

@@ -12,6 +12,12 @@ for base, dirs, files in os.walk(root):
     if files and base != root: out['resources'].append({'glob': os.path.relpath(base, root)})
     for f in files:
         if not f.endswith('.class'): out['resources'].append({'glob': os.path.relpath(os.path.join(base, f), root)})
+# Made by reflection in ItemStackMock, one kind per item.
+for f in sorted(os.listdir(root + '/org/mockbukkit/mockbukkit/inventory/meta')):
+    t = 'org.mockbukkit.mockbukkit.inventory.meta.' + f[:-6]
+    if f.endswith('.class'):
+        out['reflection'] = [e for e in out['reflection'] if e.get('type') != t]
+        out['reflection'].append({'type': t, 'allDeclaredConstructors': True, 'allPublicMethods': True, 'allDeclaredMethods': True})
 for r in d.get('resources', []):
     g = r.get('glob', '')
     if g.startswith('META-INF/services/') or 'bundle' in r or g.startswith(('org/', 'net/', 'com/', 'mozilla/', 'sun/')): out['resources'].append(r)
