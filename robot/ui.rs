@@ -1,0 +1,77 @@
+//! What a player sees besides the world and the chat, one line each: titles, bars, side board, player list, windows, names, sounds.
+use azalea::{
+    FormattedText,
+    entity::EntityDataValue,
+    inventory::{ItemStack, components},
+    protocol::packets::game::{ClientboundGamePacket as P, c_boss_event::Operation, c_set_objective, c_set_player_team},
+};
+use std::{collections::HashMap, sync::Mutex};
+
+static KINDS: Mutex<Option<HashMap<i32, String>>> = Mutex::new(None);
+
+/// Text with its colours, the escape character written as ^.
+pub fn text(t: &FormattedText) -> String { t.to_ansi().replace('\x1b', "^").replace('\n', "\\n") }
+
+/// Name and lore of an item.
+pub fn label(s: &ItemStack) -> String {
+    let Some(d) = s.as_present() else { return String::new() };
+    let mut out = String::new();
+    if let Some(n) = d.get_component::<components::CustomName>() { out += &format!(" '{}'", text(&n.name)); }
+    else if let Some(n) = d.get_component::<components::ItemName>() { let n = text(&n.name); if !n.is_empty() { out += &format!(" ({n})"); } }
+    if let Some(l) = d.get_component::<components::Lore>() && !l.lines.is_empty() { out += &format!(" {:?}", l.lines.iter().map(text).collect::<Vec<_>>()); }
+    out
+}
+
+pub fn show(p: &P) {
+    let mut kinds = KINDS.lock().unwrap();
+    let kinds = kinds.get_or_insert_default();
+    match p {
+        P::SetTitleText(t) => println!("TITLE {}", text(&t.text)),
+        P::SetSubtitleText(t) => println!("SUBTITLE {}", text(&t.text)),
+        P::SetActionBarText(t) => println!("ACTIONBAR {}", text(&t.text)),
+        P::BossEvent(b) => match &b.operation {
+            Operation::Add(a) => println!("BOSSBAR add {} {:.2} {:?}", text(&a.name), a.progress, a.style),
+            Operation::Remove => println!("BOSSBAR remove"),
+            Operation::UpdateProgress(x) => println!("BOSSBAR progress {x:.2}"),
+            Operation::UpdateName(n) => println!("BOSSBAR name {}", text(n)),
+            Operation::UpdateStyle(s) => println!("BOSSBAR style {s:?}"),
+            Operation::UpdateProperties(_) => {}
+        },
+        P::SetObjective(o) => match &o.method {
+            c_set_objective::Method::Add { display_name, .. } | c_set_objective::Method::Change { display_name, .. } => println!("BOARD {}", text(display_name)),
+            c_set_objective::Method::Remove => println!("BOARD removed"),
+        },
+        P::SetDisplayObjective(o) => println!("BOARD at {:?}", o.slot),
+        P::SetScore(s) => println!("SCORE {} {} {}", s.display.as_ref().map_or_else(|| s.owner.clone(), text), s.score, s.number_format.as_ref().map(|f| format!("{f:?}")).unwrap_or_default()),
+        P::TabList(t) => println!("TABLIST {} | {}", text(&t.header), text(&t.footer)),
+        P::PlayerInfoUpdate(i) => for e in &i.entries {
+            if i.actions.update_display_name { println!("LISTED {} {}", e.profile.name, e.display_name.as_ref().map(|t| text(t)).unwrap_or_default()); }
+        },
+        P::SetPlayerTeam(t) => match &t.method {
+            c_set_player_team::Method::Add((q, m)) => println!("TEAM prefix='{}' suffix='{}' {m:?}", text(&q.player_prefix), text(&q.player_suffix)),
+            c_set_player_team::Method::Change(q) => println!("TEAM prefix='{}' suffix='{}'", text(&q.player_prefix), text(&q.player_suffix)),
+            c_set_player_team::Method::Join(m) => println!("TEAM join {m:?}"),
+            _ => {}
+        },
+        P::OpenScreen(o) => println!("OPEN {:?} {}", o.menu_type, text(&o.title)),
+        P::OpenSignEditor(_) => println!("SIGN EDITOR"),
+        P::AddEntity(a) => { kinds.insert(a.id.0, format!("{:?}", a.entity_type)); }
+        P::SetEntityData(d) => {
+            let kind = kinds.get(&d.id.0).cloned().unwrap_or_default();
+            for i in &d.packed_items.0 {
+                match &i.value {
+                    EntityDataValue::FormattedText(t) => println!("LABEL {kind} {}", text(t)),
+                    EntityDataValue::OptionalFormattedText(Some(t)) => println!("LABEL {kind} {}", text(t)),
+                    EntityDataValue::ItemStack(s) if s.is_present() => println!("HOLDS {kind} {:?}x{}{}", s.kind(), s.count(), label(s)),
+                    _ => {}
+                }
+            }
+        }
+        P::SetPassengers(s) => println!("RIDE {} {}", kinds.get(&s.vehicle.0).map_or("Player", String::as_str), s.passengers.len()),
+        P::UpdateMobEffect(m) => println!("EFFECT {:?} {:?}", m.mob_effect, m.data.amplifier),
+        P::Sound(s) => println!("SOUND {:?}", s.sound),
+        P::CustomPayload(c) => println!("PAYLOAD {} {}", c.identifier, c.data.len()),
+        P::Transfer(t) => println!("TRANSFER {t:?}"),
+        _ => {}
+    }
+}
