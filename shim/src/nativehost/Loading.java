@@ -1,0 +1,147 @@
+package nativehost;
+
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.lang.invoke.MethodHandles;
+import java.net.MalformedURLException;
+import java.net.URL;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.security.CodeSource;
+import java.security.MessageDigest;
+import java.security.ProtectionDomain;
+import java.security.cert.Certificate;
+import java.util.HexFormat;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+/** What plugin code calls instead of the methods of Class and ClassLoader that depend on where a class was loaded from. */
+public final class Loading {
+    private static final Map<PluginLoading.Unit, ProtectionDomain> DOMAINS = new ConcurrentHashMap<>();
+    private Loading() {}
+
+    public static ClassLoader getClassLoader(Class<?> c) {
+        PluginLoading.Unit u = PluginLoading.owner(c);
+        return u != null ? u : c.getClassLoader();
+    }
+
+    private static String resolve(Class<?> c, String name, PluginLoading.Unit u) {
+        if (name.startsWith("/")) return name.substring(1);
+        while (c.isArray()) c = c.getComponentType();
+        String n = u.original(c.getName());
+        int i = n.lastIndexOf('.');
+        return i < 0 ? name : n.substring(0, i).replace('.', '/') + "/" + name;
+    }
+
+    public static URL getResource(Class<?> c, String name) {
+        PluginLoading.Unit u = PluginLoading.owner(c);
+        return u == null ? c.getResource(name) : u.getResource(resolve(c, name, u));
+    }
+
+    public static InputStream getResourceAsStream(Class<?> c, String name) {
+        PluginLoading.Unit u = PluginLoading.owner(c);
+        return u == null ? c.getResourceAsStream(name) : u.getResourceAsStream(resolve(c, name, u));
+    }
+
+    public static ProtectionDomain getProtectionDomain(Class<?> c) {
+        PluginLoading.Unit u = PluginLoading.owner(c);
+        if (u == null) return c.getProtectionDomain();
+        return DOMAINS.computeIfAbsent(u, x -> {
+            try {
+                return new ProtectionDomain(new CodeSource(x.jar.toURI().toURL(), (Certificate[]) null), null, x, null);
+            } catch (MalformedURLException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+    }
+
+    public static Class<?> forName(String name, Class<?> from) throws ClassNotFoundException {
+        PluginLoading.Unit u = PluginLoading.owner(from);
+        return forName(name, true, u != null ? u : from.getClassLoader());
+    }
+
+    public static Class<?> forName(String name, boolean init, ClassLoader l) throws ClassNotFoundException {
+        if (l instanceof Loader x && x.unit != null && name != null && !name.startsWith("[")) {
+            String n = x.unit.image(name);
+            if (n != null) return Class.forName(n, init, Loading.class.getClassLoader());
+        }
+        return Class.forName(name, init, l);
+    }
+
+    // ---- classes made while running: compiled ahead from what a rehearsal saw
+
+    static String sum(byte[] b) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-1").digest(b));
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    static synchronized void keep(Path to, byte[] b) throws IOException {
+        if (Files.exists(to)) return;
+        Files.createDirectories(to.getParent());
+        Path t = Files.createTempFile(to.getParent(), "new", null);
+        Files.write(t, b);
+        Files.move(t, to, StandardCopyOption.ATOMIC_MOVE);
+    }
+
+    private static Class<?> made(byte[] b, PluginLoading.Unit u) {
+        String sum = sum(b);
+        try (InputStream in = Loading.class.getResourceAsStream("/nativehost-made/" + sum)) {
+            if (in != null) return Class.forName(new String(in.readAllBytes()).trim());
+        } catch (IOException | ClassNotFoundException e) {
+            throw new IllegalStateException(e);
+        }
+        if (Loader.CAPTURE != null && u != null) {
+            try {
+                keep(Path.of(Loader.CAPTURE, u.jar.getName(), sum + ".class"), b);
+            } catch (IOException e) {
+                System.err.println("capture: " + e);
+            }
+        }
+        return null;
+    }
+
+    private static java.lang.reflect.Method define;
+
+    public static Class<?> defineClass(ClassLoader l, String name, byte[] b, int off, int len) {
+        b = java.util.Arrays.copyOfRange(b, off, off + len);
+        PluginLoading.Unit u = l instanceof Loader x ? x.unit : null;
+        if (u == null) u = PluginLoading.caller();
+        Class<?> c = made(b, u);
+        if (c == null && name != null && u != null) c = u.compiled(name.replace('/', '.'));
+        if (c != null) return c;
+        if (Loader.CAPTURE == null) throw new UnsupportedOperationException("The class " + name + " is made while running and was not seen when this plugin was prepared");
+        try {
+            synchronized (Loading.class) {
+                if (define == null) {
+                    define = ClassLoader.class.getDeclaredMethod("defineClass", String.class, byte[].class, int.class, int.class);
+                    define.setAccessible(true);
+                }
+            }
+            return (Class<?>) define.invoke(l, name, b, 0, b.length);
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            if (e.getCause() instanceof Error x) throw x;
+            throw new IllegalStateException(e.getCause());
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    public static Class<?> defineClass(MethodHandles.Lookup l, byte[] b) throws IllegalAccessException {
+        Class<?> c = made(b, PluginLoading.owner(l.lookupClass()));
+        if (c != null) return c;
+        if (Loader.CAPTURE == null) throw new UnsupportedOperationException("A class is made while running by " + l.lookupClass().getName() + " and was not seen when this plugin was prepared");
+        return l.defineClass(b);
+    }
+
+    public static MethodHandles.Lookup defineHiddenClass(MethodHandles.Lookup l, byte[] b, boolean init, MethodHandles.Lookup.ClassOption... o) throws IllegalAccessException {
+        Class<?> c = made(b, PluginLoading.owner(l.lookupClass()));
+        if (c != null) return MethodHandles.privateLookupIn(c, l);
+        if (Loader.CAPTURE == null) throw new UnsupportedOperationException("A class is made while running by " + l.lookupClass().getName() + " and was not seen when this plugin was prepared");
+        return l.defineHiddenClass(b, init, o);
+    }
+}

@@ -177,7 +177,7 @@ public final class Events {
     }
 
     private static NBlock block(List<Object> a, int at) {
-        return new NBlock((NWorld) Host.server.getWorld((String) a.get(at)), i(a.get(at + 1)), i(a.get(at + 2)), i(a.get(at + 3)));
+        return new org.bukkit.craftbukkit.block.CraftBlock((NWorld) Host.server.getWorld((String) a.get(at)), i(a.get(at + 1)), i(a.get(at + 2)), i(a.get(at + 3)));
     }
 
     /** The block of a place event: the server has not written it yet, plugins must see the new type. */

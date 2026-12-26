@@ -17,7 +17,7 @@ import org.mockbukkit.mockbukkit.ServerMock;
 import org.mockbukkit.mockbukkit.command.ConsoleCommandSenderMock;
 
 /** The server as plugins see it. */
-public final class NServer extends ServerMock {
+public class NServer extends ServerMock {
     private final Logger log = Logger.getLogger("Minecraft");
     private Console console;
     private final String version, mc;
@@ -26,7 +26,7 @@ public final class NServer extends ServerMock {
     private final File container = new File(".").getAbsoluteFile().getParentFile();
 
     /** brand version, game version, max players, port, view distance, simulation distance, online mode. */
-    NServer(List<Object> d) {
+    protected NServer(List<Object> d) {
         version = (String) d.get(0);
         mc = (String) d.get(1);
         max = i(d.get(2));

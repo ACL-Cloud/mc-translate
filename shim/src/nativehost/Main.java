@@ -41,22 +41,32 @@ public final class Main {
         rpc.start();
         route();
         List<Object> hello = list(Host.call("hello", 1));
-        NServer server = Host.server = new NServer(list(hello.get(0)));
+        NServer server = Host.server = new org.bukkit.craftbukkit.CraftServer(list(hello.get(0)));
         MockBukkit.mock(server);
         route();
-        for (Object w : list(hello.get(1))) server.addWorld(new NWorld(list(w)));
+        for (Object w : list(hello.get(1))) server.addWorld(new org.bukkit.craftbukkit.CraftWorld(list(w)));
         NOffline.open(pluginsDir);
         Builtin.register(server);
-        List<PluginLoading.Unit> units = new ArrayList<>();
-        for (int n = 2; n < a.length; n++) units.add(new PluginLoading.Unit(server, new File(a[n]), pluginsDir));
-        List<PluginLoading.Unit> order = PluginLoading.order(units);
+                for (int n = 2; n < a.length; n++) PluginLoading.UNITS.add(new PluginLoading.Unit(server, new File(a[n]), pluginsDir));
+        List<PluginLoading.Unit> order = PluginLoading.order(PluginLoading.UNITS);
         Set<PluginLoading.Unit> failed = new HashSet<>();
         for (PluginLoading.Unit u : order) {
+            if (u.paper == null) continue;
+            try {
+                u.paper.start(u);
+            } catch (Throwable t) {
+                failed.add(u);
+                log.log(Level.SEVERE, "Could not start plugin '" + u.jar.getName() + "'", t);
+                Host.cast("failed", u.description.getName(), String.valueOf(t));
+            }
+        }
+        for (PluginLoading.Unit u : order) {
+            if (failed.contains(u)) continue;
             try {
                 Logger.getLogger(u.description.getName()).info("Loading server plugin " + u.description.getFullName());
                 JavaPlugin p = u.create();
                 for (Permission perm : u.description.getPermissions()) if (server.getPluginManager().getPermission(perm.getName()) == null) server.getPluginManager().addPermission(perm);
-                server.getPluginManager().registerLoadedPlugin(p);
+                server.getPluginManagerMock().registerLoadedPlugin(p);
                 PLUGINS.add(p);
             } catch (Throwable t) {
                 failed.add(u);
@@ -77,7 +87,7 @@ public final class Main {
             Host.cast("enabled", p.getName(), p.getPluginMeta().getVersion(), p.isEnabled(), (System.nanoTime() - t) / 1000);
         }
         org.mockbukkit.mockbukkit.plugin.lifecycle.event.LifecycleEventRunnerMock.INSTANCE.callReloadableRegistrarEvent(LifecycleEvents.COMMANDS,
-            org.mockbukkit.mockbukkit.command.brigadier.PaperCommandsMock.INSTANCE, org.bukkit.plugin.Plugin.class, ReloadableRegistrarEvent.Cause.INITIAL);
+            org.mockbukkit.mockbukkit.command.brigadier.PaperCommandsMock.INSTANCE, io.papermc.paper.plugin.lifecycle.event.LifecycleEventOwner.class, ReloadableRegistrarEvent.Cause.INITIAL);
         for (Object p : list(Host.call("players"))) if (server.getPlayer(UUID.fromString((String) list(p).get(0))) == null) arrive(list(p));
         sync();
         Host.cast("ready");
@@ -136,7 +146,7 @@ public final class Main {
         UUID id = UUID.fromString((String) d.get(0));
         NPlayer old = (NPlayer) s.getPlayer(id);
         if (old != null) return old;
-        NPlayer p = new NPlayer(s, id, (String) d.get(1), i(d.get(2)), (String) d.get(3));
+        NPlayer p = new org.bukkit.craftbukkit.entity.CraftPlayer(s, id, (String) d.get(1), i(d.get(2)), (String) d.get(3));
         s.getPlayerList().addPlayer(p);
         s.registerEntity(p);
         p.recalculatePermissions();
@@ -189,6 +199,8 @@ public final class Main {
             return List.of();
         }
     }
+
+    public static void commandsChanged() { if (Host.rpc != null) sync(); }
 
     /** Tells the server which events and commands plugins now use. */
     private static void sync() {

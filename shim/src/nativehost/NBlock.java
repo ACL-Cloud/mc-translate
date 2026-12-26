@@ -10,11 +10,11 @@ import org.bukkit.inventory.ItemStack;
 import org.mockbukkit.mockbukkit.block.BlockMock;
 
 /** A block position: every read and write goes to the server. */
-public final class NBlock extends BlockMock {
+public class NBlock extends BlockMock {
     private final NWorld world;
     private final int x, y, z;
 
-    NBlock(NWorld world, int x, int y, int z) {
+    protected NBlock(NWorld world, int x, int y, int z) {
         super(Material.AIR, new Location(world, x, y, z));
         this.world = world;
         this.x = x;

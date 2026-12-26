@@ -11,8 +11,6 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.net.URL;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -33,55 +31,82 @@ public final class PluginLoading {
     private PluginLoading() {}
 
     /** One plugin jar: its description, its files and the plugin object once created. */
-    public static final class Unit extends ClassLoader implements ConfiguredPluginClassLoader {
+    public static final class Unit extends Loader implements ConfiguredPluginClassLoader {
         final File jar;
         final File dataFolder;
         final Server server;
         final ZipFile zip;
         public final PluginDescriptionFile description;
+        final PaperYml paper;
         JavaPlugin plugin;
+        /** Name in the jar -> name in this program, and back for the renamed ones. */
+        private final Map<String, String> names = new HashMap<>();
+        private final Map<String, String> originals = new HashMap<>();
 
         public Unit(Server server, File jar, File pluginsDir) throws Exception {
-            super(PluginLoading.class.getClassLoader());
+            super(new URL[0], PluginLoading.class.getClassLoader());
+            this.unit = this;
             this.server = server;
             this.jar = jar;
             this.zip = new ZipFile(jar);
-            ZipEntry yml = zip.getEntry("plugin.yml");
-            if (yml == null) yml = zip.getEntry("paper-plugin.yml");
-            if (yml == null) throw new IOException("plugin.yml not found in " + jar.getName());
-            try (InputStream in = zip.getInputStream(yml)) {
-                this.description = new PluginDescriptionFile(in);
+            super.addURL(jar.toURI().toURL());
+            ZipEntry yml = zip.getEntry("paper-plugin.yml");
+            if (yml != null) {
+                try (InputStream in = zip.getInputStream(yml)) { this.paper = new PaperYml(in); }
+                this.description = paper.description;
+            } else {
+                this.paper = null;
+                yml = zip.getEntry("plugin.yml");
+                if (yml == null) throw new IOException("plugin.yml not found in " + jar.getName());
+                try (InputStream in = zip.getInputStream(yml)) { this.description = new PluginDescriptionFile(in); }
             }
             this.dataFolder = new File(pluginsDir, description.getName());
-            for (Enumeration<? extends ZipEntry> e = zip.entries(); e.hasMoreElements();) {
-                String n = e.nextElement().getName();
-                if (n.endsWith(".class")) CLASS_OWNER.putIfAbsent(n.substring(0, n.length() - 6).replace('/', '.'), this);
+            try (InputStream in = PluginLoading.class.getResourceAsStream("/nativehost-classes/" + Long.toHexString(yml.getCrc()) + "-" + jar.length())) {
+                if (in == null) throw new IOException(jar.getName() + " was not prepared for this program");
+                for (String l : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\n")) {
+                    if (l.isEmpty()) continue;
+                    int i = l.indexOf(' ');
+                    String from = i < 0 ? l : l.substring(0, i), to = i < 0 ? l : l.substring(i + 1);
+                    names.put(from, to);
+                    if (i >= 0) originals.put(to, from);
+                    CLASS_OWNER.putIfAbsent(to, this);
+                }
+            }
+        }
+
+        String image(String name) { return names.get(name); }
+        String original(String name) { return originals.getOrDefault(name, name); }
+
+        Class<?> compiled(String name) {
+            String n = names.get(name);
+            if (n == null) return null;
+            try {
+                return Class.forName(n, false, PluginLoading.class.getClassLoader());
+            } catch (ClassNotFoundException e) {
+                return null;
+            }
+        }
+
+        Object make(String type) throws Exception {
+            Class<?> c = compiled(type);
+            if (c == null) throw new ClassNotFoundException(type);
+            var ctor = c.getDeclaredConstructor();
+            ctor.setAccessible(true);
+            try {
+                return ctor.newInstance();
+            } catch (InvocationTargetException e) {
+                if (e.getCause() instanceof Error x) throw x;
+                throw e.getCause() instanceof Exception x ? x : e;
             }
         }
 
         public JavaPlugin create() throws Exception {
             current = this;
             try {
-                Class<?> main = Class.forName(description.getMain());
-                var ctor = main.getDeclaredConstructor();
-                ctor.setAccessible(true);
-                plugin = (JavaPlugin) ctor.newInstance();
+                plugin = paper != null ? paper.create(this) : (JavaPlugin) make(description.getMain());
                 return plugin;
-            } catch (InvocationTargetException e) {
-                throw e.getCause() instanceof Exception x ? x : e;
             } finally {
                 current = null;
-            }
-        }
-
-        @Override
-        protected URL findResource(String name) {
-            ZipEntry e = zip.getEntry(name);
-            if (e == null) return null;
-            try {
-                return new URL("jar:" + jar.toURI() + "!/" + name);
-            } catch (IOException ex) {
-                return null;
             }
         }
 
@@ -95,39 +120,57 @@ public final class PluginLoading {
         public InputStream getResourceAsStream(String name) {
             try {
                 ZipEntry e = zip.getEntry(name);
-                if (e != null) return zip.getInputStream(e);
-            } catch (IOException ignored) {
+                if (e != null && !e.isDirectory()) return zip.getInputStream(e);
+            } catch (IOException | IllegalStateException ignored) {
             }
             return super.getResourceAsStream(name);
         }
 
         @Override
-        protected Enumeration<URL> findResources(String name) {
-            URL u = findResource(name);
-            return u == null ? Collections.emptyEnumeration() : Collections.enumeration(List.of(u));
-        }
-
-        @Override
         protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
-            return Class.forName(name);
+            Class<?> c = compiled(name);
+            if (c != null) return c;
+            try {
+                return super.loadClass(name, resolve);
+            } catch (ClassNotFoundException e) {
+                for (Unit u : UNITS) if (u != this && (c = u.compiled(name)) != null) return c;
+                throw e;
+            }
         }
 
         @Override
         public Class<?> loadClass(String name, boolean resolve, boolean global, boolean libraries) throws ClassNotFoundException {
-            return Class.forName(name);
+            return loadClass(name, resolve);
         }
 
         @Override public PluginMeta getConfiguration() { return description; }
         @Override public void init(JavaPlugin p) { PluginLoading.init(p); }
         @Override public JavaPlugin getPlugin() { return plugin; }
         @Override public PluginClassLoaderGroup getGroup() { return null; }
-        @Override public void close() throws IOException { zip.close(); }
+        // Plugins sometimes close their loader while others still read from it.
+        @Override public void close() {}
+        @Override public String toString() { return "PluginClassLoader{plugin=" + (plugin == null ? null : plugin.getName()) + ", url=" + jar + "}"; }
+    }
+
+    static final List<Unit> UNITS = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    static Unit owner(Class<?> c) {
+        while (c.isArray()) c = c.getComponentType();
+        return c.isPrimitive() ? null : CLASS_OWNER.get(c.getName());
+    }
+
+    private static final StackWalker STACK = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE);
+
+    /** The plugin whose code is running, from the innermost call. */
+    static Unit caller() {
+        Unit u = STACK.walk(s -> s.map(f -> CLASS_OWNER.get(f.getClassName())).filter(java.util.Objects::nonNull).findFirst().orElse(null));
+        return u != null ? u : current;
     }
 
     /** Called by the JavaPlugin constructor. */
     public static void init(JavaPlugin plugin) {
         Unit u = current;
-        if (u == null || !u.description.getMain().equals(plugin.getClass().getName())) {
+        if (u == null || CLASS_OWNER.get(plugin.getClass().getName()) != u) {
             throw new IllegalStateException("JavaPlugin requires to be created by a valid classloader.");
         }
         u.plugin = plugin;
@@ -135,7 +178,7 @@ public final class PluginLoading {
     }
 
     public static JavaPlugin providing(Class<?> c) {
-        Unit u = CLASS_OWNER.get(c.getName());
+        Unit u = owner(c);
         if (u == null) throw new IllegalArgumentException(c + " is not provided by a plugin");
         if (u.plugin == null) throw new IllegalStateException("Cannot get plugin for " + c + " from a static initializer");
         return u.plugin;

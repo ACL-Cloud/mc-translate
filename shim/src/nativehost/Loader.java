@@ -1,0 +1,67 @@
+package nativehost;
+
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.URL;
+import java.net.URLClassLoader;
+import java.net.URLStreamHandlerFactory;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Enumeration;
+
+/**
+ * Stands for the class loaders plugins create. The classes of the jars they add were compiled in this program ahead of time;
+ * the jars are only read for their other files. In a rehearsal (property nativehost.capture) the added jars are kept for the build.
+ */
+public class Loader extends URLClassLoader {
+    static final String CAPTURE = System.getProperty("nativehost.capture");
+    PluginLoading.Unit unit;
+
+    public Loader(URL[] urls, ClassLoader parent) { super(urls, parent); start(parent, urls); }
+    public Loader(URL[] urls) { super(urls); start(null, urls); }
+    public Loader(String name, URL[] urls, ClassLoader parent) { super(name, urls, parent); start(parent, urls); }
+    public Loader(URL[] urls, ClassLoader parent, URLStreamHandlerFactory f) { super(urls, parent, f); start(parent, urls); }
+    public Loader(String name, URL[] urls, ClassLoader parent, URLStreamHandlerFactory f) { super(name, urls, parent, f); start(parent, urls); }
+
+    public static URLClassLoader newInstance(URL[] urls, ClassLoader parent) { return new Loader(urls, parent); }
+    public static URLClassLoader newInstance(URL[] urls) { return new Loader(urls); }
+
+    private void start(ClassLoader parent, URL[] urls) {
+        for (ClassLoader l = parent; l != null && unit == null; l = l.getParent()) if (l instanceof Loader x) unit = x.unit;
+        if (unit == null && !(this instanceof PluginLoading.Unit)) unit = PluginLoading.caller();
+        if (urls != null) for (URL u : urls) capture(u);
+    }
+
+    @Override protected void addURL(URL u) { capture(u); super.addURL(u); }
+
+    private void capture(URL u) {
+        if (CAPTURE == null || unit == null || u == null || this instanceof PluginLoading.Unit && u.getPath().equals(unit.jar.toURI().getPath())) return;
+        try {
+            Path dir = Path.of(CAPTURE, unit.jar.getName());
+            if (u.getProtocol().equals("file")) {
+                Path from = Path.of(u.toURI());
+                if (!Files.isRegularFile(from)) return;
+            }
+            byte[] b;
+            try (InputStream in = u.openStream()) { b = in.readAllBytes(); }
+            Loading.keep(dir.resolve(Loading.sum(b) + ".jar"), b);
+        } catch (Exception e) {
+            System.err.println("capture " + u + ": " + e);
+        }
+    }
+
+    @Override protected Class<?> findClass(String name) throws ClassNotFoundException {
+        Class<?> c = unit == null ? null : unit.compiled(name);
+        if (c != null) return c;
+        if (CAPTURE == null) throw new ClassNotFoundException(name);
+        return super.findClass(name);
+    }
+
+    @Override protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
+        Class<?> c = unit == null ? null : unit.compiled(name);
+        return c != null ? c : super.loadClass(name, resolve);
+    }
+
+    @Override public Enumeration<URL> findResources(String name) throws IOException { return super.findResources(name); }
+}

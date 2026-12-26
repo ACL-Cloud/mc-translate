@@ -1,0 +1,137 @@
+diff --git a/src/main/java/org/mockbukkit/mockbukkit/MockBukkit.java b/src/main/java/org/mockbukkit/mockbukkit/MockBukkit.java
+index 6f5875b..05452e8 100644
+--- a/src/main/java/org/mockbukkit/mockbukkit/MockBukkit.java
++++ b/src/main/java/org/mockbukkit/mockbukkit/MockBukkit.java
+@@ -150,7 +150,7 @@ public class MockBukkit
+ 	 */
+ 	public static Plugin loadJar(@NotNull File jarFile)
+ 	{
+-		return mock.getPluginManager().loadPlugin(jarFile);
++		return mock.getPluginManagerMock().loadPlugin(jarFile);
+ 	}
+ 
+ 	/**
+@@ -176,7 +176,7 @@ public class MockBukkit
+ 	public static <T extends Plugin> @NotNull T load(@NotNull Class<T> plugin, Object @NotNull ... parameters)
+ 	{
+ 		ensureMocking();
+-		PluginManagerMock pluginManager = mock.getPluginManager();
++		PluginManagerMock pluginManager = mock.getPluginManagerMock();
+ 		Plugin instance = pluginManager.loadPlugin(plugin, parameters);
+ 		return processFinalLoad(plugin, instance, pluginManager);
+ 	}
+@@ -194,7 +194,7 @@ public class MockBukkit
+ 	public static <T extends Plugin> @NotNull T loadWith(@NotNull Class<T> plugin, @NotNull PluginDescriptionFile descriptionFile, Object @NotNull ... parameters)
+ 	{
+ 		ensureMocking();
+-		Plugin instance = mock.getPluginManager().loadPlugin(plugin, descriptionFile, parameters);
++		Plugin instance = mock.getPluginManagerMock().loadPlugin(plugin, descriptionFile, parameters);
+ 		mock.getPluginManager().enablePlugin(instance);
+ 		return plugin.cast(instance);
+ 	}
+@@ -325,7 +325,7 @@ public class MockBukkit
+ 	)
+ 	{
+ 		ensureMocking();
+-		PluginManagerMock pluginManager = mock.getPluginManager();
++		PluginManagerMock pluginManager = mock.getPluginManagerMock();
+ 		Plugin instance = pluginManager.loadPlugin(plugin, parameters);
+ 
+ 		try
+@@ -369,7 +369,7 @@ public class MockBukkit
+ 		ensureMocking();
+ 		PluginDescriptionFile description = new PluginDescriptionFile(plugin.getSimpleName(), "1.0.0",
+ 				plugin.getCanonicalName());
+-		Plugin instance = mock.getPluginManager().loadPlugin(plugin, description, parameters);
++		Plugin instance = mock.getPluginManagerMock().loadPlugin(plugin, description, parameters);
+ 		mock.getPluginManager().enablePlugin(instance);
+ 		return plugin.cast(instance);
+ 	}
+@@ -395,7 +395,7 @@ public class MockBukkit
+ 		}
+ 		finally
+ 		{
+-			mock.getPluginManager().unload();
++			mock.getPluginManagerMock().unload();
+ 			LifecycleEventRunnerMock.INSTANCE.reset();
+ 			setServerInstanceToNull();
+ 		}
+@@ -436,7 +436,7 @@ public class MockBukkit
+ 	{
+ 		ensureMocking();
+ 		PluginDescriptionFile description = new PluginDescriptionFile(pluginName, pluginVersion, PluginMock.class.getName());
+-		Plugin instance = mock.getPluginManager().loadPlugin(PluginMock.class, description, new Object[0]);
++		Plugin instance = mock.getPluginManagerMock().loadPlugin(PluginMock.class, description, new Object[0]);
+ 		mock.getPluginManager().enablePlugin(instance);
+ 		return (PluginMock) instance;
+ 	}
+diff --git a/src/main/java/org/mockbukkit/mockbukkit/ServerMock.java b/src/main/java/org/mockbukkit/mockbukkit/ServerMock.java
+index 3a5f94d..8aac6bf 100644
+--- a/src/main/java/org/mockbukkit/mockbukkit/ServerMock.java
++++ b/src/main/java/org/mockbukkit/mockbukkit/ServerMock.java
+@@ -261,6 +261,8 @@ public class ServerMock extends Server.Spigot implements Server
+ 		TagsMock.loadDefaultTags(this, true);
+ 		PaperCommandsMock.INSTANCE.newDispatcher();
+ 		this.commandMap = new CommandMapMock(this);
++		this.simplePluginManager = new org.bukkit.plugin.SimplePluginManager(this, commandMap);
++		this.simplePluginManager.paperPluginManager = pluginManager;
+ 
+ 		try
+ 		{
+@@ -336,7 +338,7 @@ public class ServerMock extends Server.Spigot implements Server
+ 		InetSocketAddress address = player.getAddress();
+ 		AsyncPlayerPreLoginEvent preLoginEvent = new AsyncPlayerPreLoginEvent(player.getName(),
+ 				address.getAddress(), player.getUniqueId());
+-		getPluginManager().callEventAsynchronously(preLoginEvent, (e) -> conditionLatch.countDown());
++		getPluginManagerMock().callEventAsynchronously(preLoginEvent, (e) -> conditionLatch.countDown());
+ 		try
+ 		{
+ 			conditionLatch.await();
+@@ -694,7 +696,15 @@ public class ServerMock extends Server.Spigot implements Server
+ 	}
+ 
+ 	@Override
+-	public @NotNull PluginManagerMock getPluginManager()
++	public @NotNull org.bukkit.plugin.PluginManager getPluginManager()
++	{
++		return simplePluginManager == null ? pluginManager : simplePluginManager;
++	}
++
++	/** What plugins see: they look inside this class, as on the original server. */
++	private org.bukkit.plugin.SimplePluginManager simplePluginManager;
++
++	public @NotNull PluginManagerMock getPluginManagerMock()
+ 	{
+ 		return pluginManager;
+ 	}
+@@ -1714,7 +1724,7 @@ public class ServerMock extends Server.Spigot implements Server
+ 			@SuppressWarnings("unchecked")
+ 			Class<? extends JavaPlugin> originalClass = (Class<? extends JavaPlugin>) oldJavaPlugin.getClass().getSuperclass();
+ 			// Don't use MockBukkit#load here since we enable later.
+-			Plugin plugin = getPluginManager().loadPlugin(originalClass, oldJavaPlugin.getDescription(), new Object[0]);
++			Plugin plugin = getPluginManagerMock().loadPlugin(originalClass, oldJavaPlugin.getDescription(), new Object[0]);
+ 			newPlugins.add(plugin);
+ 		}
+ 
+@@ -2896,7 +2906,7 @@ public class ServerMock extends Server.Spigot implements Server
+ 	{
+ 		try
+ 		{
+-			return getPluginManager().getParentTemporaryDirectory();
++			return getPluginManagerMock().getParentTemporaryDirectory();
+ 		}
+ 		catch (IOException e)
+ 		{
+diff --git a/src/main/java/org/mockbukkit/mockbukkit/plugin/PluginMock.java b/src/main/java/org/mockbukkit/mockbukkit/plugin/PluginMock.java
+index f664b85..65c3517 100644
+--- a/src/main/java/org/mockbukkit/mockbukkit/plugin/PluginMock.java
++++ b/src/main/java/org/mockbukkit/mockbukkit/plugin/PluginMock.java
+@@ -156,7 +156,7 @@ public class PluginMock extends JavaPlugin
+ 
+ 			PluginDescriptionFile description = new PluginDescriptionFile(pluginName, pluginVersion, InternalPluginMock.class.getName());
+ 			ServerMock mock = MockBukkit.getMock();
+-			Plugin instance = mock.getPluginManager().loadPlugin(InternalPluginMock.class, description, new Object[]{ onEnable, onDisable, onLoad });
++			Plugin instance = mock.getPluginManagerMock().loadPlugin(InternalPluginMock.class, description, new Object[]{ onEnable, onDisable, onLoad });
+ 			mock.getPluginManager().enablePlugin(instance);
+ 			return (PluginMock) instance;
+ 		}

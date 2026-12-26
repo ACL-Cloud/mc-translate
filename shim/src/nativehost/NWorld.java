@@ -24,14 +24,14 @@ import org.mockbukkit.mockbukkit.world.WorldBorderMock;
 import org.mockbukkit.mockbukkit.world.WorldMock;
 
 /** A world of the server. */
-public final class NWorld extends WorldMock {
+public class NWorld extends WorldMock {
     private final String name;
     private final UUID uuid;
     private final NamespacedKey key;
     private final long seed;
 
     /** name, uuid, dimension, min y, max y, seed. */
-    NWorld(List<Object> d) {
+    protected NWorld(List<Object> d) {
         super(Material.AIR, Biome.PLAINS, i(d.get(3)), i(d.get(4)), 0);
         name = (String) d.get(0);
         uuid = UUID.fromString((String) d.get(1));
@@ -46,9 +46,9 @@ public final class NWorld extends WorldMock {
     @Override public NamespacedKey getKey() { return key; }
     @Override public net.kyori.adventure.key.Key key() { return key; }
     @Override public long getSeed() { return seed; }
-    @Override public BlockMock createBlock(Coordinate c) { return new NBlock(this, c.x, c.y, c.z); }
-    @Override public BlockMock getBlockAt(Coordinate c) { return new NBlock(this, c.x, c.y, c.z); }
-    @Override public BlockMock getBlockAt(int x, int y, int z) { return new NBlock(this, x, y, z); }
+    @Override public BlockMock createBlock(Coordinate c) { return new org.bukkit.craftbukkit.block.CraftBlock(this, c.x, c.y, c.z); }
+    @Override public BlockMock getBlockAt(Coordinate c) { return new org.bukkit.craftbukkit.block.CraftBlock(this, c.x, c.y, c.z); }
+    @Override public BlockMock getBlockAt(int x, int y, int z) { return new org.bukkit.craftbukkit.block.CraftBlock(this, x, y, z); }
     @Override public Location getSpawnLocation() { return place(Host.call("w.spawn", name)); }
     @Override public boolean setSpawnLocation(Location l) { Host.call("w.setspawn", name, l.getBlockX(), l.getBlockY(), l.getBlockZ(), l.getYaw(), l.getPitch()); return true; }
     @Override public boolean setSpawnLocation(int x, int y, int z) { return setSpawnLocation(new Location(this, x, y, z)); }

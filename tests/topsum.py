@@ -15,6 +15,9 @@ for e in json.load(open(here + '/list.json')):
             at = next((x.strip() for x in L[i + 1:i + 12] if re.search(r'\s+at ', x) and not re.search(r'java\.base|nativehost\.(Rpc|Main)|jdk\.internal', x)), '')
             m = re.sub(r'^.*?(INFO|WARN|ERROR)[^:]*:\s*', '', l)[:210]
             if (m, at) not in ex: ex.append((m, at))
+    # Without a line saying the server enabled it, an absence of errors proves nothing.
+    name = json.load(open(here + '/names.json'))[k]
+    if not any(re.search(r'Enabling ' + re.escape(name) + r'\b', l, re.I) for l in L): ex.insert(0, ('never enabled', ''))
     v = any(re.search(r'version', y) for x in json.load(open(f.replace('console.txt', 'chat.json'))) if '/version' in x['act'] for y in x['got'].get('alice', []))
     st = 'ok' if not ex else 'PROBLEM'
     n[st] = n.get(st, 0) + 1

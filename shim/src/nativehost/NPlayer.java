@@ -25,11 +25,10 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.util.Vector;
 import io.papermc.paper.entity.TeleportFlag;
-import org.mockbukkit.mockbukkit.entity.PlayerMock;
 import org.mockbukkit.mockbukkit.world.WorldMock;
 
 /** A connected player: state lives in the server, plugin-side bookkeeping in the base class. */
-public final class NPlayer extends PlayerMock {
+public class NPlayer extends org.bukkit.craftbukkit.entity.CraftHumanEntity {
     private final String id;
     private final int entityId;
     private final InetSocketAddress address;
@@ -38,7 +37,7 @@ public final class NPlayer extends PlayerMock {
     Menus.Open menu;
     private final NInventory inventory;
 
-    NPlayer(NServer server, UUID uuid, String name, int entityId, String ip) {
+    protected NPlayer(NServer server, UUID uuid, String name, int entityId, String ip) {
         super(server, name, uuid);
         this.id = uuid.toString();
         this.entityId = entityId;

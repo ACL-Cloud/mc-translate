@@ -1,0 +1,321 @@
+import java.io.*;
+import java.nio.file.*;
+import java.util.*;
+import java.util.zip.*;
+import org.objectweb.asm.*;
+import org.objectweb.asm.commons.*;
+
+/**
+ * Prepares plugin jars for the compiler: Prep PLATFORM(':'-separated) RENAMES OUT_DIR CAPTURED_DIR JAR...
+ * Writes OUT_DIR/pN.jar (classes and services only) and OUT_DIR/missing.txt. Runs on the translation machine only.
+ * - classes the server also provides are dropped (the original server gives its own copy first);
+ * - a class present in two plugins with other content is renamed in the later one, by whole package;
+ * - calls that depend on class loaders go to nativehost.Loading;
+ * - constants and interfaces changed since the plugin was written are updated, like the original server does.
+ * CAPTURED_DIR/jarname/ holds jars and classes this plugin loads by itself, seen in a rehearsal.
+ */
+public final class Prep {
+    record Member(String name, String desc) {}
+    static final class Info { boolean itf; String parent; String[] interfaces; Set<Member> fields = new HashSet<>(), methods = new HashSet<>(); }
+    static final Map<String, Info> platform = new HashMap<>();
+    static final Map<String, Map<String, String>> renames = new HashMap<>();
+    static final Map<String, Set<String>> missing = new TreeMap<>();
+    static final String L = "nativehost/Loading";
+
+    static final class Plugin { String name, key; Set<String> made = new HashSet<>(); Map<String, String> sums = new TreeMap<>(); Map<String, byte[]> classes = new TreeMap<>(); Map<String, byte[]> services = new TreeMap<>(); Map<String, String> renamed = new HashMap<>(); }
+
+    static Info info(byte[] raw) {
+        byte[] b = patch(raw);
+        Info i = new Info();
+        new ClassReader(b).accept(new ClassVisitor(Opcodes.ASM9) {
+            @Override public void visit(int v, int a, String n, String s, String p, String[] f) { i.itf = (a & Opcodes.ACC_INTERFACE) != 0; i.parent = p; i.interfaces = f == null ? new String[0] : f; }
+            @Override public FieldVisitor visitField(int a, String n, String d, String s, Object v) { i.fields.add(new Member(n, d)); return null; }
+            @Override public MethodVisitor visitMethod(int a, String n, String d, String s, String[] e) { i.methods.add(new Member(n, d)); return null; }
+        }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        return i;
+    }
+
+    static void index(Path p) throws IOException {
+        if (Files.isDirectory(p)) {
+            try (var s = Files.walk(p)) { for (Path f : (Iterable<Path>) s.filter(x -> x.toString().endsWith(".class"))::iterator) platform.putIfAbsent(strip(p.relativize(f).toString()), info(Files.readAllBytes(f))); }
+        } else read(Files.newInputStream(p), (n, b) -> { if (n.endsWith(".class") && !n.startsWith("META-INF/")) platform.putIfAbsent(strip(n), info(b)); });
+    }
+    interface Entry { void at(String name, byte[] b) throws IOException; }
+    static void read(InputStream in, Entry e) throws IOException {
+        try (ZipInputStream z = new ZipInputStream(new BufferedInputStream(in))) { for (ZipEntry x; (x = z.getNextEntry()) != null;) if (!x.isDirectory()) e.at(x.getName(), z.readAllBytes()); }
+    }
+    static String strip(String n) { return n.substring(0, n.length() - 6); }
+
+    static void add(Plugin p, InputStream in) throws IOException {
+        Map<String, Integer> version = new HashMap<>();
+        read(in, (n, b) -> {
+            int v = 0;
+            if (n.startsWith("META-INF/versions/")) {
+                String[] s = n.split("/", 4);
+                if (s.length < 4 || !s[2].matches("\\d+") || (v = Integer.parseInt(s[2])) > 25) return;
+                n = s[3];
+            }
+            if (n.endsWith("package-info.class") || n.endsWith("module-info.class")) return;
+            if (n.endsWith(".class")) {
+                String c;
+                try { c = new ClassReader(patch(b)).getClassName(); } catch (RuntimeException x) { return; }
+                if (!n.equals(c + ".class") || v < version.getOrDefault(c, -1) || v == 0 && p.classes.containsKey(c)) return;
+                version.put(c, v);
+                p.classes.put(c, patch(b));
+            } else if (n.startsWith("META-INF/services/") && b.length > 0) p.services.merge(n, b, (x, y) -> (new String(x) + "\n" + new String(y)).getBytes());
+        });
+    }
+
+    /** A class the plugin made while running. Two of them can have the same name. */
+    static void made(Plugin p, byte[] raw, String sum) {
+        byte[] b = patch(raw);
+        String n = new ClassReader(b).getClassName(), to = n;
+        if (p.classes.containsKey(n) || platform.containsKey(n)) {
+            to = n + "$$" + sum.substring(0, 10);
+            String self = to;
+            ClassWriter w = new ClassWriter(0);
+            new ClassReader(b).accept(new ClassRemapper(w, new Remapper(Opcodes.ASM9) { @Override public String map(String x) { return x.equals(n) ? self : x; } }), 0);
+            b = w.toByteArray();
+        }
+        p.classes.put(to, b);
+        p.sums.put(sum, to);
+    }
+
+    /** The compiler and the class reader accept class files up to version 69; later ones only differ by their number so far. */
+    static byte[] patch(byte[] b) {
+        if (b.length > 8 && ((b[6] & 255) << 8 | b[7] & 255) > 69) { b = b.clone(); b[6] = 0; b[7] = 69; b[4] = b[5] = 0; }
+        return b;
+    }
+
+    static boolean has(String c, Member m, boolean field) {
+        for (Deque<String> q = new ArrayDeque<>(List.of(c)); !q.isEmpty();) {
+            String n = q.pop();
+            Info i = platform.get(n);
+            // Parent outside of what we know: assume it is there.
+            if (i == null) { if (n.startsWith("java/lang/Object")) continue; return true; }
+            if ((field ? i.fields : i.methods).contains(m)) return true;
+            if (i.parent != null) q.add(i.parent);
+            q.addAll(Arrays.asList(i.interfaces));
+        }
+        // Interfaces also answer to the methods every object has.
+        return !field && OBJECT.contains(m.name);
+    }
+    static final Set<String> OBJECT = Set.of("equals", "hashCode", "toString", "getClass", "notify", "notifyAll", "wait");
+
+    static byte[] rewrite(Plugin p, byte[] b) {
+        ClassReader r = new ClassReader(b);
+        ClassWriter w = new ClassWriter(0);
+        String self = r.getClassName();
+        ClassVisitor v = w;
+        if (!p.renamed.isEmpty()) v = new ClassRemapper(v, new Remapper(Opcodes.ASM9) {
+            @Override public String map(String n) { return p.renamed.getOrDefault(n, n); }
+            @Override public Object mapValue(Object o) {
+                if (o instanceof String s && s.length() < 300) {
+                    if (p.renamed.containsKey(s)) return p.renamed.get(s);
+                    String t = p.renamed.get(s.replace('.', '/'));
+                    if (t != null && s.indexOf('/') < 0) return t.replace('/', '.');
+                }
+                return super.mapValue(o);
+            }
+        });
+        v = new ClassVisitor(Opcodes.ASM9, v) {
+            int version;
+            @Override public void visit(int ver, int a, String n, String s, String parent, String[] f) {
+                version = ver;
+                super.visit(ver, a, n, s, "java/net/URLClassLoader".equals(parent) ? "nativehost/Loader" : parent, f);
+            }
+            @Override public MethodVisitor visitMethod(int a, String mn, String md, String s, String[] e) {
+                return new MethodVisitor(Opcodes.ASM9, super.visitMethod(a, mn, md, s, e)) {
+                    @Override public void visitLdcInsn(Object o) {
+                        if (o instanceof String x && x.length() < 200 && x.indexOf('.') > 0) named(x.trim());
+                        super.visitLdcInsn(o);
+                    }
+                    // Loading.forName and Legacy push one more value than the plugin did.
+                    @Override public void visitMaxs(int st, int lo) { super.visitMaxs(st + 1, lo); }
+                    @Override public void visitTypeInsn(int op, String t) {
+                        super.visitTypeInsn(op, op == Opcodes.NEW && t.equals("java/net/URLClassLoader") ? "nativehost/Loader" : t);
+                    }
+                    @Override public void visitFieldInsn(int op, String o, String n, String d) {
+                        if (platform.containsKey(o) && !p.classes.containsKey(o)) {
+                            if (!has(o, new Member(n, d), true)) {
+                                String to = renames.getOrDefault(o, Map.of()).get(n);
+                                if (to != null) n = to;
+                                else if (o.equals("org/bukkit/Material") && n.startsWith("LEGACY_")) {}
+                                else miss("field " + o + "." + n + " " + d, self);
+                            }
+                        } else absent(o, self, p);
+                        super.visitFieldInsn(op, o, n, d);
+                    }
+                    @Override public void visitInvokeDynamicInsn(String n, String d, Handle h, Object... args) {
+                        for (int i = 0; i < args.length; i++) if (args[i] instanceof Handle x) args[i] = fix(x);
+                        super.visitInvokeDynamicInsn(n, d, fix(h), args);
+                    }
+                    private Handle fix(Handle x) {
+                        String o = x.getOwner(), n = x.getName(), d = x.getDesc();
+                        if (o.equals("java/lang/Class") && LOADING.contains(n + d) && x.getTag() == Opcodes.H_INVOKEVIRTUAL) return new Handle(Opcodes.H_INVOKESTATIC, L, n, "(Ljava/lang/Class;" + d.substring(1), false);
+                        Info i = platform.get(o);
+                        if (i == null || p.classes.containsKey(o) || i.itf == x.isInterface()) return x;
+                        int tag = x.getTag();
+                        if (tag == Opcodes.H_INVOKEVIRTUAL && i.itf) tag = Opcodes.H_INVOKEINTERFACE;
+                        else if (tag == Opcodes.H_INVOKEINTERFACE && !i.itf) tag = Opcodes.H_INVOKEVIRTUAL;
+                        return new Handle(tag, o, n, d, i.itf);
+                    }
+                    @Override public void visitMethodInsn(int op, String o, String n, String d, boolean itf) {
+                        String key = n + d;
+                        if (op == Opcodes.INVOKEVIRTUAL && o.equals("java/lang/Class") && LOADING.contains(key)) { super.visitMethodInsn(Opcodes.INVOKESTATIC, L, n, "(Ljava/lang/Class;" + d.substring(1), false); return; }
+                        if (op == Opcodes.INVOKEVIRTUAL && o.equals("java/lang/invoke/MethodHandles$Lookup") && (n.equals("defineClass") || n.equals("defineHiddenClass"))) { super.visitMethodInsn(Opcodes.INVOKESTATIC, L, n, "(Ljava/lang/invoke/MethodHandles$Lookup;" + d.substring(1), false); return; }
+                        if (n.equals("defineClass") && d.equals("(Ljava/lang/String;[BII)Ljava/lang/Class;") && op != Opcodes.INVOKESTATIC && !declares(p, o, n, d)) { super.visitMethodInsn(Opcodes.INVOKESTATIC, L, n, "(Ljava/lang/ClassLoader;" + d.substring(1), false); return; }
+                        if (op == Opcodes.INVOKESTATIC && o.equals("java/lang/Class") && n.equals("forName")) {
+                            if (d.equals("(Ljava/lang/String;)Ljava/lang/Class;") && (version & 0xffff) >= Opcodes.V1_5) {
+                                super.visitLdcInsn(Type.getObjectType(self));
+                                super.visitMethodInsn(op, L, n, "(Ljava/lang/String;Ljava/lang/Class;)Ljava/lang/Class;", false);
+                                return;
+                            }
+                            if (d.startsWith("(Ljava/lang/String;ZL")) { super.visitMethodInsn(op, L, n, d, false); return; }
+                        }
+                        if (o.equals("java/net/URLClassLoader")) {
+                            if (op == Opcodes.INVOKESPECIAL && n.equals("<init>")) o = "nativehost/Loader";
+                            if (op == Opcodes.INVOKESTATIC && n.equals("newInstance")) { o = "nativehost/Loader"; }
+                        }
+                        if (n.equals("valueOf") && op == Opcodes.INVOKESTATIC && renames.containsKey(o) && d.startsWith("(Ljava/lang/String;)")) {
+                            super.visitLdcInsn(o);
+                            super.visitMethodInsn(Opcodes.INVOKESTATIC, "nativehost/Legacy", "constant", "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;", false);
+                        }
+                        Info i = platform.get(o);
+                        if (i != null && !p.classes.containsKey(o)) {
+                            if (!has(o, new Member(n, d), false) && !n.equals("<init>") || n.equals("<init>") && !i.methods.contains(new Member(n, d))) miss("method " + o + "." + n + d, self);
+                            itf = i.itf;
+                            if (itf && op == Opcodes.INVOKEVIRTUAL) op = Opcodes.INVOKEINTERFACE;
+                            if (!itf && op == Opcodes.INVOKEINTERFACE) op = Opcodes.INVOKEVIRTUAL;
+                        } else absent(o, self, p);
+                        super.visitMethodInsn(op, o, n, d, itf);
+                    }
+                };
+            }
+        };
+        r.accept(v, 0);
+        return w.toByteArray();
+    }
+    static final Set<String> LOADING = Set.of("getClassLoader()Ljava/lang/ClassLoader;", "getResource(Ljava/lang/String;)Ljava/net/URL;", "getResourceAsStream(Ljava/lang/String;)Ljava/io/InputStream;", "getProtectionDomain()Ljava/security/ProtectionDomain;");
+
+    static String pack(String n) { return n.substring(0, n.lastIndexOf('/') + 1); }
+    static Set<String> uses(byte[] b) {
+        Set<String> out = new HashSet<>();
+        new ClassReader(b).accept(new ClassRemapper(new ClassWriter(0), new Remapper(Opcodes.ASM9) { @Override public String map(String n) { out.add(pack(n)); return n; } }), ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        return out;
+    }
+
+    static boolean declares(Plugin p, String c, String n, String d) {
+        for (byte[] b; (b = p.classes.get(c)) != null;) { Info i = info(b); if (i.methods.contains(new Member(n, d))) return true; c = i.parent; }
+        return false;
+    }
+    /** Classes of the server and of the language that plugins look up by name. */
+    static final Set<String> named = new TreeSet<>();
+    static void named(String s) {
+        String c = s.replace('.', '/');
+        if (platform.containsKey(c) || s.matches("(javax?|jdk|sun)\\.[\\w.$]+") && ClassLoader.getSystemResource(c + ".class") != null) named.add(s);
+    }
+    static void miss(String what, String by) { missing.computeIfAbsent(what, k -> new TreeSet<>()).add(by); }
+    static void absent(String o, String by, Plugin p) {
+        if (o.startsWith("[") || o.startsWith("java/") || o.startsWith("javax/") || o.startsWith("jdk/") || o.startsWith("sun/") || o.startsWith("com/sun/") || o.startsWith("org/w3c/") || o.startsWith("org/xml/") || p.classes.containsKey(o)) return;
+        miss("class " + o, by);
+    }
+
+    public static void main(String[] a) throws Exception {
+        for (String s : a[0].split(":")) if (!s.isEmpty()) index(Path.of(s));
+        for (String l : Files.readAllLines(Path.of(a[1]))) {
+            if (l.isBlank() || l.startsWith("#")) continue;
+            String[] w = l.trim().split("\\s+");
+            Map<String, String> m = renames.computeIfAbsent(w[0], k -> new HashMap<>());
+            for (int i = 1; i < w.length; i++) m.put(w[i].split("=")[0], w[i].split("=")[1]);
+        }
+        Path out = Path.of(a[2]), cap = Path.of(a[3]);
+        Files.createDirectories(out);
+        List<Plugin> all = new ArrayList<>();
+        Map<String, byte[]> taken = new HashMap<>();
+        for (int i = 4; i < a.length; i++) {
+            Plugin p = new Plugin();
+            p.name = Path.of(a[i]).getFileName().toString();
+            try (ZipFile z = new ZipFile(a[i])) {
+                ZipEntry y = z.getEntry("paper-plugin.yml");
+                if (y == null) y = z.getEntry("plugin.yml");
+                if (y == null) throw new IOException(p.name + ": no plugin.yml");
+                p.key = Long.toHexString(y.getCrc()) + "-" + new File(a[i]).length();
+            }
+            add(p, new FileInputStream(a[i]));
+            Path c = cap.resolve(p.name);
+            if (Files.isDirectory(c)) try (var s = Files.walk(c)) {
+                for (Path f : (Iterable<Path>) s.filter(Files::isRegularFile).sorted()::iterator) {
+                    if (f.toString().endsWith(".jar")) add(p, Files.newInputStream(f));
+                    else if (f.toString().endsWith(".class")) made(p, Files.readAllBytes(f), strip(f.getFileName().toString()));
+                }
+            }
+            // The original server looks in its own classes first.
+            p.classes.keySet().removeIf(platform::containsKey);
+            // Same names with other content: rename whole packages, and what refers to them among the shared ones.
+            Set<String> packages = new HashSet<>();
+            List<String> same = new ArrayList<>();
+            for (var e : p.classes.entrySet()) {
+                byte[] o = taken.get(e.getKey());
+                if (o == null) continue;
+                if (Arrays.equals(o, e.getValue())) same.add(e.getKey()); else packages.add(pack(e.getKey()));
+            }
+            if (!packages.isEmpty()) {
+                Map<String, Set<String>> uses = new HashMap<>();
+                for (String x : same) uses.put(x, uses(p.classes.get(x)));
+                for (boolean more = true; more;) {
+                    more = false;
+                    for (String x : same) if (!packages.contains(pack(x)) && uses.get(x).stream().anyMatch(packages::contains)) more |= packages.add(pack(x));
+                }
+                for (String n : p.classes.keySet()) if (packages.contains(pack(n))) p.renamed.put(n, "p" + i + "/" + n);
+            }
+            for (var e : p.classes.entrySet()) if (!p.renamed.containsKey(e.getKey())) taken.put(e.getKey(), e.getValue());
+            all.add(p);
+        }
+        // Who already wrote a class: identical copies are written once.
+        Set<String> written = new HashSet<>(), instantiable = new HashSet<>();
+        int n = 0;
+        for (Plugin p : all) {
+            StringBuilder names = new StringBuilder();
+            try (ZipOutputStream z = new ZipOutputStream(new BufferedOutputStream(Files.newOutputStream(out.resolve("p" + n++ + ".jar"))))) {
+                z.setLevel(1);
+                for (var e : p.classes.entrySet()) {
+                    String c = p.renamed.getOrDefault(e.getKey(), e.getKey());
+                    names.append(e.getKey().replace('/', '.')).append(c.equals(e.getKey()) ? "" : " " + c.replace('/', '.')).append('\n');
+                    if (!written.add(c)) continue;
+                    byte[] b;
+                    try { b = rewrite(p, e.getValue()); } catch (RuntimeException x) { System.err.println(p.name + " " + c + ": " + x); continue; }
+                    if ((new ClassReader(b).getAccess() & 0x600) == 0) instantiable.add(c);
+                    z.putNextEntry(new ZipEntry(c + ".class")); z.write(b);
+                }
+                for (var e : p.services.entrySet()) {
+                    StringBuilder t = new StringBuilder();
+                    for (String l : new String(e.getValue()).split("\\R")) { l = l.split("#", 2)[0].trim(); if (!l.isEmpty() && p.classes.containsKey(l.replace('.', '/'))) t.append(p.renamed.getOrDefault(l.replace('.', '/'), l).replace('/', '.')).append('\n'); }
+                    String s = e.getKey().substring(18);
+                    z.putNextEntry(new ZipEntry("META-INF/services/" + p.renamed.getOrDefault(s.replace('.', '/'), s).replace('/', '.'))); z.write(t.toString().getBytes());
+                }
+                for (var e : p.sums.entrySet()) { z.putNextEntry(new ZipEntry("nativehost-made/" + e.getKey())); z.write(p.renamed.getOrDefault(e.getValue(), e.getValue()).replace('/', '.').getBytes()); }
+                // Which plugin each class belongs to, read by nativehost.Loading.
+                z.putNextEntry(new ZipEntry("nativehost-classes/" + p.key)); z.write(names.toString().getBytes());
+            }
+        }
+        StringBuilder t = new StringBuilder();
+        missing.keySet().removeIf(k -> k.startsWith("class ") && written.contains(k.substring(6)));
+        for (var e : missing.entrySet()) t.append(e.getKey()).append("  <- ").append(String.join(", ", e.getValue().stream().limit(4).toList())).append('\n');
+        Files.writeString(out.resolve("missing.txt"), t);
+        // Plugins find each other's and their own classes by name; the compiler must keep them all.
+        try (PrintWriter w = new PrintWriter(Files.newBufferedWriter(out.resolve("reachability-metadata.json")))) {
+            w.print("{\"reflection\":[");
+            String sep = "";
+            for (String c : written) {
+                w.print(sep + "\n{\"type\":\"" + c.replace('/', '.') + "\",\"allDeclaredConstructors\":true,\"allDeclaredMethods\":true,\"allDeclaredFields\":true,\"allPublicMethods\":true" + (instantiable.contains(c) ? ",\"unsafeAllocated\":true}" : "}"));
+                sep = ",";
+            }
+            for (String c : named) {
+                w.print(sep + "\n{\"type\":\"" + c + "\",\"allDeclaredConstructors\":true,\"allDeclaredMethods\":true,\"allDeclaredFields\":true,\"allPublicMethods\":true}");
+                sep = ",";
+            }
+            w.print("],\"resources\":[{\"glob\":\"nativehost-classes/*\"},{\"glob\":\"nativehost-made/*\"}]}");
+        }
+    }
+}
