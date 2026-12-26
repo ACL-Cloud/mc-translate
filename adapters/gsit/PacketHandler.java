@@ -12,7 +12,8 @@ import org.bukkit.scheduler.BukkitTask;
 public final class PacketHandler implements dev.geco.gsit.event.PacketHandler {
     private record State(Player player,int pose,Location bed) {
         void send(Player viewer) {
-            if (viewer.getWorld() != player.getWorld() || !viewer.canSee(player)) return;
+            if (viewer.getWorld() != player.getWorld() || !viewer.canSee(player)
+                || viewer.getLocation().distanceSquared(player.getLocation()) > 128*128) return;
             var meta = new Packets.Meta(player.getEntityId()).pose(6,pose);
             if (pose == 2 || bed != null) meta.bed(14,pose == 2 ? bed : null);
             Packets.send(viewer,meta.build());
@@ -30,7 +31,7 @@ public final class PacketHandler implements dev.geco.gsit.event.PacketHandler {
     }
     public static void reset(Player p) {
         State old = active.remove(p.getUniqueId());
-        if (old != null && p.isOnline()) new State(p,p.isSneaking() ? 5 : 0,old.bed).broadcast();
+        if (old != null && p.isOnline()) new State(p,p.isSwimming() ? 3 : p.isSneaking() ? 5 : 0,old.bed).broadcast();
     }
     public void setupPlayerPacketHandlers() {
         if (refresh == null) refresh = Bukkit.getScheduler().runTaskTimer(plugin,() -> {
