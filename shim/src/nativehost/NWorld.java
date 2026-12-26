@@ -1,5 +1,6 @@
 package nativehost;
 
+import java.util.function.Consumer;
 import static nativehost.Convert.*;
 
 import java.util.function.*;
@@ -195,6 +196,8 @@ public class NWorld extends WorldMock {
         return shimLegacyValue(v instanceof Number ? Integer.valueOf(i(v)) : v,rule);
     }
     @Override public <T> boolean setGameRule(GameRule<T> rule,T v) {
+        // Defaults set while this object is being made: the server has its own.
+        if(name==null) return true;
         Object value=convertLegacyValue(rule,v);
         return Boolean.TRUE.equals(Host.call("w.setrule",name,rule.getKey().getKey(),value));
     }

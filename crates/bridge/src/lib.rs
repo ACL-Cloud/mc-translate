@@ -54,7 +54,7 @@ pub struct State {
     child: Mutex<Option<Child>>,
     pub players: Mutex<HashMap<String, Arc<Player>>>,
     /// Worlds by the name plugins know, looked up again at each tick.
-    pub worlds: Mutex<HashMap<String, Arc<World>>>,
+    pub worlds: Mutex<HashMap<String, Arc<api::pumpkin::plugin::world::World>>>,
     /// Teleports asked by plugins, by player: cause, then "refused".
     pub causes: Mutex<HashMap<String, String>>,
     /// Last time a teleport command was typed.

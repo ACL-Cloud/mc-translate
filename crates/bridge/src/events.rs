@@ -127,6 +127,7 @@ pub const TABLE: &[(&str, u32, EventType)] = &[
     ("player-interact-at-entity", 121, EventType::PlayerInteractAtEntity),
     ("player-egg-throw", 122, EventType::PlayerEggThrow),
     ("player-animation", 123, EventType::PlayerAnimation),
+    ("payload", 190, EventType::PlayerCustomPayload),
     ("player-locale-change", 124, EventType::PlayerLocaleChange),
     ("entity-break-door", 125, EventType::EntityBreakDoor),
     ("entity-interact", 126, EventType::EntityInteract),
@@ -1026,6 +1027,7 @@ pub fn handle(event_id: u32, e: &Event) -> Result<(), ()> {
                 e.set_player_animation(d)?;
             }
         }
+        190 => { let d = e.get_player_custom_payload()?; ask("payload", vec![id(&d.player), d.channel.as_str().into(), V::Bytes(d.data)]); }
         124 => {
             let mut d = e.get_player_locale_change()?;
             if let Some(r) = ask("player-locale-change", vals![id(&d.player), d.new_locale.as_str()]).filter(|r| !r.list().is_empty()) {

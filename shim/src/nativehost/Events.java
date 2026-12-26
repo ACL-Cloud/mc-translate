@@ -334,6 +334,7 @@ public final class Events {
     static List<Object> wanted() {
         List<Object> out = new ArrayList<>();
         for (var e : SUPPORTED.entrySet()) if (e.getValue().stream().anyMatch(Events::used)) out.add(e.getKey());
+        if (!Host.server.getMessenger().getIncomingChannels().isEmpty()) out.add("payload");
         return out;
     }
 
@@ -342,6 +343,17 @@ public final class Events {
     static Object handle(String name, List<Object> a) {
         NServer s = Host.server;
         switch (name) {
+            case "payload" -> {
+                NPlayer p = s.player(a.get(0));
+                if (p == null) return null;
+                String channel = (String) a.get(1);
+                byte[] data = (byte[]) a.get(2);
+                boolean on = channel.equals("minecraft:register");
+                if (on || channel.equals("minecraft:unregister")) {
+                    for (String c : new String(data, java.nio.charset.StandardCharsets.UTF_8).split("\0")) if (!c.isEmpty()) { if (on) p.addChannel(c); else p.removeChannel(c); }
+                } else s.getMessenger().dispatchIncomingMessage(p, channel, data);
+                return null;
+            }
             case "join" -> {
                 NPlayer p = Main.arrive(list(a.get(0)));
                 PlayerJoinEvent e = new PlayerJoinEvent(p, a.get(1) == null ? null : text(a.get(1)));

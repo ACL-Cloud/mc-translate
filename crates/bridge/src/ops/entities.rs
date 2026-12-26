@@ -84,7 +84,7 @@ pub fn exec(op: &str, a: &[V]) -> R {
                 (x.at(1).num(), x.at(2).num(), x.at(3).num()),
                 x.at(4).num() as f32,
                 x.at(5).num() as f32,
-                world(x.at(0).str())?,
+                super::new_world(x.at(0).str())?,
             );
             return Ok(info(&e));
         }

@@ -219,4 +219,14 @@ public class NPlayer extends org.bukkit.craftbukkit.entity.CraftHumanEntity {
     }
 
     public static net.minecraft.server.level.ServerPlayer handle(NPlayer p) { return Net.handle(p); }
+
+    // --- Messages between plugins and mods or proxies. ---
+    private final java.util.Set<String> channels = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    public void addChannel(String c) { if (channels.add(c)) new org.bukkit.event.player.PlayerRegisterChannelEvent(this, c).callEvent(); }
+    public void removeChannel(String c) { if (channels.remove(c)) new org.bukkit.event.player.PlayerUnregisterChannelEvent(this, c).callEvent(); }
+    @Override public java.util.Set<String> getListeningPluginChannels() { return java.util.Set.copyOf(channels); }
+    @Override public void sendPluginMessage(org.bukkit.plugin.Plugin from, String channel, byte[] data) {
+        super.sendPluginMessage(from, channel, data);
+        if (channels.contains(channel)) Host.cast("p.payload", getUniqueId().toString(), channel, data);
+    }
 }

@@ -94,7 +94,7 @@ public final class Rpc {
                     CompletableFuture<Frame> w = waiting.remove(id);
                     if (w != null) w.complete(f);
                     else inbox.put(f);
-                } else if (op.startsWith("pkt.")) PACKETS.execute(() -> packet(f));
+                } else if (op.startsWith("pkt.") || op.equals("event") && args.get(0).equals("async-player-pre-login")) PACKETS.execute(() -> packet(f));
                 else inbox.put(f);
             }
         } catch (Throwable e) {
@@ -112,10 +112,10 @@ public final class Rpc {
         Object out;
         ANSWERING.set(f.id);
         try {
-            out = Net.packet(f.op.equals("pkt.in"), f.args);
+            out = f.op.equals("event") ? Events.handle((String) f.args.get(0), Convert.list(f.args.get(1))) : Net.packet(f.op.equals("pkt.in"), f.args);
         } catch (Throwable t) {
             Main.log.log(java.util.logging.Level.SEVERE, "Error while handling " + f.op, t);
-            out = true;
+            out = f.op.equals("event") ? null : true;
         } finally {
             ANSWERING.remove();
         }

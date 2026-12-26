@@ -78,6 +78,10 @@ public final class PluginLoading {
             }
         }
 
+        /** Loaders the plugin made for its own jars. */
+        final List<Loader> inner = new java.util.concurrent.CopyOnWriteArrayList<>();
+        final Map<Class<?>, Loader> loaders = new java.util.concurrent.ConcurrentHashMap<>();
+
         String image(String name) { return names.get(name); }
         String original(String name) { return originals.getOrDefault(name, name); }
 

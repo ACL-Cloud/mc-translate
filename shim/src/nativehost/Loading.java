@@ -24,7 +24,19 @@ public final class Loading {
 
     public static ClassLoader getClassLoader(Class<?> c) {
         PluginLoading.Unit u = PluginLoading.owner(c);
-        return u != null ? u : c.getClassLoader();
+        return u != null ? within(c, u) : c.getClassLoader();
+    }
+
+    /** The loader the class would have on a normal server: the plugin's, or one the plugin made for a jar of its own. */
+    private static Loader within(Class<?> c, PluginLoading.Unit u) {
+        if (u.inner.isEmpty()) return u;
+        return u.loaders.computeIfAbsent(c, x -> {
+            while (x.isArray()) x = x.getComponentType();
+            String n = u.original(x.getName());
+            if (u.holds(n)) return u;
+            for (Loader l : u.inner) if (l.holds(n)) return l;
+            return u;
+        });
     }
 
     private static String resolve(Class<?> c, String name, PluginLoading.Unit u) {
@@ -37,12 +49,12 @@ public final class Loading {
 
     public static URL getResource(Class<?> c, String name) {
         PluginLoading.Unit u = PluginLoading.owner(c);
-        return u == null ? c.getResource(name) : u.getResource(resolve(c, name, u));
+        return u == null ? c.getResource(name) : within(c, u).getResource(resolve(c, name, u));
     }
 
     public static InputStream getResourceAsStream(Class<?> c, String name) {
         PluginLoading.Unit u = PluginLoading.owner(c);
-        return u == null ? c.getResourceAsStream(name) : u.getResourceAsStream(resolve(c, name, u));
+        return u == null ? c.getResourceAsStream(name) : within(c, u).getResourceAsStream(resolve(c, name, u));
     }
 
     public static ProtectionDomain getProtectionDomain(Class<?> c) {
@@ -59,7 +71,7 @@ public final class Loading {
 
     public static Class<?> forName(String name, Class<?> from) throws ClassNotFoundException {
         PluginLoading.Unit u = PluginLoading.owner(from);
-        return forName(name, true, u != null ? u : from.getClassLoader());
+        return forName(name, true, u != null ? within(from, u) : from.getClassLoader());
     }
 
     public static Class<?> forName(String name, boolean init, ClassLoader l) throws ClassNotFoundException {
@@ -76,6 +88,12 @@ public final class Loading {
     public static java.util.ResourceBundle getBundle(String name, java.util.Locale l, java.util.ResourceBundle.Control k, Class<?> c) { return bundle(name, l, getClassLoader(c), k); }
     public static java.util.ResourceBundle getBundle(String name, java.util.Locale l, ClassLoader from) { return bundle(name, l, from, null); }
     public static java.util.ResourceBundle getBundle(String name, java.util.Locale l, ClassLoader from, java.util.ResourceBundle.Control k) { return bundle(name, l, from, k); }
+
+    /** All compiled classes share one loader, which has to be the one named. */
+    public static Object newProxyInstance(ClassLoader l, Class<?>[] of, java.lang.reflect.InvocationHandler h) {
+        if (l == null || l instanceof Loader) l = Loading.class.getClassLoader();
+        return java.lang.reflect.Proxy.newProxyInstance(l, of, h);
+    }
 
     private static final class Bundle extends java.util.PropertyResourceBundle {
         private final java.util.Locale locale;

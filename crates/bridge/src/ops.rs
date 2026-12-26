@@ -54,9 +54,11 @@ pub fn world_name(w: &World) -> String {
         _ => n,
     }
 }
+/// A handle to give away.
+pub fn new_world(name: &str) -> Result<World, String> { server()?.get_all_worlds().into_iter().find(|w| world_name(w) == name).ok_or_else(|| format!("unknown world {name}")) }
 pub fn world(name: &str) -> Result<Arc<World>, String> {
     if let Some(w) = state().worlds.lock().unwrap().get(name) { return Ok(w.clone()); }
-    let w = Arc::new(server()?.get_all_worlds().into_iter().find(|w| world_name(w) == name).ok_or_else(|| format!("unknown world {name}"))?);
+    let w = Arc::new(new_world(name)?);
     state().worlds.lock().unwrap().insert(name.into(), w.clone());
     Ok(w)
 }
@@ -187,6 +189,7 @@ pub fn exec(op: &str, a: &[V]) -> R {
         }
 
         "p.msg" => player(id)?.send_system_message(text(arg(1).str()), arg(2).bool()),
+        "p.payload" => player(id)?.as_java().ok_or("not a Java client")?.send_custom_payload(arg(1).str(), arg(2).bytes()),
         "p.title" => {
             let p = player(id)?;
             p.send_title_animation(arg(3).int() as i32, arg(4).int() as i32, arg(5).int() as i32);
@@ -206,7 +209,7 @@ pub fn exec(op: &str, a: &[V]) -> R {
             let to = (at.at(1).num(), at.at(2).num(), at.at(3).num());
             state().causes.lock().unwrap().insert(id.into(), arg(2).str().into());
             // `teleport_world` would deadlock: it holds the plugin store while the teleport event waits for it.
-            p.teleport(to, Some(at.at(4).num() as f32), Some(at.at(5).num() as f32), world(at.at(0).str())?);
+            p.teleport(to, Some(at.at(4).num() as f32), Some(at.at(5).num() as f32), new_world(at.at(0).str())?);
             // An event may have refused it.
             let refused = state().causes.lock().unwrap().remove(id).is_some_and(|c| c == "refused");
             return Ok((!refused).into());

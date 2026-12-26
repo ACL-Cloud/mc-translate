@@ -31,6 +31,7 @@ public class Loader extends URLClassLoader {
         for (ClassLoader l = parent; l != null && unit == null; l = l.getParent()) if (l instanceof Loader x) unit = x.unit;
         if (unit == null && !(this instanceof PluginLoading.Unit)) unit = PluginLoading.caller();
         if (urls != null) for (URL u : urls) capture(u);
+        if (unit != null && unit != this) unit.inner.add(this);
     }
 
     @Override protected void addURL(URL u) { capture(u); super.addURL(u); }
@@ -54,7 +55,8 @@ public class Loader extends URLClassLoader {
     @Override protected Class<?> findClass(String name) throws ClassNotFoundException {
         Class<?> c = unit == null ? null : unit.compiled(name);
         if (c != null) return c;
-        if (CAPTURE == null) throw new ClassNotFoundException(name);
+        // The copy of the server is the one that was compiled, also for loaders that look at their own jars first.
+        if (Loader.class.getResource("/" + name.replace('.', '/') + ".class") != null || CAPTURE == null) return Class.forName(name, false, Loader.class.getClassLoader());
         return super.findClass(name);
     }
 
@@ -62,6 +64,8 @@ public class Loader extends URLClassLoader {
         Class<?> c = unit == null ? null : unit.compiled(name);
         return c != null ? c : super.loadClass(name, resolve);
     }
+
+    boolean holds(String name) { return super.findResource(name.replace('.', '/') + ".class") != null; }
 
     @Override public Enumeration<URL> findResources(String name) throws IOException { return super.findResources(name); }
 }
