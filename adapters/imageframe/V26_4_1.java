@@ -18,13 +18,18 @@ import org.mockbukkit.mockbukkit.map.MapViewMock;
 
 public final class V26_4_1 extends NMSWrapper implements Listener {
     private static final NamespacedKey INVISIBLE = key("invisible_frame");
-    public V26_4_1() {
+    private boolean listening;
+    private synchronized void listen() {
+        if (listening) return;
         var plugin = Bukkit.getPluginManager().getPlugin("ImageFrame");
-        if (plugin != null && plugin.isEnabled()) Bukkit.getPluginManager().registerEvents(this,plugin);
+        if (plugin != null && plugin.isEnabled()) {
+            Bukkit.getPluginManager().registerEvents(this,plugin);
+            listening = true;
+        }
     }
     @EventHandler(ignoreCancelled=true)
     public void place(HangingPlaceEvent event) {
-        if (event.getEntity() instanceof ItemFrame frame && event.getItemStack() != null &&
+        if (event.getEntity() instanceof ItemFrame frame && event.getItemStack() != null && event.getItemStack().hasItemMeta() &&
             event.getItemStack().getItemMeta().getPersistentDataContainer().has(INVISIBLE,PersistentDataType.BYTE))
             frame.setVisible(false);
     }
@@ -163,6 +168,8 @@ public final class V26_4_1 extends NMSWrapper implements Listener {
         return copy;
     }
     public ItemStack withInvisibleItemFrameMeta(ItemStack item) {
+        if (item == null || item.isEmpty()) return item;
+        listen();
         ItemStack copy = item.clone();
         copy.editMeta(meta -> meta.getPersistentDataContainer().set(INVISIBLE,PersistentDataType.BYTE,(byte)1));
         return copy;
