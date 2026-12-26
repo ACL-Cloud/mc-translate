@@ -148,7 +148,7 @@ pub fn exec(op: &str, a: &[V]) -> R {
         "ready" => crate::ready(),
         "enabled" | "failed" => crate::plugin_status(op, a),
 
-        "s.op" => return Ok(parse_uuid(id).is_some_and(|u| server().is_ok_and(|s| s.get_op_manager().is_op(u))).into()),
+        "s.op" => return Ok(player(id).map_or_else(|_| parse_uuid(id).is_some_and(|u| server().is_ok_and(|s| s.get_op_manager().is_op(u))), |p| is_op(&p)).into()),
         "s.tps" => return Ok(server()?.get_tps().into()),
         "s.mspt" => return Ok(server()?.get_mspt().into()),
         "s.motd" => return Ok(server()?.get_motd().into()),
@@ -282,6 +282,10 @@ pub fn exec(op: &str, a: &[V]) -> R {
     Ok(V::Null)
 }
 
+/// The list of operators must not be read for a player who is there: `/op` holds it while it updates that player,
+/// which can wait for the plugins.
+fn is_op(p: &Player) -> bool { p.get_permission_level() != PermissionLevel::Zero }
+
 fn get(p: &Player, what: &str) -> R {
     let yes = |b: bool| V::from(i32::from(b));
     Ok(match what {
@@ -302,7 +306,7 @@ fn get(p: &Player, what: &str) -> R {
         "sprinting" => yes(p.is_sprinting()),
         "ground" => yes(p.is_on_ground()),
         "sleeping" => yes(p.is_sleeping()),
-        "op" => yes(server()?.get_op_manager().is_op(p.get_id())),
+        "op" => yes(is_op(p)),
         _ => return Err(format!("property {what} is not supported")),
     })
 }
