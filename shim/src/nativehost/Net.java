@@ -1,0 +1,274 @@
+package nativehost;
+
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
+import io.netty.channel.AbstractChannel;
+import io.netty.channel.AbstractServerChannel;
+import io.netty.channel.Channel;
+import io.netty.channel.ChannelConfig;
+import io.netty.channel.ChannelFuture;
+import io.netty.channel.ChannelHandlerContext;
+import io.netty.channel.ChannelInboundHandlerAdapter;
+import io.netty.channel.ChannelMetadata;
+import io.netty.channel.ChannelOutboundBuffer;
+import io.netty.channel.ChannelOutboundHandlerAdapter;
+import io.netty.channel.ChannelPromise;
+import io.netty.channel.DefaultChannelConfig;
+import io.netty.channel.DefaultEventLoop;
+import io.netty.channel.EventLoop;
+import io.netty.handler.codec.MessageToMessageDecoder;
+import io.netty.handler.codec.MessageToMessageEncoder;
+import io.netty.util.ReferenceCountUtil;
+import io.papermc.paper.network.ChannelInitializeListenerHolder;
+import java.net.InetSocketAddress;
+import java.net.SocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.network.Connection;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+
+/**
+ * Client connections for plugins that work on packets. The game server owns the sockets; each connection has a pipeline here, with
+ * the handler names plugins expect, and every packet goes through it when a plugin added something to it.
+ */
+public final class Net {
+    /** The version this server speaks. */
+    public static final int PROTOCOL = 779;
+    private static final Map<Long, Client> CLIENTS = new ConcurrentHashMap<>();
+    private static final Map<UUID, Client> BY_PLAYER = new ConcurrentHashMap<>();
+    private static EventLoop loop;
+    private static Server server;
+    private static boolean on;
+
+    private Net() {}
+
+    /** Nothing starts for plugins that never look at connections. */
+    static synchronized EventLoop loop() {
+        if (loop == null) loop = new DefaultEventLoop(r -> { Thread t = new Thread(r, "Netty Server IO #0"); t.setDaemon(true); return t; });
+        return loop;
+    }
+
+    /** Before plugins load, when one of them has code for connections. */
+    static void open() {
+        server = new Server();
+        ChannelFuture f = loop().register(server);
+        f.syncUninterruptibly();
+        MinecraftServer.getServer().getConnection().channels().add(f);
+    }
+
+    /** Asks for packets once a plugin has put something in a pipeline. */
+    static void check() {
+        if (on || server == null) return;
+        boolean want = !ChannelInitializeListenerHolder.getListeners().isEmpty() || server.pipeline().names().size() > server.own;
+        for (Client c : CLIENTS.values()) want |= c.pipeline().names().size() > c.own;
+        if (want) { on = true; Host.cast("packets"); }
+    }
+
+    static ServerPlayer handle(NPlayer p) {
+        Client c = BY_PLAYER.get(p.getUniqueId());
+        if (c == null) c = client(((Number) Host.call("p.conn", p.getUniqueId().toString())).longValue(), p);
+        if (c.handle == null || c.handle.getBukkitEntity() != p) c.handle = new ServerPlayer(p, c.connection);
+        return c.handle;
+    }
+
+    /** A connection seen for the first time while its player is in game: plugins get the first exchanges they expect to see. */
+    private static Client client(long id, NPlayer p) {
+        Client c = CLIENTS.computeIfAbsent(id, k -> new Client(k, new InetSocketAddress(p.getAddress() == null ? "127.0.0.1" : p.getAddress().getHostString(), 1)));
+        BY_PLAYER.put(p.getUniqueId(), c);
+        if (!c.begun) {
+            c.accept();
+            c.begin(p.getUniqueId(), p.getName());
+        }
+        return c;
+    }
+
+    static void left(UUID who) {
+        Client c = BY_PLAYER.remove(who);
+        if (c != null) { CLIENTS.remove(c.id); c.gone = true; c.close(); }
+    }
+
+    /** pkt.in / pkt.out: connection, player or null, bytes, state. Answer: true to keep, null to drop, or the packets to use instead. */
+    static Object packet(boolean in, List<Object> a) {
+        long id = ((Number) a.get(0)).longValue();
+        Client c = CLIENTS.get(id);
+        if (a.get(1) != null) {
+            UUID who = UUID.fromString((String) a.get(1));
+            if (c == null || BY_PLAYER.get(who) != c) {
+                NPlayer p = (NPlayer) Host.server.getPlayer(who);
+                // Not known to plugins yet: the packets of the join itself.
+                if (p == null) {
+                    if (c == null) { c = new Client(id, new InetSocketAddress("127.0.0.1", 1)); CLIENTS.put(id, c); c.accept(); c.begin(who, (String) a.get(3)); }
+                    BY_PLAYER.put(who, c);
+                } else c = client(id, p);
+            }
+        } else if (c == null) {
+            c = new Client(id, new InetSocketAddress("127.0.0.1", 1));
+            CLIENTS.put(id, c);
+            c.accept();
+            c.begun = true;
+            String state = (String) a.get(3);
+            if (!state.equals("handshake")) c.pass(true, c.hello(((Number) a.get(4)).intValue(), state.equals("status") ? 1 : 2));
+        }
+        byte[] b = (byte[]) a.get(2);
+        List<byte[]> out = c.pass(in, b);
+        if (out.size() == 1 && java.util.Arrays.equals(out.get(0), b)) return true;
+        return out.isEmpty() ? null : out;
+    }
+
+    /** Bytes the server made, on their way through the pipeline. */
+    record Raw(byte[] bytes) {}
+
+    private abstract static class Base extends AbstractChannel {
+        private final DefaultChannelConfig config = new DefaultChannelConfig(this);
+        final SocketAddress local = new InetSocketAddress("0.0.0.0", Host.server.getPort());
+        volatile boolean open = true;
+        Base() { super(null); }
+        @Override protected AbstractUnsafe newUnsafe() {
+            return new AbstractUnsafe() { @Override public void connect(SocketAddress r, SocketAddress l, ChannelPromise p) { p.setFailure(new UnsupportedOperationException()); } };
+        }
+        @Override protected boolean isCompatible(EventLoop l) { return true; }
+        @Override protected SocketAddress localAddress0() { return local; }
+        @Override protected void doBind(SocketAddress a) {}
+        @Override protected void doDisconnect() { doClose(); }
+        @Override protected void doClose() { open = false; }
+        @Override protected void doBeginRead() {}
+        @Override public ChannelConfig config() { return config; }
+        @Override public boolean isOpen() { return open; }
+        @Override public boolean isActive() { return open; }
+        @Override public ChannelMetadata metadata() { return new ChannelMetadata(false); }
+    }
+
+    private static final class Server extends AbstractServerChannel {
+        private final DefaultChannelConfig config = new DefaultChannelConfig(this);
+        private volatile boolean open = true;
+        final int own;
+        Server() {
+            pipeline().addLast("ServerBootstrap$ServerBootstrapAcceptor#0", new ChannelInboundHandlerAdapter() {
+                @Override public void channelRead(ChannelHandlerContext ctx, Object msg) { loop().register((Channel) msg); }
+            });
+            own = pipeline().names().size();
+        }
+        @Override protected boolean isCompatible(EventLoop l) { return true; }
+        @Override protected SocketAddress localAddress0() { return new InetSocketAddress("0.0.0.0", Host.server.getPort()); }
+        @Override protected void doBind(SocketAddress a) {}
+        @Override protected void doClose() { open = false; }
+        @Override protected void doBeginRead() {}
+        @Override public ChannelConfig config() { return config; }
+        @Override public boolean isOpen() { return open; }
+        @Override public boolean isActive() { return open; }
+    }
+
+    static final class Client extends Base {
+        final long id;
+        final Connection connection;
+        private final InetSocketAddress remote;
+        ServerPlayer handle;
+        boolean begun, gone;
+        int own;
+        /** Packets that came out of the pipeline while one goes through; null otherwise. Loop thread only. */
+        private List<byte[]> out;
+
+        Client(long id, InetSocketAddress remote) {
+            this.id = id;
+            this.remote = remote;
+            connection = new Connection(this, remote);
+            MinecraftServer.getServer().getConnection().getConnections().add(connection);
+            // Names and order of the original server. The bytes come in without length and compression.
+            pipeline().addLast("timeout", new ChannelInboundHandlerAdapter())
+                .addLast("splitter", new ChannelInboundHandlerAdapter())
+                .addLast("decoder", new MessageToMessageDecoder<ByteBuf>() {
+                    @Override protected void decode(ChannelHandlerContext ctx, ByteBuf b, List<Object> to) { if (out != null) out.add(bytes(b)); }
+                })
+                .addLast("prepender", new ChannelOutboundHandlerAdapter())
+                .addLast("encoder", new MessageToMessageEncoder<Raw>() {
+                    @Override protected void encode(ChannelHandlerContext ctx, Raw r, List<Object> to) { to.add(Unpooled.wrappedBuffer(r.bytes)); }
+                })
+                .addLast("packet_handler", connection);
+        }
+
+        @Override protected SocketAddress remoteAddress0() { return remote; }
+
+        /** Shows the new connection to the plugins, in the same order as the original server. */
+        void accept() {
+            server.pipeline().fireChannelRead(this);
+            try {
+                loop().submit(() -> {
+                    own = pipeline().names().size();
+                    // Handlers of plugins themselves are not counted as ours.
+                    for (String n : pipeline().names()) if (!List.of("timeout", "splitter", "decoder", "prepender", "encoder", "packet_handler").contains(n) && !n.startsWith("DefaultChannelPipeline")) own--;
+                    ChannelInitializeListenerHolder.callListeners(this);
+                }).get();
+            } catch (Exception e) {
+                Main.log.log(java.util.logging.Level.SEVERE, "connection", e);
+            }
+        }
+
+        /** First packet of every client, which the server keeps for itself. */
+        byte[] hello(int protocol, int next) { return bytes(str(varint(varint(Unpooled.buffer(), 0), protocol), "localhost").writeShort(Host.server.getPort()).writeByte(next)); }
+
+        /** Handshake and login of a client that speaks the version of the server: that part is not shown by the server. */
+        void begin(UUID who, String name) {
+            begun = true;
+            ByteBuf b = Unpooled.buffer();
+            pass(true, hello(PROTOCOL, 2));
+            pass(true, bytes(uuid(str(varint(b, 0), name), who)));
+            b.clear();
+            pass(false, bytes(varint(str(uuid(varint(b, 2), who), name), 0)));
+            pass(true, new byte[]{3});
+            pass(false, new byte[]{3});
+            pass(true, new byte[]{3});
+        }
+
+        List<byte[]> pass(boolean in, byte[] b) {
+            Integer request = Rpc.ANSWERING.get();
+            java.util.concurrent.Callable<List<byte[]>> job = () -> {
+                List<byte[]> had = out, mine = out = new ArrayList<>(1);
+                Integer was = Rpc.ANSWERING.get();
+                Rpc.ANSWERING.set(request);
+                try {
+                    if (in) pipeline().fireChannelRead(Unpooled.wrappedBuffer(b));
+                    else pipeline().writeAndFlush(new Raw(b));
+                } finally {
+                    out = had;
+                    Rpc.ANSWERING.set(was);
+                }
+                return mine;
+            };
+            try {
+                return eventLoop().inEventLoop() ? job.call() : eventLoop().submit(job).get(2, java.util.concurrent.TimeUnit.SECONDS);
+            } catch (Exception e) {
+                Main.log.log(java.util.logging.Level.WARNING, "A packet was not shown to plugins", e);
+                return List.of(b);
+            }
+        }
+
+        @Override protected void doWrite(ChannelOutboundBuffer in) {
+            for (Object m; (m = in.current()) != null; in.remove()) {
+                if (!(m instanceof ByteBuf b)) continue;
+                byte[] x = bytes(b);
+                if (out != null) out.add(x);
+                else if (!gone) Host.cast("c.send", id, x);
+            }
+        }
+        @Override protected Object filterOutboundMessage(Object m) {
+            if (m instanceof ByteBuf) return m;
+            ReferenceCountUtil.release(m);
+            throw new UnsupportedOperationException("unsupported message " + m.getClass().getName());
+        }
+        @Override protected void doClose() {
+            super.doClose();
+            MinecraftServer.getServer().getConnection().getConnections().remove(connection);
+            if (!gone) { gone = true; Host.cast("c.close", id); }
+        }
+    }
+
+    static byte[] bytes(ByteBuf b) { byte[] x = new byte[b.readableBytes()]; b.getBytes(b.readerIndex(), x); return x; }
+    static ByteBuf varint(ByteBuf b, int v) { while ((v & ~127) != 0) { b.writeByte(v & 127 | 128); v >>>= 7; } return b.writeByte(v); }
+    static ByteBuf str(ByteBuf b, String s) { byte[] x = s.getBytes(StandardCharsets.UTF_8); return varint(b, x.length).writeBytes(x); }
+    static ByteBuf uuid(ByteBuf b, UUID u) { return b.writeLong(u.getMostSignificantBits()).writeLong(u.getLeastSignificantBits()); }
+}

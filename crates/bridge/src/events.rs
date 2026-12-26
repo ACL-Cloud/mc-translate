@@ -39,6 +39,7 @@ fn at(b: BlockPos) -> [V; 3] { [b.x.into(), b.y.into(), b.z.into()] }
 fn pos(v: &V) -> (f64, f64, f64) { (v.at(1).num(), v.at(2).num(), v.at(3).num()) }
 
 pub fn handle(event_id: u32, e: &Event) -> Result<(), ()> {
+    if event_id >= crate::packets::RECEIVED { return crate::packets::handle(event_id, e).map(|_| ()); }
     match event_id {
         TICK => { crate::next_tick(); }
         JOIN => {

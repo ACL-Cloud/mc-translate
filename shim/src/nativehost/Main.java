@@ -37,6 +37,9 @@ public final class Main {
 
     public static void main(String[] a) throws Exception {
         pluginsDir = new File(a[1]);
+        // Guice then calls constructors by reflection instead of making classes while running.
+        System.setProperty("guice_bytecode_gen_option", "DISABLED");
+        System.setProperty("guice_custom_class_loading", "OFF");
         Rpc rpc = Host.rpc = new Rpc(a[0], Main::handle);
         rpc.start();
         route();
@@ -46,6 +49,7 @@ public final class Main {
         route();
         for (Object w : list(hello.get(1))) server.addWorld(new org.bukkit.craftbukkit.CraftWorld(list(w)));
         NOffline.open(pluginsDir);
+        Net.open();
         Builtin.register(server);
                 for (int n = 2; n < a.length; n++) PluginLoading.UNITS.add(new PluginLoading.Unit(server, new File(a[n]), pluginsDir));
         List<PluginLoading.Unit> order = PluginLoading.order(PluginLoading.UNITS);
@@ -90,6 +94,7 @@ public final class Main {
             org.mockbukkit.mockbukkit.command.brigadier.PaperCommandsMock.INSTANCE, io.papermc.paper.plugin.lifecycle.event.LifecycleEventOwner.class, ReloadableRegistrarEvent.Cause.INITIAL);
         for (Object p : list(Host.call("players"))) if (server.getPlayer(UUID.fromString((String) list(p).get(0))) == null) arrive(list(p));
         sync();
+        Net.check();
         Host.cast("ready");
         rpc.serve();
     }
@@ -99,6 +104,7 @@ public final class Main {
     private static void tick() {
         Host.server.getScheduler().performOneTick();
         // Permissions can change at any time (operators, permission plugins).
+        if (ticks % 20 == 0) Net.check();
         if (++ticks % 20 == 0) for (var p : Host.server.getOnlinePlayers()) allow((NPlayer) p);
     }
 

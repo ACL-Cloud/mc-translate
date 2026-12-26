@@ -216,4 +216,6 @@ public class NPlayer extends org.bukkit.craftbukkit.entity.CraftHumanEntity {
         remember(getLocation());
         connected = false;
     }
+
+    public static net.minecraft.server.level.ServerPlayer handle(NPlayer p) { return Net.handle(p); }
 }

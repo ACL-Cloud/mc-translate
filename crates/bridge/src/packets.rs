@@ -1,0 +1,111 @@
+//! Client packets handed to plugins that work on connections, as id and content in one buffer.
+use crate::{
+    api::pumpkin::plugin::{
+        event::{Event, EventPriority, EventType, JavaConnectionState, RawPacket},
+        player::{JavaMinecraftVersion, JavaPlayer, Player},
+    },
+    link::V,
+    ops::uuid,
+    state,
+};
+use std::sync::atomic::{AtomicBool, Ordering};
+
+pub const RECEIVED: u32 = 200;
+const SENT: u32 = 201;
+const EARLY_RECEIVED: u32 = 202;
+const EARLY_SENT: u32 = 203;
+
+pub fn enable() {
+    static ON: AtomicBool = AtomicBool::new(false);
+    if ON.swap(true, Ordering::Relaxed) { return; }
+    let Some(c) = state().context.get() else { return };
+    for (id, kind) in [(RECEIVED, EventType::PacketReceived), (SENT, EventType::PacketSent), (EARLY_RECEIVED, EventType::JavaConnectionPacketReceived), (EARLY_SENT, EventType::JavaConnectionPacketSent)] {
+        c.register_event(id, kind, EventPriority::Normal, true);
+    }
+}
+
+/// Versions of clients, with their number in the handshake.
+const VERSIONS: &[(i64, JavaMinecraftVersion)] = { use JavaMinecraftVersion::*; &[(4, V172), (5, V176), (47, V18), (107, V19), (108, V191), (109, V192), (110, V193), (210, V110), (315, V111), (316, V1111), (335, V112), (338, V1121), (340, V1122), (393, V113), (401, V1131), (404, V1132), (477, V114), (480, V1141), (485, V1142), (490, V1143), (498, V1144), (573, V115), (575, V1151), (578, V1152), (735, V116), (736, V1161), (751, V1162), (753, V1163), (754, V1164), (755, V117), (756, V1171), (757, V118), (758, V1182), (759, V119), (760, V1191), (761, V1193), (762, V1194), (763, V120), (764, V1202), (765, V1203), (766, V1205), (671, V121), (768, V1212), (769, V1214), (770, V1215), (771, V1216), (772, V1217), (773, V1219), (774, V12111), (775, V261), (776, V262), (777, V263), (778, V264)] };
+
+/// The versions a plugin translates.
+pub fn versions(numbers: &[V]) {
+    let list: Vec<_> = VERSIONS.iter().filter(|(n, _)| numbers.iter().any(|x| x.int() == *n)).map(|(_, v)| *v).collect();
+    if let Some(c) = state().context.get() { c.register_java_versions(&list); }
+}
+fn number(v: JavaMinecraftVersion) -> V { VERSIONS.iter().find(|(_, x)| *x == v).map_or(-1, |(n, _)| *n).into() }
+
+fn join(id: i32, payload: &[u8]) -> V {
+    let mut o = Vec::with_capacity(payload.len() + 3);
+    let mut n = id as u32;
+    while n > 127 { o.push(n as u8 | 128); n >>= 7; }
+    o.push(n as u8);
+    o.extend(payload);
+    V::Bytes(o)
+}
+pub fn split(b: &[u8]) -> Option<(i32, &[u8])> {
+    let mut id = 0u32;
+    for (i, x) in b.iter().take(5).enumerate() {
+        id |= u32::from(x & 127) << (7 * i);
+        if x & 128 == 0 { return Some((id as i32, &b[i + 1..])); }
+    }
+    None
+}
+
+pub fn java(p: &Player) -> Option<JavaPlayer> { p.as_java() }
+
+/// Applies the answer of the plugins: keep, drop, or other packets.
+fn apply(r: Option<V>, id: &mut i32, payload: &mut Vec<u8>, extra: Option<&mut Vec<RawPacket>>, cancelled: &mut bool) {
+    match r {
+        None | Some(V::Bool(_)) => {}
+        Some(V::List(l)) => {
+            let mut l = l.iter().filter_map(|b| split(b.bytes()));
+            // To clients of its own version the server sends its packet or nothing: a changed one goes as an extra.
+            if extra.is_some() { *cancelled = true }
+            else { match l.next() { Some((i, b)) => { *id = i; *payload = b.to_vec(); } None => *cancelled = true } }
+            if let Some(extra) = extra { extra.extend(l.map(|(packet_id, b)| RawPacket { packet_id, payload: b.to_vec() })); }
+        }
+        Some(_) => *cancelled = true,
+    }
+}
+
+fn phase(s: JavaConnectionState) -> V {
+    match s { JavaConnectionState::Handshake => "handshake", JavaConnectionState::Status => "status", JavaConnectionState::Login => "login", JavaConnectionState::Config => "config", JavaConnectionState::Play => "play" }.into()
+}
+
+pub fn handle(event_id: u32, e: &Event) -> Result<bool, ()> {
+    match event_id {
+        RECEIVED => {
+            let mut d = e.get_packet_received()?;
+            let Some(j) = java(&d.player) else { return Ok(true) };
+            let r = crate::ask("pkt.in", &[(j.get_connection_id() as i64).into(), uuid(d.player.get_id()).into(), join(d.packet_id, &d.raw_payload), d.player.get_name().into()]);
+            apply(r, &mut d.packet_id, &mut d.raw_payload, None, &mut d.cancelled);
+            e.set_packet_received(d)?;
+        }
+        SENT => {
+            let mut d = e.get_packet_sent()?;
+            let Some(j) = java(&d.player) else { return Ok(true) };
+            let r = crate::ask("pkt.out", &[(j.get_connection_id() as i64).into(), uuid(d.player.get_id()).into(), join(d.packet_id, &d.raw_payload), d.player.get_name().into()]);
+            apply(r, &mut d.packet_id, &mut d.raw_payload, Some(&mut d.extra_packets), &mut d.cancelled);
+            e.set_packet_sent(d)?;
+        }
+        EARLY_RECEIVED => {
+            let mut d = e.get_java_connection_packet_received()?;
+            let r = crate::ask("pkt.in", &[(d.connection_id as i64).into(), V::Null, join(d.packet_id, &d.raw_payload), phase(d.state), number(d.version)]);
+            apply(r, &mut d.packet_id, &mut d.raw_payload, None, &mut d.cancelled);
+            e.set_java_connection_packet_received(&d)?;
+        }
+        EARLY_SENT => {
+            let mut d = e.get_java_connection_packet_sent()?;
+            let r = crate::ask("pkt.out", &[(d.connection_id as i64).into(), V::Null, join(d.packet_id, &d.raw_payload), phase(d.state), number(d.version)]);
+            apply(r, &mut d.packet_id, &mut d.raw_payload, Some(&mut d.extra_packets), &mut d.cancelled);
+            e.set_java_connection_packet_sent(&d)?;
+        }
+        _ => return Ok(false),
+    }
+    Ok(true)
+}
+
+/// The player of a connection.
+pub fn owner(connection: i64) -> Option<JavaPlayer> {
+    state().server.get()?.get_all_players().iter().filter_map(java).find(|j| j.get_connection_id() as i64 == connection)
+}

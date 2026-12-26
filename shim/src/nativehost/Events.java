@@ -98,6 +98,7 @@ public final class Events {
                 PlayerQuitEvent e = new PlayerQuitEvent(p, a.get(1) == null ? null : text(a.get(1)), PlayerQuitEvent.QuitReason.DISCONNECTED);
                 fire(e);
                 Main.leave(p);
+                Net.left(p.getUniqueId());
                 return e.quitMessage() == null ? null : json(e.quitMessage());
             }
             case "chat" -> { return chat(s.player(a.get(0)), (String) a.get(1)); }

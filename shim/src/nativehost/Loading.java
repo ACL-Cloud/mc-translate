@@ -70,6 +70,50 @@ public final class Loading {
         return Class.forName(name, init, l);
     }
 
+    public static java.util.ResourceBundle getBundle(String name, Class<?> c) { return bundle(name, java.util.Locale.getDefault(), getClassLoader(c), null); }
+    public static java.util.ResourceBundle getBundle(String name, java.util.Locale l, Class<?> c) { return bundle(name, l, getClassLoader(c), null); }
+    public static java.util.ResourceBundle getBundle(String name, java.util.ResourceBundle.Control k, Class<?> c) { return bundle(name, java.util.Locale.getDefault(), getClassLoader(c), k); }
+    public static java.util.ResourceBundle getBundle(String name, java.util.Locale l, java.util.ResourceBundle.Control k, Class<?> c) { return bundle(name, l, getClassLoader(c), k); }
+    public static java.util.ResourceBundle getBundle(String name, java.util.Locale l, ClassLoader from) { return bundle(name, l, from, null); }
+    public static java.util.ResourceBundle getBundle(String name, java.util.Locale l, ClassLoader from, java.util.ResourceBundle.Control k) { return bundle(name, l, from, k); }
+
+    private static final class Bundle extends java.util.PropertyResourceBundle {
+        private final java.util.Locale locale;
+        Bundle(java.io.Reader r, java.util.Locale l, java.util.ResourceBundle parent) throws IOException { super(r); locale = l; if (parent != null) setParent(parent); }
+        @Override public java.util.Locale getLocale() { return locale; }
+    }
+
+    /** Language files, looked up in the order of the platform. A compiled program only knows those listed when it was built. */
+    private static java.util.ResourceBundle bundle(String name, java.util.Locale wanted, ClassLoader from, java.util.ResourceBundle.Control k) {
+        java.util.ResourceBundle.Control c = k != null ? k : java.util.ResourceBundle.Control.getControl(java.util.ResourceBundle.Control.FORMAT_DEFAULT);
+        for (java.util.Locale l = wanted; l != null; l = c.getFallbackLocale(name, l)) {
+            java.util.ResourceBundle b = null;
+            for (java.util.Locale x : c.getCandidateLocales(name, l).reversed()) {
+                if (x.equals(java.util.Locale.ROOT) && b == null && !l.equals(java.util.Locale.getDefault()) && c.getFallbackLocale(name, l) != null) break;
+                String n = c.toBundleName(name, x);
+                try {
+                    if (k != null && k.getClass() != java.util.ResourceBundle.Control.class) {
+                        // Set through its own method: it may read files outside of the jar.
+                        java.util.ResourceBundle own = k.newBundle(name, x, "java.properties", from, false);
+                        if (own != null) { b = own; continue; }
+                    }
+                    try (InputStream in = from.getResourceAsStream(n.replace('.', '/') + ".properties")) {
+                        if (in != null) { b = new Bundle(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8), x, b); continue; }
+                    }
+                    if (from instanceof Loader o && o.unit != null && o.unit.image(n) != null) b = (java.util.ResourceBundle) o.unit.make(n);
+                } catch (Exception e) {
+                    throw new java.util.MissingResourceException(e.toString(), name, "");
+                }
+            }
+            if (b != null) return b;
+        }
+        try {
+            return java.util.ResourceBundle.getBundle(name, wanted, from);
+        } catch (java.util.MissingResourceException e) {
+            throw new java.util.MissingResourceException("Can't find bundle for base name " + name + ", locale " + wanted, name, "");
+        }
+    }
+
     // ---- classes made while running: compiled ahead from what a rehearsal saw
 
     static String sum(byte[] b) {

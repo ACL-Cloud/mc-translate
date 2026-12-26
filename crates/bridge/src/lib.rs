@@ -3,6 +3,7 @@ mod api;
 mod events;
 mod link;
 mod ops;
+mod packets;
 mod sandbox;
 mod translate;
 

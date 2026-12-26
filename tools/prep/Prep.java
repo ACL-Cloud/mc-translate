@@ -173,6 +173,11 @@ public final class Prep {
                             }
                             if (d.startsWith("(Ljava/lang/String;ZL")) { super.visitMethodInsn(op, L, n, d, false); return; }
                         }
+                        if (op == Opcodes.INVOKESTATIC && o.equals("java/util/ResourceBundle") && n.equals("getBundle") && !d.contains("Module")) {
+                            if (!d.contains("ClassLoader")) { super.visitLdcInsn(Type.getObjectType(self)); d = d.replace(")", "Ljava/lang/Class;)"); }
+                            super.visitMethodInsn(op, L, n, d, false);
+                            return;
+                        }
                         if (o.equals("java/net/URLClassLoader")) {
                             if (op == Opcodes.INVOKESPECIAL && n.equals("<init>")) o = "nativehost/Loader";
                             if (op == Opcodes.INVOKESTATIC && n.equals("newInstance")) { o = "nativehost/Loader"; }

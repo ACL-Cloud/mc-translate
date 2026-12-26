@@ -94,12 +94,32 @@ public final class Rpc {
                     CompletableFuture<Frame> w = waiting.remove(id);
                     if (w != null) w.complete(f);
                     else inbox.put(f);
-                } else inbox.put(f);
+                } else if (op.startsWith("pkt.")) PACKETS.execute(() -> packet(f));
+                else inbox.put(f);
             }
         } catch (Throwable e) {
             // The server is gone: nothing left to serve.
             Runtime.getRuntime().halt(0);
         }
+    }
+
+    /** Packets do not wait for the plugin main thread: it may itself wait for something that sends packets. */
+    private static final java.util.concurrent.ExecutorService PACKETS = java.util.concurrent.Executors.newCachedThreadPool(r -> { Thread t = new Thread(r, "host-packets"); t.setDaemon(true); return t; });
+    /** Request a thread other than the main one is answering. */
+    static final ThreadLocal<Integer> ANSWERING = new ThreadLocal<>();
+
+    private void packet(Frame f) {
+        Object out;
+        ANSWERING.set(f.id);
+        try {
+            out = Net.packet(f.op.equals("pkt.in"), f.args);
+        } catch (Throwable t) {
+            Main.log.log(java.util.logging.Level.SEVERE, "Error while handling " + f.op, t);
+            out = true;
+        } finally {
+            ANSWERING.remove();
+        }
+        send(RESULT, f.id, 0, "", java.util.Collections.singletonList(out));
     }
 
     /** Main loop: serves the server until it asks to stop. */
@@ -135,6 +155,8 @@ public final class Rpc {
     }
 
     private int parent() {
+        Integer a = ANSWERING.get();
+        if (a != null) return a;
         return Thread.currentThread() == main && !serving.isEmpty() ? serving.peek() : 0;
     }
 
@@ -147,7 +169,7 @@ public final class Rpc {
             if (!onMain) {
                 CompletableFuture<Frame> w = new CompletableFuture<>();
                 waiting.put(id, w);
-                send(CALL, id, 0, op, java.util.Arrays.asList(args));
+                send(CALL, id, parent(), op, java.util.Arrays.asList(args));
                 r = w.get(20, TimeUnit.SECONDS);
             } else {
                 send(CALL, id, parent(), op, java.util.Arrays.asList(args));
@@ -214,6 +236,7 @@ public final class Rpc {
             case 2 -> in.readLong();
             case 3 -> in.readDouble();
             case 4 -> str();
+            case 6 -> { byte[] b = new byte[in.readInt()]; in.readFully(b); yield b; }
             case 5 -> {
                 int n = in.readInt();
                 List<Object> l = new ArrayList<>(n);
@@ -232,6 +255,7 @@ public final class Rpc {
             case Float d -> { o.writeByte(3); o.writeDouble(d); }
             case Number n -> { o.writeByte(2); o.writeLong(n.longValue()); }
             case String s -> { o.writeByte(4); str(o, s); }
+            case byte[] b -> { o.writeByte(6); o.writeInt(b.length); o.write(b); }
             case UUID u -> { o.writeByte(4); str(o, u.toString()); }
             case List<?> l -> {
                 o.writeByte(5);

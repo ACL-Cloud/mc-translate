@@ -26,6 +26,7 @@ pub enum V {
     Num(f64),
     Str(String),
     List(Vec<V>),
+    Bytes(Vec<u8>),
 }
 
 impl V {
@@ -45,6 +46,7 @@ impl V {
         }
     }
     pub fn bool(&self) -> bool { matches!(self, V::Bool(true)) }
+    pub fn bytes(&self) -> &[u8] { if let V::Bytes(b) = self { b } else { &[] } }
     pub fn list(&self) -> &[V] { if let V::List(l) = self { l } else { &[] } }
     pub fn is_null(&self) -> bool { matches!(self, V::Null) }
     pub fn at(&self, i: usize) -> &V { self.list().get(i).unwrap_or(&V::Null) }
@@ -110,6 +112,7 @@ impl Buf<'_> {
                 if n > self.0.len() { return Err("bad list".into()); }
                 V::List((0..n).map(|_| self.value(depth + 1)).collect::<Result<_, _>>()?)
             }
+            6 => { let n = self.u32()? as usize; V::Bytes(self.take(n)?.to_vec()) }
             t => return Err(format!("bad tag {t}")),
         })
     }
@@ -122,6 +125,7 @@ fn put(o: &mut Vec<u8>, v: &V) {
         V::Int(i) => { o.push(2); o.extend(i.to_be_bytes()); }
         V::Num(f) => { o.push(3); o.extend(f.to_be_bytes()); }
         V::Str(s) => { o.push(4); put_str(o, s); }
+        V::Bytes(b) => { o.push(6); o.extend((b.len() as u32).to_be_bytes()); o.extend(b); }
         V::List(l) => {
             o.push(5);
             o.extend((l.len() as u32).to_be_bytes());
