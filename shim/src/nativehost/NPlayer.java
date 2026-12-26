@@ -1,0 +1,220 @@
+package nativehost;
+
+import static nativehost.Convert.*;
+
+import java.net.InetSocketAddress;
+import java.time.Duration;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import net.kyori.adventure.title.Title;
+import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.Registry;
+import org.bukkit.Sound;
+import org.bukkit.SoundCategory;
+import org.bukkit.entity.Entity;
+import org.bukkit.event.player.PlayerKickEvent;
+import org.bukkit.event.player.PlayerTeleportEvent.TeleportCause;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryView;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.util.Vector;
+import io.papermc.paper.entity.TeleportFlag;
+import org.mockbukkit.mockbukkit.entity.PlayerMock;
+import org.mockbukkit.mockbukkit.world.WorldMock;
+
+/** A connected player: state lives in the server, plugin-side bookkeeping in the base class. */
+public final class NPlayer extends PlayerMock {
+    private final String id;
+    private final int entityId;
+    private final InetSocketAddress address;
+    private boolean live;
+    volatile boolean connected = true;
+    Menus.Open menu;
+    private final NInventory inventory;
+
+    NPlayer(NServer server, UUID uuid, String name, int entityId, String ip) {
+        super(server, name, uuid);
+        this.id = uuid.toString();
+        this.entityId = entityId;
+        int c = ip.lastIndexOf(':');
+        this.address = new InetSocketAddress(ip.isEmpty() ? "127.0.0.1" : ip, 0);
+        this.inventory = new NInventory(this);
+        this.live = true;
+    }
+
+    private Object ask(String op, Object... a) {
+        Object[] all = new Object[a.length + 1];
+        all[0] = id;
+        System.arraycopy(a, 0, all, 1, a.length);
+        return Host.call(op, all);
+    }
+
+    private void tell(String op, Object... a) {
+        if (!live || !connected) return;
+        Object[] all = new Object[a.length + 1];
+        all[0] = id;
+        System.arraycopy(a, 0, all, 1, a.length);
+        Host.cast(op, all);
+    }
+
+    // Text
+    @Override public void sendMessage(Component m) { tell("p.msg", json(m), false); }
+    @Override public void sendRawMessage(String m) { if (m != null) sendMessage(LegacyComponentSerializer.legacySection().deserialize(m)); }
+    @Override public void sendRawMessage(UUID s, String m) { sendRawMessage(m); }
+    @Override public void sendMessage(String m) { sendRawMessage(m); }
+    @Override public void sendMessage(String... m) { for (String x : m) sendRawMessage(x); }
+    @Override public void sendMessage(UUID s, String m) { sendRawMessage(m); }
+    @Override public void sendMessage(UUID s, String... m) { sendMessage(m); }
+    @Override public void sendActionBar(Component m) { tell("p.msg", json(m), true); }
+    @Override public void sendActionBar(String m) { sendActionBar(LegacyComponentSerializer.legacySection().deserialize(m)); }
+    @Override public void sendTitle(String t, String s) { sendTitle(t, s, 10, 70, 20); }
+    @Override public void sendTitle(String t, String s, int in, int stay, int out) {
+        tell("p.title", json(LegacyComponentSerializer.legacySection().deserialize(t == null ? "" : t)), json(LegacyComponentSerializer.legacySection().deserialize(s == null ? "" : s)), in, stay, out);
+    }
+    @Override public void showTitle(Title t) {
+        Title.Times x = t.times() == null ? Title.DEFAULT_TIMES : t.times();
+        tell("p.title", json(t.title()), json(t.subtitle()), ticks(x.fadeIn()), ticks(x.stay()), ticks(x.fadeOut()));
+    }
+    private static long ticks(Duration d) { return d.toMillis() / 50; }
+    @Override public void resetTitle() { tell("p.notitle"); }
+    @Override public void clearTitle() { tell("p.notitle"); }
+    @Override public void sendPlayerListHeaderAndFooter(Component h, Component f) { tell("p.tablist", json(h), json(f)); }
+    @Override public void displayName(Component c) { super.displayName(c); }
+    @Override public void playerListName(Component c) { super.playerListName(c); if (live) tell("p.listname", c == null ? null : json(c)); }
+
+    // Sound
+    private void sound(Location l, String s, SoundCategory c, float v, float p) { tell("p.sound", place(l), s, low(c), v, p); }
+    private static String key(Sound s) { return Registry.SOUNDS.getKey(s).toString(); }
+    @Override public void playSound(Location l, String s, float v, float p) { sound(l, s, SoundCategory.MASTER, v, p); }
+    @Override public void playSound(Location l, Sound s, float v, float p) { sound(l, key(s), SoundCategory.MASTER, v, p); }
+    @Override public void playSound(Entity e, Sound s, float v, float p) { sound(e.getLocation(), key(s), SoundCategory.MASTER, v, p); }
+    @Override public void playSound(Entity e, String s, float v, float p) { sound(e.getLocation(), s, SoundCategory.MASTER, v, p); }
+    @Override public void playSound(Location l, String s, SoundCategory c, float v, float p) { sound(l, s, c, v, p); }
+    @Override public void playSound(Location l, Sound s, SoundCategory c, float v, float p) { sound(l, key(s), c, v, p); }
+    @Override public void playSound(Entity e, String s, SoundCategory c, float v, float p) { sound(e.getLocation(), s, c, v, p); }
+    @Override public void playSound(Entity e, Sound s, SoundCategory c, float v, float p) { sound(e.getLocation(), key(s), c, v, p); }
+    @Override public void playSound(net.kyori.adventure.sound.Sound s) { sound(getLocation(), s.name().asString(), SoundCategory.MASTER, s.volume(), s.pitch()); }
+
+    // Place
+    @Override public Location getLocation() { return live && connected ? place(ask("p.loc")) : super.getLocation(); }
+    @Override public Location getLocation(Location l) { Location n = getLocation(); if (l != null) { l.set(n.getX(), n.getY(), n.getZ()); l.setWorld(n.getWorld()); l.setYaw(n.getYaw()); l.setPitch(n.getPitch()); } return l; }
+    @Override public WorldMock getWorld() { return (WorldMock) getLocation().getWorld(); }
+    @Override public Location getEyeLocation() { return getLocation().add(0, 1.62, 0); }
+    @Override public double getX() { return getLocation().getX(); }
+    @Override public double getY() { return getLocation().getY(); }
+    @Override public double getZ() { return getLocation().getZ(); }
+    @Override public float getYaw() { return getLocation().getYaw(); }
+    @Override public float getPitch() { return getLocation().getPitch(); }
+    void remember(Location l) { super.setLocation(l); }
+    @Override public boolean teleport(Location l) { return teleport(l, TeleportCause.PLUGIN); }
+    @Override public boolean teleport(Location l, TeleportCause c) {
+        com.google.common.base.Preconditions.checkArgument(l != null, "location cannot be null");
+        com.google.common.base.Preconditions.checkArgument(l.getWorld() != null, "location.world cannot be null");
+        l.checkFinite();
+        return b(ask("p.tp", place(l), c.name()));
+    }
+    @Override public boolean teleport(Location l, TeleportCause c, TeleportFlag... f) { return teleport(l, c); }
+    @Override public boolean teleport(Entity e) { return teleport(e.getLocation()); }
+    @Override public boolean teleport(Entity e, TeleportCause c) { return teleport(e.getLocation(), c); }
+    @Override public CompletableFuture<Boolean> teleportAsync(Location l, TeleportCause c, TeleportFlag... f) { return CompletableFuture.completedFuture(teleport(l, c)); }
+    @Override public Vector getVelocity() { List<Object> v = list(ask("p.vel")); return new Vector(d(v.get(0)), d(v.get(1)), d(v.get(2))); }
+    @Override public void setVelocity(Vector v) { tell("p.setvel", v.getX(), v.getY(), v.getZ()); }
+    @Override public Location getRespawnLocation() { Object o = ask("p.bed"); return o == null ? null : place(o); }
+    @Override public Location getRespawnLocation(boolean check) { return getRespawnLocation(); }
+    @Override public Location getPotentialBedLocation() { return getRespawnLocation(); }
+    @Override public Location getPotentialRespawnLocation() { return getRespawnLocation(); }
+    @Override public Location getBedSpawnLocation() { return getRespawnLocation(); }
+
+    // State
+    private double num(String n) { return d(ask("p.get", n)); }
+    private void put(String n, Object v) { if (live) ask("p.set", n, v); }
+    boolean before;
+    long first;
+    private final long since = System.currentTimeMillis();
+    @Override public boolean hasPlayedBefore() { return before; }
+    @Override public long getFirstPlayed() { return before ? first : since; }
+    @Override public long getLastPlayed() { return since; }
+    @Override public long getLastLogin() { return since; }
+    @Override public long getLastSeen() { return System.currentTimeMillis(); }
+    @Override public boolean isOnline() { return connected; }
+    @Override public boolean isConnected() { return connected; }
+    @Override public int getEntityId() { return entityId; }
+    @Override public double getHealth() { return live ? num("health") : 20; }
+    @Override public void setHealth(double v) { if (v < 0 || v > getMaxHealth()) throw new IllegalArgumentException("Health must be between 0 and " + getMaxHealth() + ", but was " + v); put("health", v); }
+    @Override public double getMaxHealth() { return live ? num("maxhealth") : 20; }
+    @Override public boolean isDead() { return live && num("health") <= 0; }
+    @Override public boolean isValid() { return connected && !isDead(); }
+    @Override public int getFoodLevel() { return (int) num("food"); }
+    @Override public void setFoodLevel(int v) { put("food", v); }
+    @Override public float getSaturation() { return (float) num("saturation"); }
+    @Override public void setSaturation(float v) { put("saturation", v); }
+    @Override public float getExhaustion() { return (float) num("exhaustion"); }
+    @Override public void setExhaustion(float v) { put("exhaustion", v); }
+    @Override public int getLevel() { return (int) num("level"); }
+    @Override public void setLevel(int v) { put("level", v); }
+    @Override public float getExp() { return (float) num("exp"); }
+    @Override public void setExp(float v) { put("exp", v); }
+    @Override public int getTotalExperience() { return (int) num("totalexp"); }
+    @Override public void giveExp(int v) { put("addexp", v); }
+    @Override public void giveExpLevels(int v) { put("addlevels", v); }
+    @Override public int getFireTicks() { return (int) num("fire"); }
+    @Override public void setFireTicks(int v) { put("fire", v); }
+    @Override public float getFallDistance() { return (float) num("fall"); }
+    @Override public void setFallDistance(float v) { put("fall", v); }
+    @Override public int getPing() { return (int) num("ping"); }
+    @Override public boolean isFlying() { return live && num("flying") != 0; }
+    @Override public void setFlying(boolean v) { if (v && !getAllowFlight()) throw new IllegalArgumentException("Player is not allowed to fly (check #getAllowFlight())"); put("flying", v ? 1 : 0); }
+    @Override public boolean getAllowFlight() { return live && num("allowflight") != 0; }
+    @Override public void setAllowFlight(boolean v) { put("allowflight", v ? 1 : 0); }
+    @Override public boolean isSneaking() { return live && num("sneaking") != 0; }
+    @Override public boolean isSprinting() { return live && num("sprinting") != 0; }
+    @Override public boolean isOnGround() { return live && num("ground") != 0; }
+    @Override public boolean isSleeping() { return live && num("sleeping") != 0; }
+    @Override public boolean isOp() { return live && connected && num("op") != 0; }
+    @Override public void setOp(boolean v) { if (live) { put("op", v ? 1 : 0); recalculatePermissions(); } }
+    @Override public GameMode getGameMode() { return live ? GameMode.valueOf((String) ask("p.mode")) : GameMode.SURVIVAL; }
+    @Override public void setGameMode(GameMode m) { if (live) ask("p.setmode", m.name()); }
+    @Override public String getLocale() { return (String) ask("p.locale"); }
+    @Override public Locale locale() { String[] p = getLocale().split("_"); return p.length > 1 ? Locale.of(p[0], p[1]) : Locale.of(p[0]); }
+    @Override public InetSocketAddress getAddress() { return address; }
+    @Override public java.net.SocketAddress getSocketAddress() { return address; }
+    @Override public void damage(double v) { put("damage", v); }
+    @Override public void kickPlayer(String m) { kick(LegacyComponentSerializer.legacySection().deserialize(m == null ? "" : m)); }
+    @Override public void kick() { kick(Component.translatable("multiplayer.disconnect.kicked")); }
+    @Override public void kick(Component m) { ask("p.kick", json(m == null ? Component.empty() : m)); }
+    @Override public void kick(Component m, PlayerKickEvent.Cause c) { kick(m); }
+    @Override public void chat(String m) { ask("p.chat", m); }
+    @Override public boolean performCommand(String c) { return Host.server.dispatchCommand(this, c); }
+    @Override public void updateCommands() { allowed = null; Main.allow(this); }
+    /** Commands this player may use, as last told to the server. */
+    java.util.Map<String, Boolean> allowed;
+
+    // Items
+    @Override public PlayerInventory getInventory() { return inventory == null ? super.getInventory() : inventory; }
+    @Override public ItemStack getItemInHand() { return getInventory().getItemInMainHand(); }
+    @Override public void setItemInHand(ItemStack s) { getInventory().setItemInMainHand(s); }
+    @Override public void updateInventory() { }
+    @Override public InventoryView openInventory(Inventory inv) { return Menus.open(this, inv); }
+    private boolean base;
+    InventoryView baseOpen(Inventory inv) {
+        base = true;
+        try { return super.openInventory(inv); } finally { base = false; }
+    }
+    void baseClose() {
+        base = true;
+        try { super.closeInventory(org.bukkit.event.inventory.InventoryCloseEvent.Reason.PLUGIN); } finally { base = false; }
+    }
+    @Override public void closeInventory() { closeInventory(org.bukkit.event.inventory.InventoryCloseEvent.Reason.PLUGIN); }
+    @Override public void closeInventory(org.bukkit.event.inventory.InventoryCloseEvent.Reason r) { if (live && !base) Menus.close(this, true); else super.closeInventory(r); }
+
+    void left() {
+        remember(getLocation());
+        connected = false;
+    }
+}

@@ -1,0 +1,112 @@
+package nativehost;
+
+import static nativehost.Convert.*;
+
+import java.io.File;
+import java.util.List;
+import java.util.UUID;
+import java.util.logging.Logger;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import org.bukkit.OfflinePlayer;
+import org.bukkit.World;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
+import org.mockbukkit.mockbukkit.ServerMock;
+import org.mockbukkit.mockbukkit.command.ConsoleCommandSenderMock;
+
+/** The server as plugins see it. */
+public final class NServer extends ServerMock {
+    private final Logger log = Logger.getLogger("Minecraft");
+    private Console console;
+    private final String version, mc;
+    private final int max, port, view, sim;
+    private final boolean online;
+    private final File container = new File(".").getAbsoluteFile().getParentFile();
+
+    /** brand version, game version, max players, port, view distance, simulation distance, online mode. */
+    NServer(List<Object> d) {
+        version = (String) d.get(0);
+        mc = (String) d.get(1);
+        max = i(d.get(2));
+        port = i(d.get(3));
+        view = i(d.get(4));
+        sim = i(d.get(5));
+        online = b(d.get(6));
+        getPlayerList().setMaxPlayers(Integer.MAX_VALUE);
+    }
+
+    static final class Console extends ConsoleCommandSenderMock {
+        @Override public void sendMessage(Component m) { Host.cast("log", 1, "", json(m)); }
+        @Override public void sendRawMessage(String m) { sendMessage(LegacyComponentSerializer.legacySection().deserialize(m)); }
+        @Override public void sendRawMessage(UUID s, String m) { sendRawMessage(m); }
+        @Override public void sendMessage(String m) { sendRawMessage(m); }
+        @Override public String getName() { return "CONSOLE"; }
+    }
+
+    @Override public ConsoleCommandSenderMock getConsoleSender() { if (console == null) console = new Console(); return console; }
+    @Override public Logger getLogger() { return log; }
+    @Override public String getName() { return "Paper"; }
+    @Override public String getVersion() { return version + " (MC: " + mc + ")"; }
+    @Override public String getMinecraftVersion() { return mc; }
+    @Override public String getBukkitVersion() { return mc + "-R0.1-SNAPSHOT"; }
+    @Override public int getMaxPlayers() { return max; }
+    @Override public int getPort() { return port; }
+    @Override public int getViewDistance() { return view; }
+    @Override public int getSimulationDistance() { return sim; }
+    @Override public boolean getOnlineMode() { return online; }
+    @Override public File getPluginsFolder() { return Main.pluginsDir; }
+    @Override public File getWorldContainer() { return container; }
+    @Override public double[] getTPS() { double t = d(Host.call("s.tps")); return new double[]{t, t, t}; }
+    @Override public double getAverageTickTime() { return d(Host.call("s.mspt")); }
+    @Override public String getMotd() { return (String) Host.call("s.motd"); }
+    @Override public boolean hasWhitelist() { return b(Host.call("s.whitelist")); }
+
+    @Override
+    public boolean dispatchCommand(CommandSender s, String line) {
+        if (getCommandMap().getCommand(line.split(" ", 2)[0]) != null) return run(s, line);
+        String who = s instanceof Player p ? p.getUniqueId().toString() : null;
+        return b(Host.call("s.exec", who, line));
+    }
+
+    /** Runs a plugin command; the server has already raised the preprocess event. */
+    boolean run(CommandSender s, String line) {
+        String[] a = line.split(" ");
+        if (a.length == 2 && a[0].equals("help")) return Builtin.help(s, a[1]);
+        Command c = getCommandMap().getCommand(a[0]);
+        if (c == null || !c.testPermissionSilent(s) && s instanceof Player) return false;
+        try {
+            c.execute(s, a[0], java.util.Arrays.copyOfRange(a, 1, a.length));
+        } catch (Throwable t) {
+            // Same texts as the reference server.
+            Component m = Component.translatable("command.failed", net.kyori.adventure.text.format.NamedTextColor.RED);
+            s.sendMessage(s instanceof Player ? m : Component.text("An unexpected error occurred while trying to execute that command", net.kyori.adventure.text.format.NamedTextColor.RED));
+            log.log(java.util.logging.Level.SEVERE, "Command exception: /" + line, t);
+        }
+        return true;
+    }
+
+    @Override public int broadcast(Component m) { return broadcast(m, "bukkit.broadcast.user"); }
+    @Override public int broadcast(Component m, String perm) {
+        int n = 0;
+        for (Player p : getOnlinePlayers()) if (p.hasPermission(perm)) { p.sendMessage(m); n++; }
+        getConsoleSender().sendMessage(m);
+        return n + 1;
+    }
+    @Override public int broadcastMessage(String m) { return broadcast(LegacyComponentSerializer.legacySection().deserialize(m)); }
+    @Override public void sendMessage(Component m) { for (Player p : getOnlinePlayers()) p.sendMessage(m); getConsoleSender().sendMessage(m); }
+
+    @Override public OfflinePlayer getOfflinePlayer(String n) { Player p = getPlayerExact(n); return p != null ? p : NOffline.named(n, online); }
+    @Override public OfflinePlayer getOfflinePlayer(UUID id) { Player p = getPlayer(id); return p != null ? p : NOffline.of(id); }
+    @Override public OfflinePlayer getOfflinePlayerIfCached(String n) { Player p = getPlayerExact(n); return p != null ? p : NOffline.cached(n); }
+    @Override public OfflinePlayer[] getOfflinePlayers() { return NOffline.all().stream().map(o -> o.isOnline() ? o.getPlayer() : o).toArray(OfflinePlayer[]::new); }
+    @Override public UUID getPlayerUniqueId(String n) { return getOfflinePlayer(n).getUniqueId(); }
+    @Override public World getWorld(String name) { for (World w : getWorlds()) if (w.getName().equalsIgnoreCase(name)) return w; return null; }
+    @Override public World getWorld(UUID id) { for (World w : getWorlds()) if (w.getUID().equals(id)) return w; return null; }
+    NPlayer player(Object id) {
+        NPlayer p = (NPlayer) getPlayer(UUID.fromString((String) id));
+        if (p == null) for (Object x : list(Host.call("players"))) if (list(x).get(0).equals(id)) return Main.arrive(list(x));
+        return p;
+    }
+}

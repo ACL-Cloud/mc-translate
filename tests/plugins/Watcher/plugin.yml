@@ -1,0 +1,8 @@
+name: Watcher
+version: 2.1
+main: Watcher
+api-version: '1.20'
+commands:
+  watch:
+    description: Test command
+    usage: "Usage: /<command> <what>"

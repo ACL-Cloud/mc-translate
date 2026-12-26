@@ -1,0 +1,218 @@
+package nativehost;
+
+import java.io.BufferedInputStream;
+import java.io.BufferedOutputStream;
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.net.StandardProtocolFamily;
+import java.net.UnixDomainSocketAddress;
+import java.nio.ByteBuffer;
+import java.nio.channels.Channels;
+import java.nio.channels.SocketChannel;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.LinkedBlockingDeque;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+
+/**
+ * Link with the game server. Frame: length, kind, id, parent id, operation, tagged values.
+ * While the main thread waits for an answer it keeps serving requests, because an operation
+ * (a teleport) can make the server raise an event that needs an answer first.
+ */
+public final class Rpc {
+    static final byte CALL = 1, CAST = 2, RESULT = 3, ERROR = 4;
+
+    public interface Handler { Object handle(String op, List<Object> args) throws Throwable; }
+
+    record Frame(byte kind, int id, int parent, String op, List<Object> args) {}
+
+    private final SocketChannel channel;
+    private final DataInputStream in;
+    private final Object writeLock = new Object();
+    private final AtomicInteger ids = new AtomicInteger();
+    private final ConcurrentHashMap<Integer, CompletableFuture<Frame>> waiting = new ConcurrentHashMap<>();
+    private final LinkedBlockingDeque<Frame> inbox = new LinkedBlockingDeque<>();
+    private final ArrayDeque<Integer> serving = new ArrayDeque<>();
+    private final Handler handler;
+    private Thread main;
+
+    public Rpc(String path, Handler handler) throws IOException {
+        channel = SocketChannel.open(StandardProtocolFamily.UNIX);
+        channel.connect(UnixDomainSocketAddress.of(path));
+        in = new DataInputStream(new BufferedInputStream(Channels.newInputStream(channel), 1 << 16));
+        this.handler = handler;
+    }
+
+    public void start() {
+        main = Thread.currentThread();
+        Thread t = new Thread(this::readLoop, "host-link");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    private void readLoop() {
+        try {
+            while (true) {
+                in.readInt();
+                byte kind = in.readByte();
+                int id = in.readInt(), parent = in.readInt();
+                String op = str();
+                int n = in.readInt();
+                List<Object> args = new ArrayList<>(n);
+                for (int i = 0; i < n; i++) args.add(value());
+                Frame f = new Frame(kind, id, parent, op, args);
+                if (kind == RESULT || kind == ERROR) {
+                    CompletableFuture<Frame> w = waiting.remove(id);
+                    if (w != null) w.complete(f);
+                    else inbox.put(f);
+                } else inbox.put(f);
+            }
+        } catch (Throwable e) {
+            // The server is gone: nothing left to serve.
+            Runtime.getRuntime().halt(0);
+        }
+    }
+
+    /** Main loop: serves the server until it asks to stop. */
+    public void serve() throws InterruptedException {
+        while (!stopped) dispatch(inbox.take());
+    }
+
+    volatile boolean stopped;
+
+    private void dispatch(Frame f) {
+        if (f.kind == RESULT || f.kind == ERROR) return;
+        serving.push(f.id);
+        Object out = null;
+        String error = null;
+        try {
+            out = handler.handle(f.op, f.args);
+        } catch (Throwable t) {
+            Main.log.log(java.util.logging.Level.SEVERE, "Error while handling " + f.op, t);
+            error = t.toString();
+        } finally {
+            serving.pop();
+        }
+        if (f.kind == CALL) {
+            if (error != null) send(ERROR, f.id, 0, error, List.of());
+            else send(RESULT, f.id, 0, "", java.util.Collections.singletonList(out));
+        }
+    }
+
+    public void cast(String op, Object... args) {
+        send(CAST, 0, parent(), op, java.util.Arrays.asList(args));
+    }
+
+    private int parent() {
+        return Thread.currentThread() == main && !serving.isEmpty() ? serving.peek() : 0;
+    }
+
+    /** Asks the server and waits for the answer (20 s at most). */
+    public Object call(String op, Object... args) {
+        int id = ids.incrementAndGet();
+        boolean onMain = Thread.currentThread() == main;
+        Frame r = null;
+        try {
+            if (!onMain) {
+                CompletableFuture<Frame> w = new CompletableFuture<>();
+                waiting.put(id, w);
+                send(CALL, id, 0, op, java.util.Arrays.asList(args));
+                r = w.get(20, TimeUnit.SECONDS);
+            } else {
+                send(CALL, id, parent(), op, java.util.Arrays.asList(args));
+                ArrayDeque<Frame> later = null;
+                long end = System.nanoTime() + 20_000_000_000L;
+                while (r == null) {
+                    Frame f = inbox.poll(end - System.nanoTime(), TimeUnit.NANOSECONDS);
+                    if (f == null) break;
+                    if (f.kind == RESULT || f.kind == ERROR) {
+                        if (f.id == id) r = f;
+                    } else if (f.kind == CALL) dispatch(f);
+                    else {
+                        if (later == null) later = new ArrayDeque<>();
+                        later.add(f);
+                    }
+                }
+                if (later != null) while (!later.isEmpty()) inbox.addFirst(later.pollLast());
+            }
+        } catch (Exception e) {
+            throw new IllegalStateException("No answer from the server for " + op, e);
+        }
+        if (r == null) throw new IllegalStateException("No answer from the server for " + op);
+        if (r.kind == ERROR) throw new IllegalStateException(op + ": " + r.op);
+        return r.args.isEmpty() ? null : r.args.get(0);
+    }
+
+    private void send(byte kind, int id, int parent, String op, List<?> args) {
+        try {
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream(256);
+            DataOutputStream o = new DataOutputStream(bytes);
+            o.writeInt(0);
+            o.writeByte(kind);
+            o.writeInt(id);
+            o.writeInt(parent);
+            str(o, op);
+            o.writeInt(args.size());
+            for (Object a : args) value(o, a);
+            byte[] b = bytes.toByteArray();
+            ByteBuffer buf = ByteBuffer.wrap(b).putInt(0, b.length - 4);
+            synchronized (writeLock) {
+                while (buf.hasRemaining()) channel.write(buf);
+            }
+        } catch (IOException e) {
+            throw new IllegalStateException("Link with the server lost", e);
+        }
+    }
+
+    private String str() throws IOException { return new String(in.readNBytes(in.readInt()), StandardCharsets.UTF_8); }
+
+    private static void str(DataOutputStream o, String s) throws IOException {
+        byte[] b = s.getBytes(StandardCharsets.UTF_8);
+        o.writeInt(b.length);
+        o.write(b);
+    }
+
+    private Object value() throws IOException {
+        byte t = in.readByte();
+        return switch (t) {
+            case 0 -> null;
+            case 1 -> in.readByte() != 0;
+            case 2 -> in.readLong();
+            case 3 -> in.readDouble();
+            case 4 -> str();
+            case 5 -> {
+                int n = in.readInt();
+                List<Object> l = new ArrayList<>(n);
+                for (int i = 0; i < n; i++) l.add(value());
+                yield l;
+            }
+            default -> throw new IOException("bad tag " + t);
+        };
+    }
+
+    private static void value(DataOutputStream o, Object v) throws IOException {
+        switch (v) {
+            case null -> o.writeByte(0);
+            case Boolean b -> { o.writeByte(1); o.writeByte(b ? 1 : 0); }
+            case Double d -> { o.writeByte(3); o.writeDouble(d); }
+            case Float d -> { o.writeByte(3); o.writeDouble(d); }
+            case Number n -> { o.writeByte(2); o.writeLong(n.longValue()); }
+            case String s -> { o.writeByte(4); str(o, s); }
+            case UUID u -> { o.writeByte(4); str(o, u.toString()); }
+            case List<?> l -> {
+                o.writeByte(5);
+                o.writeInt(l.size());
+                for (Object x : l) value(o, x);
+            }
+            default -> throw new IOException("cannot send " + v.getClass());
+        }
+    }
+}

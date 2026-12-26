@@ -1,0 +1,9 @@
+[["alice","join",4],["bob","join",4],
+["alice","say hello there"],["alice","say I like rust"],["alice","say forbidden word"],
+["alice","say /hello"],["alice","say /hi World"],["alice","say /hello a b"],["alice","say /secret"],["alice","say /tiny:hello x"],
+["alice","say /blocked"],["alice","say /greet"],["alice","say /watch"],["alice","say /watch stats"],
+["alice","say /watch give"],["alice","say /watch hold"],["alice","say /watch gold"],["alice","say /watch up",3],
+["alice","say /watch menu"],["alice","menu"],["alice","click l 0"],["alice","click l 4"],
+["alice","say /watch boom"],["alice","say /plugins"],["alice","say /version Tiny"],["alice","say /nothing"],
+["console","hello Console"],["console","op alice0"],["alice","say /secret"],["alice","say /plugins"],["alice","say /pl"],["alice","say /version Tiny"],["alice","say /help hello"],["alice","say /tp 100 80 100",4],["console","watch"],["console","plugins"],["console","version Tiny"],["console","say done"],
+["alice","say /kill",3],["bob","quit",2]]

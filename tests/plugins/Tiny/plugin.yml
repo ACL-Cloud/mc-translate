@@ -1,0 +1,15 @@
+name: Tiny
+version: 1.0
+main: Tiny
+api-version: '1.20'
+commands:
+  hello:
+    description: Says hello
+    usage: /<command> [name]
+    aliases: [hi]
+  secret:
+    description: Operators only
+    permission: tiny.secret
+permissions:
+  tiny.secret:
+    default: op

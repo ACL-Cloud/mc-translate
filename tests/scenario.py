@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""scenario.py paper|native OUT_DIR PLUGIN.jar... : same players, same actions, on the reference server or on the Rust server.
+Writes chat.json (what each player saw after each action), console.txt, files/ (plugin folders) and facts.json."""
+import json, os, re, shutil, subprocess, sys, threading, time
+sys.dont_write_bytecode = True
+sys.path.insert(0, '/opt/mc-qa')
+import qalib
+T = '/opt/mc-translate'; PORT = int(os.environ.get('PORT', '25611'))
+kind, out, jars = sys.argv[1], sys.argv[2], sys.argv[3:]
+steps = json.load(open(os.environ.get('STEPS', T + '/repo/tests/steps.json')))
+d = out + '/server'; shutil.rmtree(out, ignore_errors=True); os.makedirs(d + '/plugins')
+qalib.props(d); p = open(d + '/server.properties').read().replace('25565', str(PORT)).replace('view-distance=8', 'view-distance=4').replace('gamemode=survival', 'gamemode=creative' if os.environ.get('CREATIVE') else 'gamemode=survival')
+open(d + '/server.properties', 'w').write(p)
+for j in jars: shutil.copy(j, d + '/plugins/')
+env = {}
+if kind == 'paper':
+    os.makedirs(d + '/plugins/bStats', exist_ok=True); open(d + '/plugins/bStats/config.yml', 'w').write('enabled: false\n')
+    cache = T + '/work/paper-cache'
+    if os.path.isdir(cache): 
+        for n in ('cache', 'libraries', 'versions'): 
+            if os.path.isdir(f'{cache}/{n}'): shutil.copytree(f'{cache}/{n}', f'{d}/{n}')
+    paper = [f for f in os.listdir('/opt/mc-qa/dl') if f.startswith('paper') and '26.4' in f and f.endswith('.jar')][0]
+    jdk = os.environ.get('PAPER_JDK') or [f'/opt/mc-qa/jdk/{x}' for x in sorted(os.listdir('/opt/mc-qa/jdk'))][-1]
+    cmd = [jdk + '/bin/java', '-Xms1G', '-Xmx1G', '-jar', '/opt/mc-qa/dl/' + paper, 'nogui']
+else:
+    shutil.copy(os.environ.get('BRIDGE', T + '/bin/plugin_bridge.so'), d + '/plugins/plugin_bridge.so')
+    env = {'PLUGIN_TRANSLATOR': os.environ.get('PLUGIN_TRANSLATOR', f'unix:{T}/run/translate.sock'), 'PLUGIN_BRIDGE_STATS': '1'}
+    if os.path.isdir(T + '/work/native-cache'): shutil.copytree(T + '/work/native-cache', d + '/plugins/.translated')
+    cmd = [os.environ.get('PUMPKIN', '/opt/mc-qa/dl/pumpkin-X64-Linux')]
+    open(d + '/pumpkin.toml', 'w').write(f'''seed = "{qalib.SEED}"
+spawn_protection = 0
+allow_flight = true
+[networking.java]
+address = "0.0.0.0:{PORT}"
+online_mode = false
+encryption = false
+max_players = 40
+view_distance = 4
+simulation_distance = 4
+[networking.bedrock]
+enabled = false
+[telemetry]
+enabled = false
+[update_checker]
+enabled = false
+[plugins]
+ask_permission_confirmation = false
+''')
+s = qalib.Srv('mct-' + kind, d, cmd, cpus='0-3', mem='3G', env=env, port=PORT)
+facts = {'kind': kind}
+start = s.wait(900)
+facts['start_s'] = start
+if start is None: print(s.text()[-6000:]); sys.exit('server did not start')
+time.sleep(3)
+
+class Bot:
+    def __init__(b, name):
+        b.name = name; b.lines = []
+        # The client adds a number to the name.
+        b.p = subprocess.Popen(['nice', '-n', '19', 'taskset', '-c', '4-11', '/opt/mc-qa/bin/mcqa-26.4'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+                               env=dict(os.environ, BOTS='1', MODE='ctl', NAME=name, SERVER=f'127.0.0.1:{PORT}', RUST_LOG='error'))
+        threading.Thread(target=lambda: [b.lines.append(l.rstrip('\n')) for l in b.p.stdout], daemon=True).start()
+        t = time.time()
+        while not any(l.startswith('SPAWN') for l in b.lines) and time.time() - t < 60: time.sleep(.1)
+    def do(b, l): b.p.stdin.write(l + '\n'); b.p.stdin.flush()
+bots, log = {}, []
+def seen(): return {n: len(b.lines) for n, b in bots.items()}
+try:
+    for st in steps:
+        who, act = st[0], st[1]; wait = st[2] if len(st) > 2 else 1.0
+        before = seen(); cons = os.path.getsize(s.logp)
+        if act == 'join': bots[who] = Bot(who); wait = max(wait, 3)
+        elif who == 'console': s.cmd(act)
+        else: bots[who].do(act)
+        time.sleep(wait)
+        got = {n: [l for l in b.lines[before.get(n, 0):] if not l.startswith(('>', 'STAT'))] for n, b in bots.items()}
+        f = open(s.logp, 'rb'); f.seek(cons)
+        con = re.sub(r'\x1b\[[0-9;?]*[a-zA-Z]', '', f.read().decode('utf8', 'replace')).splitlines()
+        log.append({'who': who, 'act': act, 'got': got, 'console': con})
+    facts['rss_mib'] = s.rss(); facts['anon_mib'] = s.anon()
+    facts['processes'] = [subprocess.run(['ps', '-o', 'pid=,rss=,nlwp=,args=', '-p', str(x)], capture_output=True, text=True).stdout.strip()[:300] for x in s.pids()]
+    if os.environ.get('HOLD'): time.sleep(float(os.environ['HOLD']))
+finally:
+    for b in bots.values(): b.p.kill()
+    time.sleep(.5); facts['stop'] = s.stop()
+json.dump(log, open(out + '/chat.json', 'w'), indent=1, ensure_ascii=False); json.dump(facts, open(out + '/facts.json', 'w'), indent=1)
+open(out + '/console.txt', 'w').write(s.text())
+if kind == 'paper' and not os.path.isdir(T + '/work/paper-cache'):
+    for n in ('cache', 'libraries', 'versions'):
+        if os.path.isdir(f'{d}/{n}'): shutil.copytree(f'{d}/{n}', f'{T}/work/paper-cache/{n}')
+for l in log:
+    print('#', l['who'], l['act'])
+    for n, x in l['got'].items():
+        for y in x: print('   ', n, '|', y)
+print(json.dumps(facts, indent=1))

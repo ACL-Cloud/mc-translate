@@ -1,0 +1,333 @@
+//! Operations plugins ask of the server.
+use crate::{
+    api::pumpkin::plugin::{
+        common::{BlockPos, GameMode},
+        damage_types::DamageType,
+        gui::Gui,
+        item_stack::ItemStack,
+        player::{JavaKickOptions, PermissionLevel, Player, SocketTeardownPolicy},
+        screens::Screen,
+        server::{CommandSender, Server},
+        sounds::SoundCategory,
+        text::TextComponent,
+        uuid::Uuid,
+        world::{self, BlockFlags, World, WorldDifficulty, WorldSpawnLocation},
+    },
+    link::V,
+    state, vals,
+};
+use std::sync::Arc;
+
+type R = Result<V, String>;
+
+pub fn text(json: &str) -> TextComponent { TextComponent::from_json(json).unwrap_or_else(|_| TextComponent::text(json)) }
+
+pub fn uuid(u: Uuid) -> String {
+    let h = format!("{:016x}{:016x}", u.high, u.low);
+    format!("{}-{}-{}-{}-{}", &h[..8], &h[8..12], &h[12..16], &h[16..20], &h[20..])
+}
+fn parse_uuid(s: &str) -> Option<Uuid> {
+    let n = u128::from_str_radix(&s.replace('-', ""), 16).ok()?;
+    Some(Uuid { high: (n >> 64) as u64, low: n as u64 })
+}
+
+fn server() -> Result<&'static Server, String> { state().server.get().ok_or_else(|| "server not ready".into()) }
+
+pub fn player(id: &str) -> Result<Arc<Player>, String> {
+    if let Some(p) = state().players.lock().unwrap().get(id) { return Ok(p.clone()); }
+    let p = parse_uuid(id).and_then(|u| state().server.get()?.get_player_by_uuid(u)).ok_or("player is not online")?;
+    let p = Arc::new(p);
+    state().players.lock().unwrap().insert(id.into(), p.clone());
+    Ok(p)
+}
+
+/// "minecraft:overworld" and the like, whatever the server uses as world name.
+pub fn world_name(w: &World) -> String { w.get_name() }
+fn world(name: &str) -> Result<World, String> {
+    server()?.get_all_worlds().into_iter().find(|w| w.get_name() == name).ok_or_else(|| format!("unknown world {name}"))
+}
+
+pub fn place(w: &World, p: (f64, f64, f64), yaw: f32, pitch: f32) -> V { V::List(vals![world_name(w), p.0, p.1, p.2, yaw, pitch]) }
+pub fn here(p: &Player) -> V { place(&p.get_world(), p.get_position(), p.get_yaw(), p.get_pitch()) }
+
+fn full(key: &str) -> String { if key.contains(':') { key.into() } else { format!("minecraft:{key}") } }
+
+pub fn state_string(name: &str, props: &[(String, String)]) -> String {
+    let mut out = full(name);
+    if !props.is_empty() {
+        let l: Vec<_> = props.iter().map(|(k, v)| format!("{k}={v}")).collect();
+        out += &format!("[{}]", l.join(","));
+    }
+    out
+}
+
+fn parse_state(s: &str) -> Result<u16, String> {
+    let (name, props) = s.split_once('[').unwrap_or((s, ""));
+    let props: Vec<(String, String)> =
+        props.trim_end_matches(']').split(',').filter_map(|p| p.split_once('=')).map(|(a, b)| (a.into(), b.into())).collect();
+    world::resolve_block_state(name.trim_start_matches("minecraft:"), &props).ok_or_else(|| format!("unknown block {s}"))
+}
+
+pub fn item(s: Option<ItemStack>) -> V {
+    let Some(s) = s else { return V::Null };
+    let n = s.get_count();
+    let key = full(&s.get_registry_key());
+    if n == 0 || key == "minecraft:air" { return V::Null; }
+    let lore: Vec<V> = s.get_lore().iter().map(|t| t.to_json().into()).collect();
+    let mut ench: Vec<V> = s
+        .get_enchantments()
+        .iter()
+        .map(|e| V::List(vals![format!("minecraft:{}", crate::snake(&format!("{:?}", e.enchantment)).trim_start_matches("enchantment::")), e.level]))
+        .collect();
+    ench.extend(s.get_custom_enchantments().iter().map(|e| V::List(vals![e.enchantment_id.clone(), e.level])));
+    V::List(vals![key, i32::from(n), s.get_damage(), s.get_custom_name().map(|t| t.to_json()), lore, ench, s.get_enchantment_glint_override()])
+}
+
+/// Builds a stack. `now` is the stack already there: when only the amount differs it is kept, with the data plugins cannot see.
+fn stack(v: &V, now: Option<ItemStack>) -> Option<ItemStack> {
+    if v.is_null() { return None; }
+    let count = v.at(1).int().clamp(1, 99) as u8;
+    if let Some(now) = now {
+        let have = item(Some(now.clone()));
+        if have.list().len() == v.list().len() && (0..7).all(|i| i == 1 || have.at(i) == v.at(i)) { return Some(now.with_count(count)); }
+    }
+    let s = ItemStack::new(v.at(0).str().trim_start_matches("minecraft:"), count);
+    if v.at(2).int() != 0 { s.set_damage(v.at(2).int() as i32); }
+    if !v.at(3).is_null() { s.set_custom_name(Some(text(v.at(3).str()))); }
+    if !v.at(4).list().is_empty() { s.set_lore(v.at(4).list().iter().map(|l| text(l.str())).collect()); }
+    for e in v.at(5).list() { s.add_custom_enchantment(e.at(0).str(), e.at(1).int().max(1) as u32); }
+    if !v.at(6).is_null() { s.set_enchantment_glint_override(Some(v.at(6).bool())); }
+    Some(s)
+}
+
+fn category(s: &str) -> SoundCategory {
+    use SoundCategory::*;
+    match s {
+        "music" => Music, "records" => Records, "weather" => Weather, "blocks" => Blocks, "hostile" => Hostile, "neutral" => Neutral,
+        "players" => Players, "ambient" => Ambient, "voice" => Voice, "ui" => Ui, _ => Master,
+    }
+}
+
+/// Bukkit numbers slots hotbar, storage, boots to helmet, off hand; so does the server.
+fn slot(v: &V) -> Result<u8, String> { u8::try_from(v.int()).ok().filter(|s| *s < 41).ok_or_else(|| "slot out of range".into()) }
+
+pub fn player_info(p: &Player) -> V {
+    V::List(vals![uuid(p.get_id()), p.get_name(), p.as_entity().get_id(), p.get_ip()])
+}
+
+pub fn exec(op: &str, a: &[V]) -> R {
+    let arg = |i: usize| a.get(i).unwrap_or(&V::Null);
+    let id = arg(0).str();
+    let block = || BlockPos { x: arg(1).int() as i32, y: arg(2).int() as i32, z: arg(3).int() as i32 };
+    match op {
+        "log" => {
+            let name = arg(1).str();
+            let mut m = arg(2).str().to_string();
+            // Console messages are text components, logger lines are plain.
+            if name.is_empty() && let Ok(t) = TextComponent::from_json(&m) { m = t.to_pretty_console(); }
+            crate::log(arg(0).int(), &if name.is_empty() || name == "Minecraft" { m } else { format!("[{name}] {m}") });
+        }
+        "hello" => {
+            let s = server()?;
+            let info = vals![
+                state().paper_version.as_str(), s.get_minecraft_version(), s.get_max_players(), i32::from(s.get_port()),
+                i32::from(s.get_view_distance()), i32::from(s.get_simulation_distance()), s.is_online_mode()
+            ];
+            let mut worlds = s.get_all_worlds();
+            worlds.sort_by_key(|w| !w.get_dimension().contains("overworld"));
+            let worlds: Vec<V> = worlds
+                .iter()
+                .map(|w| V::List(vals![world_name(w), uuid(w.get_uuid()), full(&w.get_dimension()), w.get_min_y(), w.get_max_y(), w.get_seed()]))
+                .collect();
+            return Ok(V::List(vals![info, worlds]));
+        }
+        "players" => return Ok(V::List(server()?.get_all_players().iter().map(player_info).collect())),
+        "events" => crate::want_events(arg(0).list()),
+        "commands" => crate::register_commands(arg(0).list()),
+        "commands.resend" => crate::resend_commands(),
+        "ready" => crate::ready(),
+        "enabled" | "failed" => crate::plugin_status(op, a),
+
+        "s.op" => return Ok(parse_uuid(id).is_some_and(|u| server().is_ok_and(|s| s.get_op_manager().is_op(u))).into()),
+        "s.tps" => return Ok(server()?.get_tps().into()),
+        "s.mspt" => return Ok(server()?.get_mspt().into()),
+        "s.motd" => return Ok(server()?.get_motd().into()),
+        "s.whitelist" => return Ok(server()?.has_whitelist().into()),
+        "s.exec" => {
+            let sender = if arg(0).is_null() {
+                CommandSender::Console
+            } else {
+                CommandSender::Player(parse_uuid(id).and_then(|u| server().ok()?.get_player_by_uuid(u)).ok_or("player is not online")?)
+            };
+            server()?.execute_command(arg(1).str(), sender);
+            return Ok(true.into());
+        }
+
+        "p.msg" => player(id)?.send_system_message(text(arg(1).str()), arg(2).bool()),
+        "p.title" => {
+            let p = player(id)?;
+            p.send_title_animation(arg(3).int() as i32, arg(4).int() as i32, arg(5).int() as i32);
+            p.show_subtitle(text(arg(2).str()));
+            p.show_title(text(arg(1).str()));
+        }
+        "p.notitle" => player(id)?.reset_title(),
+        "p.tablist" => player(id)?.set_tab_list_header_footer(text(arg(1).str()), text(arg(2).str())),
+        "p.listname" => player(id)?.set_tab_list_name((!arg(1).is_null()).then(|| text(arg(1).str()))),
+        "p.sound" => {
+            let at = arg(1);
+            player(id)?.play_custom_sound_at((at.at(1).num(), at.at(2).num(), at.at(3).num()), arg(2).str(), category(arg(3).str()), arg(4).num() as f32, arg(5).num() as f32);
+        }
+        "p.loc" => return Ok(here(&*player(id)?)),
+        "p.tp" => {
+            let (p, at) = (player(id)?, arg(1));
+            let to = (at.at(1).num(), at.at(2).num(), at.at(3).num());
+            state().causes.lock().unwrap().insert(id.into(), arg(2).str().into());
+            // `teleport_world` would deadlock: it holds the plugin store while the teleport event waits for it.
+            p.teleport(to, Some(at.at(4).num() as f32), Some(at.at(5).num() as f32), world(at.at(0).str())?);
+            // An event may have refused it.
+            let refused = state().causes.lock().unwrap().remove(id).is_some_and(|c| c == "refused");
+            return Ok((!refused).into());
+        }
+        "p.vel" => { let v = player(id)?.as_entity().get_velocity(); return Ok(V::List(vals![v.0, v.1, v.2])); }
+        "p.setvel" => player(id)?.set_velocity((arg(1).num(), arg(2).num(), arg(3).num())),
+        "p.bed" => {
+            return Ok(player(id)?.get_respawn_location_full().and_then(|(w, b, yaw, pitch)| {
+                let w = server().ok()?.get_all_worlds().into_iter().find(|x| x.get_name() == w || full(&x.get_dimension()) == full(&w))?;
+                Some(place(&w, (f64::from(b.x) + 0.5, f64::from(b.y), f64::from(b.z) + 0.5), yaw, pitch))
+            }).unwrap_or(V::Null));
+        }
+        "p.get" => return get(&*player(id)?, arg(1).str()),
+        "p.set" => set(&*player(id)?, arg(1).str(), arg(2))?,
+        "p.mode" => return Ok(match player(id)?.get_gamemode() {
+            GameMode::Survival => "SURVIVAL", GameMode::Creative => "CREATIVE", GameMode::Adventure => "ADVENTURE", GameMode::Spectator => "SPECTATOR",
+        }.into()),
+        "p.setmode" => { player(id)?.set_gamemode(match arg(1).str() {
+            "CREATIVE" => GameMode::Creative, "ADVENTURE" => GameMode::Adventure, "SPECTATOR" => GameMode::Spectator, _ => GameMode::Survival,
+        }); }
+        "p.locale" => return Ok(player(id)?.get_locale().into()),
+        "p.kick" => match player(id)?.as_java() {
+            Some(j) => j.kick(JavaKickOptions { reason: text(arg(1).str()), log_to_console: true, teardown_policy: SocketTeardownPolicy::Graceful }),
+            None => return Err("kicking this kind of client is not supported".into()),
+        },
+        "p.chat" => {
+            let (p, m) = (player(id)?, arg(1).str());
+            if let Some(c) = m.strip_prefix('/') { p.perform_command(c); } else { p.chat(m); }
+        }
+        // Commands the player may not see, as decided by plugin permissions.
+        "p.allow" => {
+            let p = player(id)?;
+            for x in arg(1).list() { p.set_permission(&crate::command_node(x.at(0).str()), x.at(1).bool()); }
+            crate::resend_commands();
+        }
+        "p.gui" => {
+            let size = arg(1).int() as u32;
+            let screen = match size { 9 => Screen::Generic9x1, 18 => Screen::Generic9x2, 27 => Screen::Generic9x3, 36 => Screen::Generic9x4, 45 => Screen::Generic9x5, 54 => Screen::Generic9x6, 5 => Screen::Hopper, _ => return Err(format!("menu of {size} slots is not supported")) };
+            let gui = Gui::new(screen, text(arg(2).str()));
+            for (i, v) in arg(3).list().iter().enumerate() { if let Some(s) = stack(v, None) { gui.set_item(i as u32, s); } }
+            // Clicks are answered by the plugins, one by one.
+            gui.set_allow_grab_items(true);
+            gui.set_allow_put_items(true);
+            let p = player(id)?;
+            let content = gui.get_inventory();
+            p.open_gui(gui);
+            state().menus.lock().unwrap().insert(id.into(), content);
+        }
+        "p.guiset" => if let Some(g) = state().menus.lock().unwrap().get(id) {
+            g.set_item(arg(1).int() as u32, stack(arg(2), None));
+        },
+        "p.closegui" => { state().menus.lock().unwrap().remove(id); player(id)?.close_inventory(); }
+
+        "i.get" => return Ok(item(player(id)?.get_inventory_item(slot(arg(1))?))),
+        "i.all" => { let p = player(id)?; return Ok(V::List((0..41).map(|s| item(p.get_inventory_item(s))).collect())); }
+        "i.set" => { let (p, s) = (player(id)?, slot(arg(1))?); let v = stack(arg(2), p.get_inventory_item(s)); p.set_inventory_item(s, v); p.get_inventory().sync(); }
+        "i.held" => return Ok(i32::from(player(id)?.get_selected_slot()).into()),
+        "i.sethold" => player(id)?.get_inventory().set_selected_slot(arg(1).int() as u8),
+
+        "b.get" => { let s = world(id)?.get_block_state(block()); return Ok(state_string(&s.block_name, &s.properties).into()); }
+        "b.set" => {
+            let flags = if arg(5).bool() { BlockFlags::NOTIFY_NEIGHBORS | BlockFlags::NOTIFY_LISTENERS } else { BlockFlags::NOTIFY_LISTENERS | BlockFlags::FORCE_STATE };
+            world(id)?.set_block_state(block(), parse_state(arg(4).str())?, flags);
+        }
+        "b.break" => return Ok(world(id)?.break_block(block(), true, BlockFlags::NOTIFY_NEIGHBORS | BlockFlags::NOTIFY_LISTENERS).into()),
+
+        "w.spawn" => {
+            let w = world(id)?;
+            let s = w.get_spawn_location();
+            return Ok(place(&w, (f64::from(s.pos.x), f64::from(s.pos.y), f64::from(s.pos.z)), s.yaw, s.pitch));
+        }
+        "w.setspawn" => world(id)?.set_spawn_location(WorldSpawnLocation { pos: block(), yaw: arg(4).num() as f32, pitch: arg(5).num() as f32 }),
+        "w.top" => return Ok(world(id)?.get_motion_blocking_height(arg(1).int() as i32, arg(2).int() as i32).into()),
+        "w.time" => return Ok((world(id)?.get_time_of_day() as i64).into()),
+        "w.settime" => world(id)?.set_time_of_day(arg(1).int().max(0) as u64),
+        "w.rain" => return Ok(world(id)?.is_raining().into()),
+        "w.setrain" => world(id)?.set_raining(arg(1).bool()),
+        "w.thunder" => return Ok(world(id)?.is_thundering().into()),
+        "w.setthunder" => world(id)?.set_thundering(arg(1).bool()),
+        "w.loaded" => return Ok(world(id)?.is_chunk_loaded(arg(1).int() as i32, arg(2).int() as i32).into()),
+        "w.difficulty" => return Ok(match world(id)?.get_difficulty() {
+            WorldDifficulty::Peaceful => "PEACEFUL", WorldDifficulty::Easy => "EASY", WorldDifficulty::Normal => "NORMAL", WorldDifficulty::Hard => "HARD",
+        }.into()),
+        "w.border" => { let b = world(id)?.get_border(); return Ok(V::List(vals![b.get_center_x(), b.get_center_z(), b.get_diameter(), b.get_warning_distance()])); }
+        "w.setborder" => {
+            let b = world(id)?.get_border();
+            if arg(3).is_null() { b.set_center(arg(1).num(), arg(2).num()) } else { b.set_diameter(arg(3).num(), None) }
+        }
+        "w.load" => return Ok(world(id)?.load_chunk(arg(1).int() as i32, arg(2).int() as i32, arg(3).bool()).is_some().into()),
+        "w.sound" => {
+            let at = arg(0);
+            world(at.at(0).str())?.play_custom_sound(arg(1).str(), category(arg(2).str()), (at.at(1).num(), at.at(2).num(), at.at(3).num()), arg(3).num() as f32, arg(4).num() as f32);
+        }
+        _ => return Err(format!("operation {op} is not supported")),
+    }
+    Ok(V::Null)
+}
+
+fn get(p: &Player, what: &str) -> R {
+    let yes = |b: bool| V::from(i32::from(b));
+    Ok(match what {
+        "health" => p.get_health().into(),
+        "maxhealth" => p.get_max_health().into(),
+        "food" => i32::from(p.get_food_level()).into(),
+        "saturation" => p.get_saturation().into(),
+        "exhaustion" => p.get_exhaustion().into(),
+        "level" => p.get_experience_level().into(),
+        "exp" => p.get_experience_progress().into(),
+        "totalexp" => p.get_experience_points().into(),
+        "fire" => p.as_entity().get_fire_ticks().into(),
+        "fall" => p.as_entity().get_fall_distance().into(),
+        "ping" => p.get_ping().into(),
+        "flying" => yes(p.is_flying()),
+        "allowflight" => yes(p.get_abilities().allow_flying),
+        "sneaking" => yes(p.is_sneaking()),
+        "sprinting" => yes(p.is_sprinting()),
+        "ground" => yes(p.is_on_ground()),
+        "sleeping" => yes(p.is_sleeping()),
+        "op" => yes(server()?.get_op_manager().is_op(p.get_id())),
+        _ => return Err(format!("property {what} is not supported")),
+    })
+}
+
+fn set(p: &Player, what: &str, v: &V) -> Result<(), String> {
+    let (n, f) = (v.int() as i32, v.num() as f32);
+    match what {
+        "health" => p.set_health(f),
+        "food" => p.set_food_level(n.clamp(0, 20) as u8),
+        "saturation" => p.set_saturation(f),
+        "exhaustion" => p.set_exhaustion(f),
+        "level" => p.set_experience_level(n),
+        "exp" => p.set_experience_progress(f),
+        "addexp" => p.add_experience_points(n),
+        "addlevels" => p.add_experience_levels(n),
+        "fire" => p.as_entity().set_fire_ticks(n),
+        "fall" => p.as_entity().set_fall_distance(f),
+        "flying" => p.set_flying(n != 0),
+        "allowflight" => p.set_allow_flight(n != 0),
+        "damage" => p.damage(f, DamageType::Generic),
+        "op" => {
+            let ops = server()?.get_op_manager();
+            if n != 0 { ops.op_player(&p.get_name(), p.get_id(), PermissionLevel::Four, false) } else { ops.deop_player(p.get_id()); }
+        }
+        _ => return Err(format!("changing {what} is not supported")),
+    }
+    Ok(())
+}

@@ -1,0 +1,48 @@
+package nativehost;
+
+import static nativehost.Convert.*;
+
+import java.util.Objects;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.block.data.BlockData;
+import org.bukkit.inventory.ItemStack;
+import org.mockbukkit.mockbukkit.block.BlockMock;
+
+/** A block position: every read and write goes to the server. */
+public final class NBlock extends BlockMock {
+    private final NWorld world;
+    private final int x, y, z;
+
+    NBlock(NWorld world, int x, int y, int z) {
+        super(Material.AIR, new Location(world, x, y, z));
+        this.world = world;
+        this.x = x;
+        this.y = y;
+        this.z = z;
+    }
+
+    private String state() { return world == null ? "minecraft:air" : (String) Host.call("b.get", world.getName(), x, y, z); }
+
+    private static Material material(String state) {
+        int p = state.indexOf('[');
+        Material m = Material.matchMaterial(p < 0 ? state : state.substring(0, p));
+        return m == null ? Material.AIR : m;
+    }
+
+    @Override public Location getLocation() { return new Location(world, x, y, z); }
+    @Override public Material getType() { return material(state()); }
+    @Override public BlockData getBlockData() { return Host.server.createBlockData(state()); }
+    @Override public void setType(Material m) { setType(m, true); }
+    @Override public void setType(Material m, boolean physics) { Host.call("b.set", world.getName(), x, y, z, m.getKey().toString(), physics); }
+    @Override public void setBlockData(BlockData d) { setBlockData(d, true); }
+    @Override public void setBlockData(BlockData d, boolean physics) { Host.call("b.set", world.getName(), x, y, z, d.getAsString(), physics); }
+    @Override public boolean isEmpty() { return getType().isAir(); }
+    @Override public boolean isLiquid() { Material m = getType(); return m == Material.WATER || m == Material.LAVA; }
+    @Override public boolean isSolid() { return getType().isSolid(); }
+    @Override public boolean isPassable() { return !getType().isSolid(); }
+    @Override public boolean breakNaturally() { return b(Host.call("b.break", world.getName(), x, y, z)); }
+    @Override public boolean breakNaturally(ItemStack tool) { return breakNaturally(); }
+    @Override public boolean equals(Object o) { return o instanceof NBlock b && b.world == world && b.x == x && b.y == y && b.z == z; }
+    @Override public int hashCode() { return Objects.hash(world.getName(), x, y, z); }
+}

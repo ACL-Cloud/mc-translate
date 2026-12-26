@@ -1,0 +1,13 @@
+[workspace]
+members = ["crates/bridge", "crates/plugin-translate"]
+resolver = "3"
+
+[workspace.package]
+edition = "2024"
+license = "GPL-3.0-only"
+version = "0.1.0"
+
+[profile.release]
+lto = "thin"
+panic = "unwind"
+strip = "debuginfo"
