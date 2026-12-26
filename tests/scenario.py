@@ -12,13 +12,14 @@ d = out + '/server'; shutil.rmtree(out, ignore_errors=True); os.makedirs(d + '/p
 qalib.props(d); p = open(d + '/server.properties').read().replace('25565', str(PORT)).replace('view-distance=8', 'view-distance=4').replace('gamemode=survival', 'gamemode=creative' if os.environ.get('CREATIVE') else 'gamemode=survival')
 open(d + '/server.properties', 'w').write(p)
 for j in jars: shutil.copy(j, d + '/plugins/' + (os.path.basename(os.path.dirname(j)) + '.jar' if j.endswith('/plugin.jar') else os.path.basename(j)))
+if os.path.isdir(os.environ.get('SEED_DIR', '')): shutil.copytree(os.environ['SEED_DIR'], d, dirs_exist_ok=True)
 env = {}
 if kind == 'paper':
     os.makedirs(d + '/plugins/bStats', exist_ok=True); open(d + '/plugins/bStats/config.yml', 'w').write('enabled: false\n')
     cache = T + '/work/paper-cache'
     if os.path.isdir(cache): 
         for n in ('cache', 'libraries', 'versions'): 
-            if os.path.isdir(f'{cache}/{n}'): shutil.copytree(f'{cache}/{n}', f'{d}/{n}')
+            if os.path.isdir(f'{cache}/{n}'): shutil.copytree(f'{cache}/{n}', f'{d}/{n}', copy_function=os.link)
     paper = [f for f in os.listdir('/opt/mc-qa/dl') if f.startswith('paper') and '26.4' in f and f.endswith('.jar')][0]
     jdk = os.environ.get('PAPER_JDK') or [f'/opt/mc-qa/jdk/{x}' for x in sorted(os.listdir('/opt/mc-qa/jdk'))][-1]
     cmd = [jdk + '/bin/java', '-Xms1G', '-Xmx1G', '-jar', '/opt/mc-qa/dl/' + paper, 'nogui']
@@ -47,7 +48,7 @@ enabled = false
 [plugins]
 ask_permission_confirmation = false
 ''')
-s = qalib.Srv('mct-' + kind, d, cmd, cpus='0-3', mem='3G', env=env, port=PORT)
+s = qalib.Srv('mct-' + kind, d, cmd, cpus=os.environ.get('CPUS', '0-3'), mem='3G', env=env, port=PORT)
 facts = {'kind': kind}
 start = s.wait(900)
 facts['start_s'] = start
@@ -94,6 +95,8 @@ open(out + '/console.txt', 'w').write(s.text())
 if kind == 'paper' and not os.path.isdir(T + '/work/paper-cache'):
     for n in ('cache', 'libraries', 'versions'):
         if os.path.isdir(f'{d}/{n}'): shutil.copytree(f'{d}/{n}', f'{T}/work/paper-cache/{n}')
+if os.environ.get('SLIM'):
+    for n in ('cache', 'libraries', 'versions', 'world', 'plugins/.translated'): shutil.rmtree(f'{d}/{n}', ignore_errors=True)
 for l in log:
     print('#', l['who'], l['act'])
     for n, x in l['got'].items():

@@ -249,7 +249,7 @@ fn run(program: &Path, dir: &Path, jars: &[PathBuf]) -> Result<(), String> {
     }
     let mut child = cmd.spawn().map_err(s)?;
     listener.set_nonblocking(true).map_err(s)?;
-    let end = Instant::now() + Duration::from_secs(20);
+    let end = Instant::now() + Duration::from_secs(if dev { 90 } else { 20 });
     let stream = loop {
         match listener.accept() {
             Ok((c, _)) => break c,
