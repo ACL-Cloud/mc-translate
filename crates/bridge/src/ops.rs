@@ -84,36 +84,39 @@ pub(crate) fn parse_state(s: &str) -> Result<u16, String> {
     world::resolve_block_state(name.trim_start_matches("minecraft:"), &props).ok_or_else(|| format!("unknown block {s}"))
 }
 
+mod nbt;
+mod packets;
+
 pub fn item(s: Option<ItemStack>) -> V {
     let Some(s) = s else { return V::Null };
     let n = s.get_count();
     let key = full(&s.get_registry_key());
     if n == 0 || key == "minecraft:air" { return V::Null; }
-    let lore: Vec<V> = s.get_lore().iter().map(|t| t.to_json().into()).collect();
-    let mut ench: Vec<V> = s
-        .get_enchantments()
-        .iter()
-        .map(|e| V::List(vals![format!("minecraft:{}", crate::snake(&format!("{:?}", e.enchantment)).trim_start_matches("enchantment::")), e.level]))
-        .collect();
-    ench.extend(s.get_custom_enchantments().iter().map(|e| V::List(vals![e.enchantment_id.clone(), e.level])));
-    V::List(vals![key, i32::from(n), s.get_damage(), s.get_custom_name().map(|t| t.to_json()), lore, ench, s.get_enchantment_glint_override()])
+    match s.to_nbt().and_then(|tree| {
+        let tree = tree.ok_or("missing item NBT")?;
+        if nbt::components(&tree).is_empty() { return Ok(V::List(vals![key, i32::from(n)])); }
+        nbt::encode(&tree).map(V::Bytes)
+    }) {
+        Ok(v) => v,
+        Err(e) => { crate::log(2, &format!("Item conversion failed: {e}")); V::Null }
+    }
 }
 
-/// Builds a stack. `now` is the stack already there: when only the amount differs it is kept, with the data plugins cannot see.
-fn stack(v: &V, now: Option<ItemStack>) -> Option<ItemStack> {
-    if v.is_null() { return None; }
-    let count = v.at(1).int().clamp(1, 99) as u8;
-    if let Some(now) = now {
-        let have = item(Some(now.clone()));
-        if have.list().len() == v.list().len() && (0..7).all(|i| i == 1 || have.at(i) == v.at(i)) { return Some(now.with_count(count)); }
+fn stack(v: &V, now: Option<ItemStack>) -> Result<Option<ItemStack>, String> {
+    let next = match v {
+        V::Null => return Ok(None),
+        V::Bytes(bytes) => ItemStack::from_nbt(&nbt::decode(bytes)?).ok_or("invalid item NBT")?,
+        V::List(pair) if pair.len()==2 => {
+            let item = ItemStack::new(pair[0].str().trim_start_matches("minecraft:"),pair[1].int().clamp(1,99) as u8);
+            if item.get_registry_key() == "air" { return Err("invalid item key".into()); }
+            item
+        }
+        _ => return Err("invalid item value".into()),
+    };
+    if let Some(old) = now && old.is_similar(next.clone()) {
+        return Ok(Some(old.with_count(next.get_count())));
     }
-    let s = ItemStack::new(v.at(0).str().trim_start_matches("minecraft:"), count);
-    if v.at(2).int() != 0 { s.set_damage(v.at(2).int() as i32); }
-    if !v.at(3).is_null() { s.set_custom_name(Some(text(v.at(3).str()))); }
-    if !v.at(4).list().is_empty() { s.set_lore(v.at(4).list().iter().map(|l| text(l.str())).collect()); }
-    for e in v.at(5).list() { s.add_custom_enchantment(e.at(0).str(), e.at(1).int().max(1) as u32); }
-    if !v.at(6).is_null() { s.set_enchantment_glint_override(Some(v.at(6).bool())); }
-    Some(s)
+    Ok(Some(next))
 }
 
 fn category(s: &str) -> SoundCategory {
@@ -137,6 +140,8 @@ pub fn exec(op: &str, a: &[V]) -> R {
     let block = || BlockPos { x: arg(1).int() as i32, y: arg(2).int() as i32, z: arg(3).int() as i32 };
     match op {
         op if op.starts_with("e.") => return entities::exec(&op[2..], a),
+        "item.write" => return packets::write(stack(arg(0), None)?),
+        "item.read" => return packets::read(arg(0).bytes()),
         "log" => {
             let name = arg(1).str();
             let mut m = arg(2).str().to_string();
@@ -249,7 +254,7 @@ pub fn exec(op: &str, a: &[V]) -> R {
             let size = arg(1).int() as u32;
             let screen = match size { 9 => Screen::Generic9x1, 18 => Screen::Generic9x2, 27 => Screen::Generic9x3, 36 => Screen::Generic9x4, 45 => Screen::Generic9x5, 54 => Screen::Generic9x6, 5 => Screen::Hopper, _ => return Err(format!("menu of {size} slots is not supported")) };
             let gui = Gui::new(screen, text(arg(2).str()));
-            for (i, v) in arg(3).list().iter().enumerate() { if let Some(s) = stack(v, None) { gui.set_item(i as u32, s); } }
+            for (i, v) in arg(3).list().iter().enumerate() { if let Some(s) = stack(v, None)? { gui.set_item(i as u32, s); } }
             // Clicks are answered by the plugins, one by one.
             gui.set_allow_grab_items(true);
             gui.set_allow_put_items(true);
@@ -259,13 +264,13 @@ pub fn exec(op: &str, a: &[V]) -> R {
             state().menus.lock().unwrap().insert(id.into(), content);
         }
         "p.guiset" => if let Some(g) = state().menus.lock().unwrap().get(id) {
-            g.set_item(arg(1).int() as u32, stack(arg(2), None));
+            g.set_item(arg(1).int() as u32, stack(arg(2), None)?);
         },
         "p.closegui" => { state().menus.lock().unwrap().remove(id); player(id)?.close_inventory(); }
 
         "i.get" => return Ok(item(player(id)?.get_inventory_item(slot(arg(1))?))),
         "i.all" => { let p = player(id)?; return Ok(V::List((0..41).map(|s| item(p.get_inventory_item(s))).collect())); }
-        "i.set" => { let (p, s) = (player(id)?, slot(arg(1))?); let v = stack(arg(2), p.get_inventory_item(s)); p.set_inventory_item(s, v); p.get_inventory().sync(); }
+        "i.set" => { let (p, s) = (player(id)?, slot(arg(1))?); let v = stack(arg(2), p.get_inventory_item(s))?; p.set_inventory_item(s, v); p.get_inventory().sync(); }
         "i.held" => return Ok(i32::from(player(id)?.get_selected_slot()).into()),
         "i.sethold" => player(id)?.get_inventory().set_selected_slot(arg(1).int() as u8),
 

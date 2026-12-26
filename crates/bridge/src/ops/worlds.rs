@@ -88,7 +88,7 @@ pub fn exec(op: &str, a: &[V]) -> R {
                 .into()
         }
         "drop" => {
-            let Some(s) = stack(arg(2), None) else {
+            let Some(s) = stack(arg(2), None)? else {
                 return Ok(V::Null);
             };
             info(&if arg(3).bool() {
@@ -294,7 +294,7 @@ pub fn exec(op: &str, a: &[V]) -> R {
                         let i = i as u32;
                         let s = c.get_stack(i);
                         if item(s.as_ref().map(|s| s.clone())) != *v {
-                            c.set_stack(i, stack(v, s))
+                            c.set_stack(i, stack(v, s)?)
                         }
                     }
                     V::Null
@@ -302,7 +302,7 @@ pub fn exec(op: &str, a: &[V]) -> R {
                 _ if slot >= c.get_size() => V::Null,
                 "slot" => item(c.get_stack(slot)),
                 _ => {
-                    c.set_stack(slot, stack(arg(5), c.get_stack(slot)));
+                    c.set_stack(slot, stack(arg(5), c.get_stack(slot))?);
                     V::Null
                 }
             }
