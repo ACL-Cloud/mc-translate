@@ -7,8 +7,9 @@ def keep(e):
     if isinstance(t, dict): return True
     return t is None or t.startswith(own) or '.' not in t and t in ('int', 'long', 'boolean', 'double', 'float', 'byte', 'short', 'char')
 out = {'reflection': [e for e in d.get('reflection', []) if keep(e)], 'resources': [], 'jni': d.get('jni', [])}
-seen = set()
-for base, _, files in os.walk(root):
+for base, dirs, files in os.walk(root):
+    # Folders are listed at run time.
+    if files and base != root: out['resources'].append({'glob': os.path.relpath(base, root)})
     for f in files:
         if not f.endswith('.class'): out['resources'].append({'glob': os.path.relpath(os.path.join(base, f), root)})
 for r in d.get('resources', []):

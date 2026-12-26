@@ -69,8 +69,9 @@ pub fn build(jars: &[&Jar], events: &BTreeSet<String>, home: &Path, work: &Path,
     fs::write(work.join("meta/reachability-metadata.json"), metadata(jars, events).to_string()).map_err(io)?;
     let cp = cp.iter().map(|p| p.display().to_string()).collect::<Vec<_>>().join(":");
     let mut args: Vec<String> = [
-        "-march=x86-64-v2", "--gc=serial", "-O1", "--enable-url-protocols=http,https,jar", "-H:+UnlockExperimentalVMOptions", "-J-Xmx9g",
+        "-march=x86-64-v2", "--gc=serial", "--enable-url-protocols=http,https,jar", "-H:+UnlockExperimentalVMOptions", "-J-Xmx9g",
     ].map(String::from).to_vec();
+    args.push(format!("-O{}", std::env::var("PLUGIN_TRANSLATE_OPT").unwrap_or_else(|_| "1".into())));
     if let Ok(n) = std::env::var("PLUGIN_TRANSLATE_JOBS") { args.push(format!("--parallelism={n}")); }
     args.push(format!("-H:ConfigurationFileDirectories={},{}", home.join("meta").display(), work.join("meta").display()));
     args.extend(["-cp".into(), cp, "nativehost.Main".into(), "program".into()]);
