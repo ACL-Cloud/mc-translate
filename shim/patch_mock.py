@@ -67,3 +67,12 @@ s = s[:i] + '''		int max = Math.min(item.getMaxStackSize(), this.maxStackSize);
 for a, b in (('for (ItemStack itemstack : items)', 'for (ItemStack itemstack : getContents())'),):
     s = s.replace(a, b)
 open(root + p, 'w').write(s)
+
+# New abstract method of the current API.
+p = '../../../io/papermc/paper/command/brigadier/argument/VanillaArgumentProviderMock.java'
+s = open(root + p).read()
+if 'ArgumentType<String> pattern' not in s:
+    a = 'public class VanillaArgumentProviderMock implements VanillaArgumentProvider\n{\n'
+    assert a in s
+    s = s.replace(a, a + '\t@Override public ArgumentType<String> pattern(java.util.regex.Pattern p, @org.jspecify.annotations.Nullable Component c) { throw new UnimplementedOperationException(); }\n')
+    open(root + p, 'w').write(s)

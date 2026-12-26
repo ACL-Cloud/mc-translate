@@ -33,9 +33,7 @@ pub struct Class {
     pub parent: Option<String>,
     pub interfaces: Vec<String>,
     pub access: u16,
-    pub major: u16,
     pub methods: Vec<Method>,
-    pub field_names: Vec<String>,
 }
 
 struct R<'a> { b: &'a [u8], at: usize }
@@ -83,7 +81,7 @@ pub fn parse(b: &[u8]) -> Option<Class> {
     let mut r = R { b, at: 0 };
     if r.u32()? != 0xCAFE_BABE { return None; }
     r.u16()?;
-    let major = r.u16()?;
+    r.u16()?;
     let n = r.u16()? as usize;
     let mut pool = vec![C::None];
     while pool.len() < n {
@@ -107,10 +105,9 @@ pub fn parse(b: &[u8]) -> Option<Class> {
     let parent = p.index(parent).map(Into::into);
     let mut interfaces = vec![];
     for _ in 0..r.u16()? { interfaces.push(p.index(r.u16()?)?.to_string()); }
-    let mut field_names = vec![];
     for _ in 0..r.u16()? {
         r.u16()?;
-        field_names.push(p.utf(r.u16()?)?.to_string());
+        r.u16()?;
         r.u16()?;
         for _ in 0..r.u16()? { r.u16()?; let n = r.u32()? as usize; r.take(n)?; }
     }
@@ -153,7 +150,7 @@ pub fn parse(b: &[u8]) -> Option<Class> {
         if let Some(c) = code { scan(c, &p, &boot, &mut m)?; }
         methods.push(m);
     }
-    Some(Class { name, parent, interfaces, access, major, methods, field_names })
+    Some(Class { name, parent, interfaces, access, methods })
 }
 
 fn scan(body: &[u8], p: &Pool, boot: &[Vec<u16>], m: &mut Method) -> Option<()> {
