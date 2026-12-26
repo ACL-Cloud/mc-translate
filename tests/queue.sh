@@ -1,7 +1,5 @@
 #!/bin/bash
-# queue.sh: whole set of comparisons, one after the other. JARS lists are test plugins and downloaded ones.
-cd /opt/mc-translate; export PUMPKIN=$PWD/bin/pumpkin
-run() { STEPS=$PWD/repo/tests/$2.json python3 repo/tests/scenario.py $1 $PWD/runs/$3 ${@:4} > runs/$3.txt 2>&1; echo "$3 done"; }
-run paper homes paperh jars/just-tpa/plugin.jar jars/sethome/plugin.jar
-run native homes nath jars/just-tpa/plugin.jar jars/sethome/plugin.jar
-run native probe natp testjars/Tiny.jar testjars/Probe.jar jars/ProtocolLib/plugin.jar jars/LuckPerms/plugin.jar
+# queue.sh SCENARIO PLUGIN.jar...: the same scenario on the reference server, then on the Rust server.
+cd /opt/mc-translate; export PUMPKIN=$PWD/bin/pumpkin STEPS=$PWD/repo/tests/$1.json
+for k in paper native; do python3 repo/tests/scenario.py $k $PWD/runs/$1-$k ${@:2} > runs/$1-$k.txt 2>&1; done
+python3 repo/tests/diff.py runs/$1-paper runs/$1-native

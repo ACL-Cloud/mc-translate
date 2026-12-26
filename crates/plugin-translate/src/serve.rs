@@ -45,7 +45,18 @@ impl Service {
         events.extend(self.platform.events().cloned());
         let built = if keep.is_empty() { None } else {
             let _one = self.queue.lock().unwrap_or_else(|e| e.into_inner());
-            Some(build::build(&keep, &events, &self.home, work, progress)?)
+            // Same plugins, same translation: one build serves every server which supplies these files.
+            let mut key = env!("CARGO_PKG_VERSION").to_string() + &build::sum(&fs::read(self.home.join("meta/reachability-metadata.json")).unwrap_or_default());
+            for j in &keep {
+                let path = &files.iter().find(|f| open.iter().any(|o| o.0 == f.0 && std::ptr::eq(&o.1, *j))).ok_or("lost file")?.1;
+                key += &build::sum(&fs::read(path).map_err(|e| e.to_string())?);
+            }
+            let cached = self.work.join("cache").join(build::sum(key.as_bytes()));
+            if let Ok(m) = fs::metadata(&cached) { Some(build::Built { program: cached, seconds: 0.0, size: m.len() }) } else {
+                let b = build::build(&keep, &events, &self.home, work, progress)?;
+                fs::create_dir_all(self.work.join("cache")).and_then(|()| fs::copy(&b.program, cached.with_extension("part"))).and_then(|_| fs::rename(cached.with_extension("part"), &cached)).map_err(|e| e.to_string())?;
+                Some(b)
+            }
         };
         let accepted = keep.iter().map(|j| open.iter().find(|x| std::ptr::eq(&x.1, *j)).unwrap().0.clone()).collect();
         Ok(Outcome { accepted, refused, built })

@@ -25,6 +25,7 @@ if kind == 'paper':
 else:
     shutil.copy(os.environ.get('BRIDGE', T + '/bin/plugin_bridge.so'), d + '/plugins/plugin_bridge.so')
     env = {'PLUGIN_TRANSLATOR': os.environ.get('PLUGIN_TRANSLATOR', f'unix:{T}/run/translate.sock'), 'PLUGIN_BRIDGE_STATS': '1'}
+    if not jars: os.remove(d + '/plugins/plugin_bridge.so')
     if os.path.isdir(T + '/work/native-cache'): shutil.copytree(T + '/work/native-cache', d + '/plugins/.translated')
     cmd = [os.environ.get('PUMPKIN', '/opt/mc-qa/dl/pumpkin-X64-Linux')]
     open(d + '/pumpkin.toml', 'w').write(f'''seed = "{qalib.SEED}"
