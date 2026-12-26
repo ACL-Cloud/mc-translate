@@ -58,6 +58,25 @@ public final class Rpc {
         Thread t = new Thread(this::readLoop, "host-link");
         t.setDaemon(true);
         t.start();
+        Thread w = new Thread(this::watch, "host-watch");
+        w.setDaemon(true);
+        w.start();
+    }
+
+    private volatile long busySince;
+
+    /** Shows what holds the plugins when one answer takes more than 3 s, like the original server does. */
+    private void watch() {
+        long shown = 0;
+        while (true) {
+            try { Thread.sleep(500); } catch (InterruptedException e) { return; }
+            long since = busySince;
+            if (since == 0 || since == shown || System.nanoTime() - since < 3_000_000_000L) continue;
+            shown = since;
+            StringBuilder b = new StringBuilder("Plugins have not answered for 3 seconds, they are at:");
+            for (StackTraceElement e : main.getStackTrace()) b.append("\n\tat ").append(e);
+            Main.log.warning(b.toString());
+        }
     }
 
     private void readLoop() {
@@ -92,6 +111,7 @@ public final class Rpc {
 
     private void dispatch(Frame f) {
         if (f.kind == RESULT || f.kind == ERROR) return;
+        if (serving.isEmpty()) busySince = System.nanoTime();
         serving.push(f.id);
         Object out = null;
         String error = null;
@@ -102,6 +122,7 @@ public final class Rpc {
             error = t.toString();
         } finally {
             serving.pop();
+            if (serving.isEmpty()) busySince = 0;
         }
         if (f.kind == CALL) {
             if (error != null) send(ERROR, f.id, 0, error, List.of());
