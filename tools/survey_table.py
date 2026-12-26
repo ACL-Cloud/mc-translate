@@ -8,7 +8,7 @@ for x in r:
     if p["verdict"]=="accepted": act.append((x["slug"],x["downloads"],x["license"])); c="now"
     elif not p["classes"]: c="unreadable: "+str(p["reason"])[:60]
     elif p["internals"] or p["generates_code"]: c="internals"
-    elif p["loads_classes"] or p["native_or_processes"] or p["libraries"] or "Paper plugin loader" in p["reason"]: c="loaders"
+    elif p["loads_classes"] or p["native_or_processes"] or p["libraries"] or "paper-plugin.yml" in p["reason"]: c="loaders"
     else:
         n=len({**p["missing_api"],**p["without_effect"]})+len(p["missing_events"])
         c="api only "+("<=10" if n<=10 else "<=40" if n<=40 else ">40")

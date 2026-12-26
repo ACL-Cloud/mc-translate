@@ -1,0 +1,6 @@
+[["alice","join",4],
+["console","tp alice0 100 120 100",2],["console","fill 96 119 96 104 119 104 minecraft:stone"],["console","effect give alice0 minecraft:instant_health 1 5"],["console","tp alice0 100 120 100",3],
+["alice","say /spawn",2],["alice","say /setspawn"],["console","op alice0"],["alice","say /setspawn"],["alice","say /spawn",7],["alice","say /sp",7],
+["alice","say /sethome"],["alice","say /sethome one",2],["alice","say /sethome one",2],["alice","say /sethome one -o",2],["alice","say /homelist",2],["alice","say /home nowhere",2],
+["console","tp alice0 102 120 102",2],["alice","say /home one",3],["alice","pos"],["alice","say /delhome one",2],["alice","say /homelist",2],["alice","say /sethome kept",2],["alice","say /homesreload"],
+["console","homelist"],["console","spawn"],["alice","say /plugins"],["alice","say /kill",4],["alice","inv"],["alice","pos"]]

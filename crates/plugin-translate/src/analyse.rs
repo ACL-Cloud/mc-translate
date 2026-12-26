@@ -299,7 +299,7 @@ fn some(m: &BTreeMap<String, String>) -> String {
 
 fn decide(r: &mut Report, j: &Jar, others: &[&Jar]) {
     let mut why = vec![];
-    if j.yml.paper_only || j.yml.paper_code { why.push("it uses the Paper plugin loader".to_string()); }
+    if j.yml.paper { why.push("it uses the newer Paper plugin format (paper-plugin.yml)".to_string()); }
     if !r.internals.is_empty() { why.push(format!("it uses internals of the original Java server ({})", some(&r.internals))); }
     if !r.generates_code.is_empty() { why.push(format!("it creates Java code while running ({})", some(&r.generates_code))); }
     if !r.loads_classes.is_empty() { why.push("it loads other Java code while running".into()); }

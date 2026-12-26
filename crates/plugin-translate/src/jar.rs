@@ -21,9 +21,8 @@ pub struct Yml {
     pub main: String,
     pub depend: Vec<String>,
     pub libraries: Vec<String>,
-    /// `loader` or `bootstrapper` of paper-plugin.yml.
-    pub paper_code: bool,
-    pub paper_only: bool,
+    /// Described by paper-plugin.yml.
+    pub paper: bool,
 }
 
 /// Highest class version understood, by directory of multi-release archives.
@@ -54,9 +53,9 @@ pub fn open(path: &Path) -> Result<Jar, String> {
     let text = |n: &str| raw.get(n).map(|b| String::from_utf8_lossy(b).into_owned());
     let (plugin, paper) = (text("plugin.yml"), text("paper-plugin.yml"));
     if plugin.is_none() && paper.is_none() { return Err(kind_of(&raw)); }
-    let mut yml = read_yml(plugin.as_deref().or(paper.as_deref()).unwrap_or(""));
-    yml.paper_only = plugin.is_none();
-    if let Some(p) = &paper { let q = read_yml(p); yml.paper_code = q.paper_code; }
+    let mut yml = read_yml(paper.as_deref().or(plugin.as_deref()).unwrap_or(""));
+    // The original server prefers it, and plugin.yml may then only hold a stub.
+    yml.paper = paper.is_some();
     let mut j = Jar { file: path.file_name().unwrap_or_default().to_string_lossy().into(), classes: BTreeMap::new(), class_bytes: BTreeMap::new(), resources: BTreeMap::new(), yml };
     for (n, b) in raw {
         if let Some(c) = n.strip_suffix(".class") {
@@ -101,7 +100,7 @@ fn read_yml(s: &str) -> Yml {
                 lists.insert(key.clone(), i.trim_end_matches(']').split(',').map(clean).filter(|x| !x.is_empty()).collect());
                 continue;
             }
-            match key.as_str() { "name" => y.name = v, "version" => y.version = v, "main" => y.main = v, "loader" | "bootstrapper" => y.paper_code = true, _ => {} }
+            match key.as_str() { "name" => y.name = v, "version" => y.version = v, "main" => y.main = v, _ => {} }
         } else if let Some(v) = t.strip_prefix('-') {
             lists.entry(key.clone()).or_default().push(clean(v));
         }
