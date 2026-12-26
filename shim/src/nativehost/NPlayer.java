@@ -45,6 +45,7 @@ public class NPlayer extends org.bukkit.craftbukkit.entity.CraftHumanEntity {
         this.address = new InetSocketAddress(ip.isEmpty() ? "127.0.0.1" : ip, 0);
         this.inventory = new NInventory(this);
         this.live = true;
+        this.entityLink = new NEntityLink(this);
     }
 
     private Object ask(String op, Object... a) {

@@ -18,6 +18,10 @@ use crate::{
 };
 use std::sync::Arc;
 
+include!(concat!(env!("OUT_DIR"), "/keys.rs"));
+pub(crate) mod entities;
+mod worlds;
+pub use entities::info;
 type R = Result<V, String>;
 
 pub fn text(json: &str) -> TextComponent { TextComponent::from_json(json).unwrap_or_else(|_| TextComponent::text(json)) }
@@ -71,7 +75,7 @@ pub fn state_string(name: &str, props: &[(String, String)]) -> String {
     out
 }
 
-fn parse_state(s: &str) -> Result<u16, String> {
+pub(crate) fn parse_state(s: &str) -> Result<u16, String> {
     let (name, props) = s.split_once('[').unwrap_or((s, ""));
     let props: Vec<(String, String)> =
         props.trim_end_matches(']').split(',').filter_map(|p| p.split_once('=')).map(|(a, b)| (a.into(), b.into())).collect();
@@ -130,6 +134,7 @@ pub fn exec(op: &str, a: &[V]) -> R {
     let id = arg(0).str();
     let block = || BlockPos { x: arg(1).int() as i32, y: arg(2).int() as i32, z: arg(3).int() as i32 };
     match op {
+        op if op.starts_with("e.") => return entities::exec(&op[2..], a),
         "log" => {
             let name = arg(1).str();
             let mut m = arg(2).str().to_string();
@@ -303,6 +308,7 @@ pub fn exec(op: &str, a: &[V]) -> R {
             let at = arg(0);
             world(at.at(0).str())?.play_custom_sound(arg(1).str(), category(arg(2).str()), (at.at(1).num(), at.at(2).num(), at.at(3).num()), arg(3).num() as f32, arg(4).num() as f32);
         }
+        op if op.starts_with("w.") => return worlds::exec(&op[2..],a),
         _ => return Err(format!("operation {op} is not supported")),
     }
     Ok(V::Null)

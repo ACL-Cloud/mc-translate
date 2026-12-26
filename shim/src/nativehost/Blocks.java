@@ -118,7 +118,7 @@ public final class Blocks {
     private static int tick = -1;
 
     public static synchronized int at(String world, int x, int y, int z) {
-        if (tick != Main.ticks()) { SECTIONS.clear(); tick = Main.ticks(); }
+        if (tick != Main.ticks) { SECTIONS.clear(); tick = Main.ticks; }
         Section s = SECTIONS.computeIfAbsent(new Key(world, x >> 4, y >> 4, z >> 4), k -> new Section());
         if (s.ids == null) {
             if (++s.reads < 6) return ByteBuffer.wrap((byte[]) Host.call("w.ids", world, x, y, z, 1, 1, 1)).getShort() & 0xffff;

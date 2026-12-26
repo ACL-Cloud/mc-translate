@@ -122,6 +122,858 @@ index 3a5f94d..8aac6bf 100644
  		}
  		catch (IOException e)
  		{
+diff --git a/src/main/java/org/mockbukkit/mockbukkit/entity/EntityMock.java b/src/main/java/org/mockbukkit/mockbukkit/entity/EntityMock.java
+index 6944a98..1063727 100644
+--- a/src/main/java/org/mockbukkit/mockbukkit/entity/EntityMock.java
++++ b/src/main/java/org/mockbukkit/mockbukkit/entity/EntityMock.java
+@@ -109,6 +109,24 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 
+ 	private final Set<String> tags = Sets.newHashSet();
+ 	protected final @NotNull ServerMock server;
++	public interface EntityLink
++	{
++		<T> T call(String operation, Object... args);
++		default Number number(String operation) { return this.<Number>call(operation); }
++	}
++
++	public EntityLink entityLink;
++	private static final ThreadLocal<Location> initialLocation = new ThreadLocal<>();
++
++	// A batch of remote entities already has positions, so constructors need no spawn lookup.
++	public static EntityMock atLocation(Location location, java.util.function.Supplier<EntityMock> factory)
++	{
++		Location previous = initialLocation.get();
++		initialLocation.set(location);
++		try { return factory.get(); }
++		finally { if (previous == null) initialLocation.remove(); else initialLocation.set(previous); }
++	}
++
+ 	private final @NotNull UUID uuid;
+ 	private final int id;
+ 	private Location location;
+@@ -168,7 +186,8 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 
+ 		this.perms = new PermissibleBase(this);
+ 
+-		if (!Bukkit.getWorlds().isEmpty())
++		if (initialLocation.get() != null) location = initialLocation.get().clone();
++		else if (!Bukkit.getWorlds().isEmpty())
+ 		{
+ 			location = Bukkit.getWorlds().getFirst().getSpawnLocation();
+ 		}
+@@ -311,6 +330,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	@Override
+ 	public @NotNull Location getLocation()
+ 	{
++		if (entityLink != null) return entityLink.call("location");
+ 		return location.clone();
+ 	}
+ 
+@@ -324,6 +344,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	@Override
+ 	public Location getLocation(@Nullable Location loc)
+ 	{
++		if (entityLink != null) { Location p = getLocation(); if (loc != null) { loc.setWorld(p.getWorld()); loc.set(p.getX(), p.getY(), p.getZ()); loc.setYaw(p.getYaw()); loc.setPitch(p.getPitch()); } return loc; }
+ 		if (loc == null)
+ 		{
+ 			return null;
+@@ -357,6 +378,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	@Override
+ 	public @NotNull WorldMock getWorld()
+ 	{
++		if (entityLink != null) return (WorldMock) getLocation().getWorld();
+ 		return (WorldMock) location.getWorld();
+ 	}
+ 
+@@ -399,6 +421,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	@Override
+ 	public @NotNull PersistentDataContainer getPersistentDataContainer()
+ 	{
++		if (entityLink != null) return entityLink.call("pdc");
+ 		return persistentDataContainer;
+ 	}
+ 
+@@ -418,6 +441,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	@SuppressWarnings("UnstableApiUsage")
+ 	public boolean teleport(@NotNull Location location, @NotNull TeleportCause cause, TeleportFlag @NotNull ... flags)
+ 	{
++		if (entityLink != null) return entityLink.call("tp", location);
+ 		Preconditions.checkNotNull(location, "Location cannot be null"); // The world can be null if it's not a player
+ 		location.checkFinite();
+ 
+@@ -508,6 +532,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	@Override
+ 	public @NotNull String getName()
+ 	{
++		if (entityLink != null && !(this instanceof Player)) return LegacyComponentSerializer.legacySection().serialize(name());
+ 		return LegacyComponentSerializer.legacySection().serialize(this.name);
+ 	}
+ 
+@@ -632,30 +657,34 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	@Override
+ 	public @Nullable Component customName()
+ 	{
++		if (entityLink != null) return entityLink.call("custom");
+ 		return this.customName;
+ 	}
+ 
+ 	@Override
+ 	public void customName(@Nullable Component customName)
+ 	{
++		if (entityLink != null) { entityLink.call("setcustom", customName); return; }
+ 		this.customName = customName;
+ 	}
+ 
+ 	@Override
+ 	public String getCustomName()
+ 	{
+-		return this.customName == null ? null : LegacyComponentSerializer.legacySection().serialize(this.customName);
++		Component value = customName();
++		return value == null ? null : LegacyComponentSerializer.legacySection().serialize(value);
+ 	}
+ 
+ 	@Override
+ 	public void setCustomName(@Nullable String name)
+ 	{
+-		this.customName = name == null ? null : LegacyComponentSerializer.legacySection().deserialize(name);
++		customName(name == null ? null : LegacyComponentSerializer.legacySection().deserialize(name));
+ 	}
+ 
+ 	@Override
+ 	public void setVelocity(@NotNull Vector velocity)
+ 	{
++		if (entityLink != null) { entityLink.call("setvel", velocity); return; }
+ 		Preconditions.checkNotNull(velocity, "Velocity cannot be null");
+ 		this.velocity = velocity;
+ 	}
+@@ -663,12 +692,14 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	@Override
+ 	public @NotNull Vector getVelocity()
+ 	{
++		if (entityLink != null) return entityLink.call("velocity");
+ 		return velocity;
+ 	}
+ 
+ 	@Override
+ 	public double getHeight()
+ 	{
++		if (entityLink != null) return entityLink.number("height").doubleValue();
+ 		return getHeight(this.getEntityState());
+ 	}
+ 
+@@ -681,6 +712,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	@Override
+ 	public double getWidth()
+ 	{
++		if (entityLink != null) return entityLink.number("width").doubleValue();
+ 		return entityData.getWidth(this.getSubType(), this.getEntityState());
+ 	}
+ 
+@@ -712,6 +744,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	@Override
+ 	public boolean isOnGround()
+ 	{
++		if (entityLink != null) return entityLink.call("ground");
+ 		return this.onGround;
+ 	}
+ 
+@@ -727,6 +760,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 
+ 	public @NotNull List<Entity> getNearbyEntities(double x, double y, double z)
+ 	{
++		if (entityLink != null) return entityLink.call("near", x, y, z);
+ 		AsyncCatcher.catchOp("getNearbyEntities");
+ 		List<Entity> nearbyEntities = new ArrayList<>();
+ 		getWorld().getEntities().forEach(entity ->
+@@ -744,12 +778,14 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	@Override
+ 	public int getEntityId()
+ 	{
++		if (entityLink != null) return entityLink.number("id").intValue();
+ 		return this.id;
+ 	}
+ 
+ 	@Override
+ 	public int getFireTicks()
+ 	{
++		if (entityLink != null) return entityLink.number("fire").intValue();
+ 		return fireTicks;
+ 	}
+ 
+@@ -762,12 +798,14 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	@Override
+ 	public void setFireTicks(int ticks)
+ 	{
++		if (entityLink != null) { entityLink.call("setfire", ticks); return; }
+ 		this.fireTicks = ticks;
+ 	}
+ 
+ 	@Override
+ 	public void setVisualFire(boolean fire)
+ 	{
++		if (entityLink != null) { entityLink.call("setvisual", fire); return; }
+ 		this.setVisualFire(fire ? TriState.TRUE : TriState.NOT_SET);
+ 	}
+ 
+@@ -781,6 +819,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	@Override
+ 	public boolean isVisualFire()
+ 	{
++		if (entityLink != null) return entityLink.call("visual");
+ 		return this.getVisualFire().toBooleanOrElse(false);
+ 	}
+ 
+@@ -793,6 +832,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	@Override
+ 	public void setFreezeTicks(int ticks)
+ 	{
++		if (entityLink != null) { entityLink.call("setfreeze", ticks); return; }
+ 		Preconditions.checkArgument(ticks >= 0, "Ticks (%s) cannot be less than 0", ticks);
+ 		this.frozenTicks = ticks;
+ 	}
+@@ -800,12 +840,14 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	@Override
+ 	public int getFreezeTicks()
+ 	{
++		if (entityLink != null) return entityLink.number("freeze").intValue();
+ 		return this.frozenTicks;
+ 	}
+ 
+ 	@Override
+ 	public boolean isFrozen()
+ 	{
++		if (entityLink != null) return entityLink.call("frozen");
+ 		return this.getFreezeTicks() >= this.getMaxFreezeTicks();
+ 	}
+ 
+@@ -824,12 +866,14 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	@Override
+ 	public int getMaxFreezeTicks()
+ 	{
++		if (entityLink != null) return entityLink.number("maxfreeze").intValue();
+ 		return 140;
+ 	}
+ 
+ 	@Override
+ 	public void remove()
+ 	{
++		if (entityLink != null) { entityLink.call("remove"); return; }
+ 		remove(EntityRemoveEvent.Cause.PLUGIN);
+ 	}
+ 
+@@ -849,12 +893,14 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	@Override
+ 	public boolean isDead()
+ 	{
++		if (entityLink != null) return entityLink.call("dead");
+ 		return this.removed;
+ 	}
+ 
+ 	@Override
+ 	public boolean isValid()
+ 	{
++		if (entityLink != null) return entityLink.call("valid");
+ 		return !this.removed;
+ 	}
+ 
+@@ -868,6 +914,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	@Deprecated(since = "1.12")
+ 	public Entity getPassenger()
+ 	{
++		if (entityLink != null) return getPassengers().stream().findFirst().orElse(null);
+ 		return isEmpty() ? null : this.passengers.get(0);
+ 	}
+ 
+@@ -875,6 +922,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	@Deprecated(since = "1.12")
+ 	public boolean setPassenger(@NotNull Entity passenger)
+ 	{
++		if (entityLink != null) return (!hasPassengers() || eject()) && addPassenger(passenger);
+ 		eject(); // Make sure there is only one passenger
+ 		return addPassenger(passenger);
+ 	}
+@@ -882,6 +930,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	@Override
+ 	public @NotNull List<Entity> getPassengers()
+ 	{
++		if (entityLink != null) return entityLink.call("passengers");
+ 		return Collections.unmodifiableList(this.passengers);
+ 	}
+ 
+@@ -911,6 +960,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	@Override
+ 	public boolean addPassenger(@NotNull Entity passenger)
+ 	{
++		if (entityLink != null) return entityLink.call("mount", passenger);
+ 		Preconditions.checkNotNull(passenger, "Passenger cannot be null.");
+ 		Preconditions.checkArgument(!equals(passenger), "Entity cannot ride itself.");
+ 
+@@ -941,6 +991,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	@Override
+ 	public boolean removePassenger(@NotNull Entity passenger)
+ 	{
++		if (entityLink != null) return entityLink.call("unmount", passenger);
+ 		Preconditions.checkNotNull(passenger, "Passenger cannot be null.");
+ 		passenger.leaveVehicle(); // Only the passenger is used by the CraftBukkit implementation
+ 		return true;
+@@ -961,12 +1012,14 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	 */
+ 	public boolean hasPassengers()
+ 	{
++		if (entityLink != null) return !getPassengers().isEmpty();
+ 		return !isEmpty();
+ 	}
+ 
+ 	@Override
+ 	public boolean eject()
+ 	{
++		if (entityLink != null) return entityLink.call("eject");
+ 		if (isEmpty())
+ 		{
+ 			return false;
+@@ -978,12 +1031,14 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	@Override
+ 	public float getFallDistance()
+ 	{
++		if (entityLink != null) return entityLink.number("fall").floatValue();
+ 		return fallDistance;
+ 	}
+ 
+ 	@Override
+ 	public void setFallDistance(float distance)
+ 	{
++		if (entityLink != null) { entityLink.call("setfall", distance); return; }
+ 		this.fallDistance = distance;
+ 
+ 	}
+@@ -1004,12 +1059,14 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	@Override
+ 	public int getTicksLived()
+ 	{
++		if (entityLink != null) return entityLink.number("ticks").intValue();
+ 		return this.ticksLived;
+ 	}
+ 
+ 	@Override
+ 	public void setTicksLived(int value)
+ 	{
++		if (entityLink != null) { entityLink.call("setticks", value); return; }
+ 		Preconditions.checkArgument(value > 0, "Age value (%s) must be greater than 0", value);
+ 		this.ticksLived = value;
+ 	}
+@@ -1047,12 +1104,14 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	@Override
+ 	public boolean isInsideVehicle()
+ 	{
++		if (entityLink != null) return getVehicle() != null;
+ 		return this.vehicle != null;
+ 	}
+ 
+ 	@Override
+ 	public boolean leaveVehicle()
+ 	{
++		if (entityLink != null) return entityLink.call("leave");
+ 		if (this.vehicle == null)
+ 		{
+ 			return false;
+@@ -1069,6 +1128,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	@Override
+ 	public @Nullable Entity getVehicle()
+ 	{
++		if (entityLink != null) return entityLink.call("vehicle");
+ 		return this.vehicle;
+ 	}
+ 
+@@ -1134,6 +1194,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	@Override
+ 	public void setCustomNameVisible(boolean flag)
+ 	{
++		if (entityLink != null) { entityLink.call("setvisible", flag); return; }
+ 		customNameVisible = flag;
+ 
+ 	}
+@@ -1141,42 +1202,49 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	@Override
+ 	public boolean isCustomNameVisible()
+ 	{
++		if (entityLink != null) return entityLink.call("visible");
+ 		return customNameVisible;
+ 	}
+ 
+ 	@Override
+ 	public void setGlowing(boolean flag)
+ 	{
++		if (entityLink != null) { entityLink.call("setglowing", flag); return; }
+ 		glowingFlag = flag;
+ 	}
+ 
+ 	@Override
+ 	public boolean isGlowing()
+ 	{
++		if (entityLink != null) return entityLink.call("glowing");
+ 		return glowingFlag;
+ 	}
+ 
+ 	@Override
+ 	public void setInvulnerable(boolean flag)
+ 	{
++		if (entityLink != null) { entityLink.call("setinvulnerable", flag); return; }
+ 		invulnerable = flag;
+ 	}
+ 
+ 	@Override
+ 	public boolean isInvulnerable()
+ 	{
++		if (entityLink != null) return entityLink.call("invulnerable");
+ 		return invulnerable;
+ 	}
+ 
+ 	@Override
+ 	public void setInvisible(boolean invisible)
+ 	{
++		if (entityLink != null) { entityLink.call("setinvisible", invisible); return; }
+ 		this.invisible = invisible;
+ 	}
+ 
+ 	@Override
+ 	public boolean isInvisible()
+ 	{
++		if (entityLink != null) return entityLink.call("invisible");
+ 		return this.invisible;
+ 	}
+ 
+@@ -1202,24 +1270,28 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	@Override
+ 	public boolean isSilent()
+ 	{
++		if (entityLink != null) return entityLink.call("silent");
+ 		return this.silent;
+ 	}
+ 
+ 	@Override
+ 	public void setSilent(boolean silent)
+ 	{
++		if (entityLink != null) { entityLink.call("setsilent", silent); return; }
+ 		this.silent = silent;
+ 	}
+ 
+ 	@Override
+ 	public boolean hasGravity()
+ 	{
++		if (entityLink != null) return entityLink.call("gravity");
+ 		return this.gravity;
+ 	}
+ 
+ 	@Override
+ 	public void setGravity(boolean gravity)
+ 	{
++		if (entityLink != null) { entityLink.call("setgravity", gravity); return; }
+ 		this.gravity = gravity;
+ 	}
+ 
+@@ -1238,18 +1310,21 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	@Override
+ 	public @NotNull Set<String> getScoreboardTags()
+ 	{
++		if (entityLink != null) return entityLink.call("tags");
+ 		return this.tags;
+ 	}
+ 
+ 	@Override
+ 	public boolean addScoreboardTag(@NotNull String tag)
+ 	{
++		if (entityLink != null) return entityLink.call("addtag", tag);
+ 		return this.tags.size() < 1024 && this.tags.add(tag);
+ 	}
+ 
+ 	@Override
+ 	public boolean removeScoreboardTag(@NotNull String tag)
+ 	{
++		if (entityLink != null) return entityLink.call("deltag", tag);
+ 		return this.tags.remove(tag);
+ 	}
+ 
+@@ -1263,6 +1338,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	@Override
+ 	public void setRotation(float yaw, float pitch)
+ 	{
++		if (entityLink != null) { entityLink.call("rotation", yaw, pitch); return; }
+ 		NumberConversions.checkFinite(pitch, "pitch not finite");
+ 		NumberConversions.checkFinite(yaw, "yaw not finite");
+ 
+@@ -1289,6 +1365,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	@Override
+ 	public @NotNull BoundingBox getBoundingBox()
+ 	{
++		if (entityLink != null) return entityLink.call("box");
+ 		double halfWidth = getWidth() / 2.0D;
+ 		double height = getHeight();
+ 
+@@ -1331,6 +1408,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	@Override
+ 	public boolean isInWater()
+ 	{
++		if (entityLink != null) return entityLink.call("water");
+ 		return this.inWater;
+ 	}
+ 
+@@ -1374,6 +1452,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	@Override
+ 	public boolean isInWorld()
+ 	{
++		if (entityLink != null) return isValid();
+ 		return getLocation().getWorld() != null;
+ 	}
+ 
+@@ -1386,6 +1465,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	@Override
+ 	public @NotNull Component name()
+ 	{
++		if (entityLink != null && !(this instanceof Player)) return entityLink.call("name");
+ 		return this.name;
+ 	}
+ 
+@@ -1458,6 +1538,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	@Override
+ 	public boolean isInWaterOrRain()
+ 	{
++		if (entityLink != null) return entityLink.call("rain");
+ 		// TODO Auto-generated method stub
+ 		throw new UnimplementedOperationException();
+ 	}
+@@ -1479,6 +1560,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	@Override
+ 	public boolean isInLava()
+ 	{
++		if (entityLink != null) return entityLink.call("lava");
+ 		// TODO Auto-generated method stub
+ 		throw new UnimplementedOperationException();
+ 	}
+diff --git a/src/main/java/org/mockbukkit/mockbukkit/entity/LivingEntityMock.java b/src/main/java/org/mockbukkit/mockbukkit/entity/LivingEntityMock.java
+index 9819f2a..b2852e3 100644
+--- a/src/main/java/org/mockbukkit/mockbukkit/entity/LivingEntityMock.java
++++ b/src/main/java/org/mockbukkit/mockbukkit/entity/LivingEntityMock.java
+@@ -174,6 +174,7 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
+ 	@Override
+ 	public double getHealth()
+ 	{
++		if (entityLink != null) return entityLink.number("health").doubleValue();
+ 		return health;
+ 	}
+ 
+@@ -188,6 +189,7 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
+ 	@Override
+ 	public boolean isDead()
+ 	{
++		if (entityLink != null) return entityLink.call("dead");
+ 		return !this.alive || !super.isValid();
+ 	}
+ 
+@@ -200,6 +202,7 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
+ 	@Override
+ 	public void setHealth(double health)
+ 	{
++		if (entityLink != null) { entityLink.call("sethealth", health); return; }
+ 		if (health > 0)
+ 		{
+ 			this.health = Math.min(health, getMaxHealth());
+@@ -223,12 +226,14 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
+ 	@Override
+ 	public double getAbsorptionAmount()
+ 	{
++		if (entityLink != null) return entityLink.number("absorption").doubleValue();
+ 		return absorptionAmount;
+ 	}
+ 
+ 	@Override
+ 	public void setAbsorptionAmount(double amount)
+ 	{
++		if (entityLink != null) { entityLink.call("setabsorption", amount); return; }
+ 		Preconditions.checkArgument(amount >= 0 && Double.isFinite(amount), "amount < 0 or non-finite");
+ 		this.absorptionAmount = amount;
+ 	}
+@@ -236,12 +241,14 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
+ 	@Override
+ 	public double getMaxHealth()
+ 	{
++		if (entityLink != null) return entityLink.number("max").doubleValue();
+ 		return getAttribute(Attribute.MAX_HEALTH).getValue();
+ 	}
+ 
+ 	@Override
+ 	public void setMaxHealth(double health)
+ 	{
++		if (entityLink != null) { entityLink.call("setmax", health); return; }
+ 		getAttribute(Attribute.MAX_HEALTH).setBaseValue(health);
+ 		if (this.health > health)
+ 		{
+@@ -258,12 +265,14 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
+ 	@Override
+ 	public void damage(double amount)
+ 	{
++		if (entityLink != null) { entityLink.call("damage", amount); return; }
+ 		damage(amount, (Entity) null);
+ 	}
+ 
+ 	@Override
+ 	public void damage(double amount, @Nullable Entity source)
+ 	{
++		if (entityLink != null) { entityLink.call("damage", amount); return; }
+ 		if (isInvulnerable())
+ 		{
+ 			if (source instanceof HumanEntity)
+@@ -284,6 +293,7 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
+ 	@Override
+ 	public void damage(double amount, @NotNull DamageSource source)
+ 	{
++		if (entityLink != null) { entityLink.call("damage", amount); return; }
+ 		Preconditions.checkNotNull(source, "DamageSource cannot be null");
+ 		simulateDamage(amount, source);
+ 	}
+@@ -315,6 +325,7 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
+ 	@Override
+ 	public AttributeInstance getAttribute(@NotNull Attribute attribute)
+ 	{
++		if (entityLink != null) return entityLink.call("attribute", attribute);
+ 		return attributes.getOrDefault(attribute, null);
+ 	}
+ 
+@@ -448,6 +459,7 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
+ 	@Override
+ 	public double getEyeHeight()
+ 	{
++		if (entityLink != null) return entityLink.number("eye").doubleValue();
+ 		return getEyeHeight(false);
+ 	}
+ 
+@@ -598,18 +610,21 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
+ 	@Override
+ 	public int getRemainingAir()
+ 	{
++		if (entityLink != null) return entityLink.number("air").intValue();
+ 		return remainingAirTicks;
+ 	}
+ 
+ 	@Override
+ 	public void setRemainingAir(int ticks)
+ 	{
++		if (entityLink != null) { entityLink.call("setair", ticks); return; }
+ 		this.remainingAirTicks = ticks;
+ 	}
+ 
+ 	@Override
+ 	public int getMaximumAir()
+ 	{
++		if (entityLink != null) return entityLink.number("maxair").intValue();
+ 		return maxAirTicks;
+ 	}
+ 
+@@ -622,6 +637,7 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
+ 	@Override
+ 	public double getLastDamage()
+ 	{
++		if (entityLink != null) return entityLink.number("lastdamage").doubleValue();
+ 		// TODO Auto-generated method stub
+ 		throw new UnimplementedOperationException();
+ 	}
+@@ -629,6 +645,7 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
+ 	@Override
+ 	public void setLastDamage(double damage)
+ 	{
++		if (entityLink != null) { entityLink.call("setlastdamage", damage); return; }
+ 		// TODO Auto-generated method stub
+ 		throw new UnimplementedOperationException();
+ 	}
+@@ -652,6 +669,7 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
+ 	@Override
+ 	public boolean addPotionEffect(@NotNull PotionEffect effect)
+ 	{
++		if (entityLink != null) return entityLink.call("addeffect", effect);
+ 		return addPotionEffect(effect, true); // force is ignored
+ 	}
+ 
+@@ -659,6 +677,7 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
+ 	@Deprecated(since = "1.15")
+ 	public boolean addPotionEffect(@NotNull PotionEffect effect, boolean force)
+ 	{
++		if (entityLink != null) return entityLink.call("addeffect", effect);
+ 		// Bukkit now allows multiple effects of the same type,
+ 		// the force/success attributes are now obsolete
+ 		addPotionEffect(effect, EntityPotionEffectEvent.Cause.PLUGIN);
+@@ -724,6 +743,7 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
+ 	@Override
+ 	public boolean hasPotionEffect(@NotNull PotionEffectType type)
+ 	{
++		if (entityLink != null) return getPotionEffect(type) != null;
+ 		return activeEffects.containsKey(type);
+ 	}
+ 
+@@ -737,6 +757,7 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
+ 	@Override
+ 	public @Nullable PotionEffect getPotionEffect(@NotNull PotionEffectType type)
+ 	{
++		if (entityLink != null) return getActivePotionEffects().stream().filter(p -> p.getType().equals(type)).findFirst().orElse(null);
+ 		Preconditions.checkNotNull(type, "Potion type cannot be null");
+ 
+ 		var queue = activeEffects.get(type);
+@@ -798,6 +819,7 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
+ 	@Override
+ 	public void removePotionEffect(@NotNull PotionEffectType type)
+ 	{
++		if (entityLink != null) { entityLink.call("deleffect", type.getKey().toString()); return; }
+ 		removePotionEffect(type, EntityPotionEffectEvent.Cause.PLUGIN, EntityPotionEffectEvent.Action.REMOVED);
+ 	}
+ 
+@@ -823,6 +845,7 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
+ 	@Override
+ 	public @NotNull Collection<PotionEffect> getActivePotionEffects()
+ 	{
++		if (entityLink != null) return entityLink.call("effects");
+ 		return activeEffects.values().stream()
+ 				.map(queue -> mapToPotionEffect(queue.peek()))
+ 				.toList();
+@@ -831,6 +854,7 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
+ 	@Override
+ 	public boolean clearActivePotionEffects()
+ 	{
++		if (entityLink != null) { boolean had = !getActivePotionEffects().isEmpty(); entityLink.call("cleareffects"); return had; }
+ 		if (activeEffects.isEmpty())
+ 		{
+ 			return false;
+@@ -885,6 +909,7 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
+ 	@Override
+ 	public EntityEquipment getEquipment()
+ 	{
++		if (entityLink != null) return entityLink.call("equipment");
+ 		return this.equipment;
+ 	}
+ 
+@@ -947,12 +972,14 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
+ 	@Override
+ 	public boolean isSwimming()
+ 	{
++		if (entityLink != null) return entityLink.call("swimming");
+ 		return this.swimming;
+ 	}
+ 
+ 	@Override
+ 	public void setSwimming(boolean swimming)
+ 	{
++		if (entityLink != null) { entityLink.call("setswimming", swimming); return; }
+ 		if (this.isValid() && this.isSwimming() != swimming)
+ 		{
+ 			EntityToggleSwimEvent event = new EntityToggleSwimEvent(this, swimming);
+@@ -980,6 +1007,7 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
+ 	@Override
+ 	public void setAI(boolean ai)
+ 	{
++		if (entityLink != null) { entityLink.call("setai", ai); return; }
+ 		if (this instanceof Mob)
+ 		{
+ 			this.ai = ai;
+@@ -989,6 +1017,7 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
+ 	@Override
+ 	public boolean hasAI()
+ 	{
++		if (entityLink != null) return entityLink.call("ai");
+ 		return this instanceof Mob && this.ai;
+ 	}
+ 
+@@ -1424,6 +1453,7 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
+ 	@Override
+ 	public void heal(double amount, @NotNull EntityRegainHealthEvent.RegainReason regainReason)
+ 	{
++		if (entityLink != null) { entityLink.call("heal", amount); return; }
+ 		throw new UnimplementedOperationException();
+ 	}
+ 
+@@ -1515,4 +1545,10 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
+ 		throw new UnimplementedOperationException();
+ 	}
+ 
++
++	public int getNoDamageTicks() { return entityLink == null ? noDamageTicks : entityLink.number("nodamage").intValue(); }
++	public void setNoDamageTicks(int ticks) { if (entityLink == null) noDamageTicks = ticks; else entityLink.call("setnodamage", ticks); }
++	public boolean isSleeping() { return entityLink == null ? sleeping : entityLink.call("sleeping"); }
++	public boolean isClimbing() { return entityLink == null ? climbing : entityLink.call("climbing"); }
++	public boolean isGliding() { return entityLink == null ? gliding : entityLink.call("gliding"); }
+ }
+diff --git a/src/main/java/org/mockbukkit/mockbukkit/entity/MobMock.java b/src/main/java/org/mockbukkit/mockbukkit/entity/MobMock.java
+index d66e382..6ec611b 100644
+--- a/src/main/java/org/mockbukkit/mockbukkit/entity/MobMock.java
++++ b/src/main/java/org/mockbukkit/mockbukkit/entity/MobMock.java
+@@ -64,6 +64,7 @@ public abstract class MobMock extends LivingEntityMock implements Mob
+ 	@Override
+ 	public @NotNull Pathfinder getPathfinder()
+ 	{
++		if (entityLink != null) return entityLink.call("pathfinder");
+ 		return pathfinder;
+ 	}
+ 
+@@ -77,6 +78,7 @@ public abstract class MobMock extends LivingEntityMock implements Mob
+ 	@Override
+ 	public void lookAt(@NotNull Location location)
+ 	{
++		if (entityLink != null) { entityLink.call("look", location.getX(), location.getY(), location.getZ()); return; }
+ 		// TODO Auto-generated method stub
+ 		throw new UnimplementedOperationException();
+ 	}
+@@ -84,6 +86,7 @@ public abstract class MobMock extends LivingEntityMock implements Mob
+ 	@Override
+ 	public void lookAt(@NotNull Location location, float headRotationSpeed, float maxHeadPitch)
+ 	{
++		if (entityLink != null) { entityLink.call("look", location.getX(), location.getY(), location.getZ()); return; }
+ 		// TODO Auto-generated method stub
+ 		throw new UnimplementedOperationException();
+ 	}
+@@ -91,6 +94,7 @@ public abstract class MobMock extends LivingEntityMock implements Mob
+ 	@Override
+ 	public void lookAt(@NotNull Entity entity)
+ 	{
++		if (entityLink != null) { lookAt(entity.getLocation()); return; }
+ 		// TODO Auto-generated method stub
+ 		throw new UnimplementedOperationException();
+ 	}
+@@ -98,6 +102,7 @@ public abstract class MobMock extends LivingEntityMock implements Mob
+ 	@Override
+ 	public void lookAt(@NotNull Entity entity, float headRotationSpeed, float maxHeadPitch)
+ 	{
++		if (entityLink != null) { lookAt(entity.getLocation()); return; }
+ 		// TODO Auto-generated method stub
+ 		throw new UnimplementedOperationException();
+ 	}
+@@ -105,6 +110,7 @@ public abstract class MobMock extends LivingEntityMock implements Mob
+ 	@Override
+ 	public void lookAt(double x, double y, double z)
+ 	{
++		if (entityLink != null) { entityLink.call("look", x, y, z); return; }
+ 		// TODO Auto-generated method stub
+ 		throw new UnimplementedOperationException();
+ 	}
+@@ -112,6 +118,7 @@ public abstract class MobMock extends LivingEntityMock implements Mob
+ 	@Override
+ 	public void lookAt(double x, double y, double z, float headRotationSpeed, float maxHeadPitch)
+ 	{
++		if (entityLink != null) { entityLink.call("look", x, y, z); return; }
+ 		// TODO Auto-generated method stub
+ 		throw new UnimplementedOperationException();
+ 	}
+@@ -133,6 +140,7 @@ public abstract class MobMock extends LivingEntityMock implements Mob
+ 	@Override
+ 	public void setTarget(@Nullable LivingEntity target)
+ 	{
++		if (entityLink != null) { entityLink.call("settarget", target); return; }
+ 		this.target = target;
+ 	}
+ 
+@@ -140,6 +148,7 @@ public abstract class MobMock extends LivingEntityMock implements Mob
+ 	@Override
+ 	public LivingEntity getTarget()
+ 	{
++		if (entityLink != null) return entityLink.call("target");
+ 		return this.target;
+ 	}
+ 
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/plugin/PluginManagerMock.java b/src/main/java/org/mockbukkit/mockbukkit/plugin/PluginManagerMock.java
 index 96b44f6..11323bd 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/plugin/PluginManagerMock.java
@@ -191,3 +1043,25 @@ index 9b67a6b..51fb941 100644
  	}
  
  	@Override
+diff --git a/src/main/java/org/mockbukkit/mockbukkit/world/WorldMock.java b/src/main/java/org/mockbukkit/mockbukkit/world/WorldMock.java
+index 4131cfe..f957e97 100644
+--- a/src/main/java/org/mockbukkit/mockbukkit/world/WorldMock.java
++++ b/src/main/java/org/mockbukkit/mockbukkit/world/WorldMock.java
+@@ -2968,7 +2968,7 @@ public class WorldMock implements World
+ 	/**
+ 	 * Helper method for game rule migration in v1.21.11.
+ 	 */
+-	private static <M, L> M shimLegacyValue(L value, org.bukkit.GameRule<M> gameRule)
++	protected static <M, L> M shimLegacyValue(L value, org.bukkit.GameRule<M> gameRule)
+ 	{
+ 		if (gameRule instanceof GameRuleMock.LegacyGameRuleWrapperMock<?, ?>)
+ 		{
+@@ -2980,7 +2980,7 @@ public class WorldMock implements World
+ 		return (M) value;
+ 	}
+ 
+-	private static <MODERN, LEGACY> MODERN convertLegacyValue(GameRule<MODERN> rule, LEGACY newValue)
++	protected static <MODERN, LEGACY> MODERN convertLegacyValue(GameRule<MODERN> rule, LEGACY newValue)
+ 	{
+ 		if (rule instanceof GameRuleMock.LegacyGameRuleWrapperMock<?, ?>)
+ 		{

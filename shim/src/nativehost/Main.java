@@ -99,13 +99,14 @@ public final class Main {
         rpc.serve();
     }
 
-    private static int ticks;
+    static volatile int ticks;
 
     private static void tick() {
+        ++ticks;
         Host.server.getScheduler().performOneTick();
         // Permissions can change at any time (operators, permission plugins).
         if (ticks % 20 == 0) Net.check();
-        if (++ticks % 20 == 0) for (var p : Host.server.getOnlinePlayers()) allow((NPlayer) p);
+        if (ticks % 20 == 0) for (var p : Host.server.getOnlinePlayers()) allow((NPlayer) p);
     }
 
     /** Hides the commands a player has no right to, like the reference server. */
@@ -146,8 +147,6 @@ public final class Main {
             @Override public void close() {}
         });
     }
-
-    static int ticks() { return (int) ticks; }
 
     static NPlayer arrive(List<Object> d) {
         NServer s = Host.server;
