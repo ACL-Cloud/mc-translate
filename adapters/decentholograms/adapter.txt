@@ -1,0 +1,2 @@
+needs eu/decentsoftware/holograms/nms/v26_2/NmsAdapterImpl
+drop eu/decentsoftware/holograms/nms/v26_2/
