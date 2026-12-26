@@ -11,7 +11,7 @@ steps = json.load(open(os.environ.get('STEPS', T + '/repo/tests/steps.json')))
 d = out + '/server'; shutil.rmtree(out, ignore_errors=True); os.makedirs(d + '/plugins')
 qalib.props(d); p = open(d + '/server.properties').read().replace('25565', str(PORT)).replace('view-distance=8', 'view-distance=4').replace('gamemode=survival', 'gamemode=creative' if os.environ.get('CREATIVE') else 'gamemode=survival')
 open(d + '/server.properties', 'w').write(p)
-for j in jars: shutil.copy(j, d + '/plugins/')
+for j in jars: shutil.copy(j, d + '/plugins/' + (os.path.basename(os.path.dirname(j)) + '.jar' if j.endswith('/plugin.jar') else os.path.basename(j)))
 env = {}
 if kind == 'paper':
     os.makedirs(d + '/plugins/bStats', exist_ok=True); open(d + '/plugins/bStats/config.yml', 'w').write('enabled: false\n')
@@ -69,7 +69,13 @@ try:
     for st in steps:
         who, act = st[0], st[1]; wait = st[2] if len(st) > 2 else 1.0
         before = seen(); cons = os.path.getsize(s.logp)
-        if act == 'join': bots[who] = Bot(who); wait = max(wait, 3)
+        if act == 'join':
+            bots[who] = b = Bot(who); quiet = time.time(); t = quiet; n = -1
+            # The test client is sometimes refused at its first movement and connects again by itself.
+            while time.time() - t < 60 and time.time() - quiet < 3:
+                k = [l for l in b.lines if l.startswith(('SPAWN', 'DISCONNECT'))]
+                if len(k) != n or not k[-1].startswith('SPAWN'): n = len(k); quiet = time.time()
+                time.sleep(.2)
         elif who == 'console': s.cmd(act)
         else: bots[who].do(act)
         time.sleep(wait)

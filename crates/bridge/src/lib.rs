@@ -55,6 +55,8 @@ pub struct State {
     pub causes: Mutex<HashMap<String, String>>,
     /// Last time a teleport command was typed.
     pub teleport_command: Mutex<Option<Instant>>,
+    /// Dead players, and when they came back to life.
+    pub dead: Mutex<HashMap<String, Option<Instant>>>,
     pub menus: Mutex<HashMap<String, Inventory>>,
     commands: Mutex<Vec<String>>,
     events: Mutex<HashSet<u32>>,

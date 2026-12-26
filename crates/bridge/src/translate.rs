@@ -83,7 +83,15 @@ pub fn prepare(plugins: &Path) -> Result<Ready, String> {
 /// Sends the jars, then reads `accepted`, `refused`, `progress` lines and the program.
 fn fetch(address: &str, jars: &[PathBuf], files: &[Vec<u8>], dir: &Path) -> Result<(), String> {
     let s = |e: std::io::Error| e.to_string();
-    let mut c = connect(address).map_err(s)?;
+    // The service may be restarting.
+    let mut tries = 0;
+    let mut c = loop {
+        match connect(address) {
+            Ok(c) => break c,
+            Err(e) if tries >= 15 => return Err(format!("the translation service does not answer ({e})")),
+            Err(_) => { tries += 1; std::thread::sleep(Duration::from_secs(1)); }
+        }
+    };
     writeln!(c, "translate {}", files.len()).map_err(s)?;
     for (j, f) in jars.iter().zip(files) {
         writeln!(c, "{}\t{}", f.len(), j.file_name().unwrap().to_string_lossy()).map_err(s)?;

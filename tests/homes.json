@@ -6,7 +6,7 @@
 ["alice","say /tpa"],["alice","say /tpa nobody"],["alice","say /tpa alice0"],["alice","say /tpa bob0"],["alice","say /tpa bob0"],["bob","say /tpadeny"],
 ["alice","say /tpa bob0"],["alice","say /tpacancel"],["alice","say /tpacancel"],["bob","say /tpaccept"],
 ["alice","say /tpa bob0"],["bob","say /tpaccept",6],["alice","pos"],["alice","say /tpareturn",6],["alice","pos"],
-["alice","say /tpahere bob0"],["bob","say /tpaccept alice0",6],["bob","pos"],["alice","say /tpareload"],
+["alice","say /tpahere bob0"],["bob","say /tpaccept alice0",6],["bob","pos"],["bob","say /tpa alice0"],["bob","say /tpaccept"],["console","tp bob0 -60 130 60",1],["alice","say /tpaccept",6],["bob","pos"],["bob","say /tpareturn",6],["bob","pos"],["alice","say /tpareload"],
 ["console","tpa bob0"],["console","op alice0"],["alice","say /tpareload"],["alice","say /adminlisthomes alice0"],["alice","say /adminlisthomes bob0"],["alice","say /adminlisthomes ghost"],
 ["alice","say /sethome second"],["alice","say /sethome bad.name"],["alice","say /listhomes"],["alice","say /admindelhome alice0 second"],["alice","say /delhome base"],["alice","say /listhomes"],["alice","say /sethome kept"],
 ["alice","say /plugins"],["alice","say /version JustTPA"],["alice","say /version SetHome"],["bob","quit",2],["alice","say /tpa bob0"]]

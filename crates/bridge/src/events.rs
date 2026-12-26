@@ -126,8 +126,10 @@ pub fn handle(event_id: u32, e: &Event) -> Result<(), ()> {
             let who = uuid(d.player.get_id());
             // The server also places players who join or come back to life.
             if d.player.get_health() <= 0.0 || !state().players.lock().unwrap().contains_key(&who) { return Ok(()); }
+            let returning = state().dead.lock().unwrap().get(&who).is_some_and(|t| t.is_none_or(|t| t.elapsed() < Duration::from_millis(500)));
             let cause = state().causes.lock().unwrap().get(&who).cloned();
             let typed = state().teleport_command.lock().unwrap().is_some_and(|t| t.elapsed() < Duration::from_millis(250));
+            if returning && cause.is_none() && !typed { return Ok(()); }
             let (w, yaw, pitch) = (d.player.get_world(), d.player.get_yaw(), d.player.get_pitch());
             let args = vals![who.as_str(), place(&w, d.from_position, yaw, pitch), place(&w, d.to_position, yaw, pitch), cause.as_deref().unwrap_or(if typed { "COMMAND" } else { "UNKNOWN" })];
             if let Some(r) = ask("teleport", args) {
@@ -198,10 +200,12 @@ pub fn handle(event_id: u32, e: &Event) -> Result<(), ()> {
                 d.dropped_exp = r.at(2).int() as i32;
                 d.keep_inventory = r.at(3).bool();
             }
+            if !d.cancelled { state().dead.lock().unwrap().insert(uuid(d.player.get_id()), None); }
             e.set_player_death(d)?;
         }
         19 => {
             let mut d = e.get_player_respawn()?;
+            state().dead.lock().unwrap().insert(uuid(d.player.get_id()), Some(Instant::now()));
             if let Some(r) = ask("respawn", vec![id(&d.player), place(&d.respawned_world, d.position, d.yaw, d.pitch)]) && !r.is_null() {
                 d.position = pos(&r);
                 d.yaw = r.at(4).num() as f32;

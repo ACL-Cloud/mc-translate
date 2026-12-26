@@ -3,6 +3,10 @@
 import json, re, sys
 a, b = (json.load(open(d + '/chat.json')) for d in sys.argv[1:3])
 def norm(l):
+    # The test client prints command errors in several ways and signed chat without its text.
+    l = l.removeprefix('CHAT ')
+    if re.match(r'<\w+> ', l): return ''
+    l = re.sub(r'(\d)\.0+\b', r'\1', re.sub(r'(\.\d*?[1-9])0+\b', r'\1', l))
     l = re.sub(r'0\.\d+s|\d+(\.\d+)? ?ms', 'T', l)
     return l
 same = diff = 0
