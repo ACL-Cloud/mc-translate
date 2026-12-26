@@ -106,7 +106,19 @@ pub fn stalled() {
     }
 }
 
-pub fn tick() {
+/// The server does not wait for the scheduled tasks of plugins: they run next to its own tick, in order.
+pub fn next_tick() {
+    static TICKS: OnceLock<std::sync::mpsc::SyncSender<()>> = OnceLock::new();
+    let tx = TICKS.get_or_init(|| {
+        let (tx, rx) = std::sync::mpsc::sync_channel(20);
+        let _ = std::thread::Builder::new().name("plugins-ticks".into()).spawn(move || for () in rx { tick(); });
+        tx
+    });
+    // Full: plugins are a second late, those ticks are lost for them.
+    let _ = tx.try_send(());
+}
+
+fn tick() {
     let t = Instant::now();
     if link().is_none() { return; }
     ask("tick", &[]);

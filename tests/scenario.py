@@ -70,12 +70,11 @@ try:
         who, act = st[0], st[1]; wait = st[2] if len(st) > 2 else 1.0
         before = seen(); cons = os.path.getsize(s.logp)
         if act == 'join':
-            bots[who] = b = Bot(who); quiet = time.time(); t = quiet; n = -1
-            # The test client is sometimes refused at its first movement and connects again by itself.
-            while time.time() - t < 60 and time.time() - quiet < 3:
-                k = [l for l in b.lines if l.startswith(('SPAWN', 'DISCONNECT'))]
-                if len(k) != n or not k[-1].startswith('SPAWN'): n = len(k); quiet = time.time()
-                time.sleep(.2)
+            # The test client sometimes sends an invalid first movement and is refused (seen without any plugin too): new client.
+            for _ in range(5):
+                bots[who] = b = Bot(who); time.sleep(3)
+                if not any(l.startswith('DISCONNECT') for l in b.lines): break
+                b.p.kill(); time.sleep(3); facts['refused_joins'] = facts.get('refused_joins', 0) + 1
         elif who == 'console': s.cmd(act)
         else: bots[who].do(act)
         time.sleep(wait)

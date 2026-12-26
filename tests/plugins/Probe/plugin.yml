@@ -1,0 +1,8 @@
+name: Probe
+version: 1.0
+main: Probe
+api-version: '1.20'
+commands:
+  probe:
+    description: Tries what a plugin must not be able to do
+    usage: /<command> <what>

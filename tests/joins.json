@@ -1,0 +1,1 @@
+[["alice","join",2],["bob","join",2],["console","tp alice0 100 120 100",3],["carl","join",2],["bob","quit",2],["dan","join",2],["dan","pos"],["alice","quit"],["carl","quit"],["dan","quit",2],["eve","join"],["fay","join"]]

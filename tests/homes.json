@@ -1,5 +1,5 @@
-[["alice","join",4],["bob","join",4],
-["console","tp alice0 100 120 100",3],["console","tp bob0 -100 120 -100",3],
+[["alice","join",4],["console","tp alice0 100 120 100",3],["bob","join",4],
+["console","tp bob0 -100 120 -100",3],
 ["alice","say /sethome"],["alice","say /sethome base"],["alice","say /sethome base"],["alice","say /listhomes"],["alice","say /home"],["alice","say /home nowhere"],
 ["console","tp alice0 60 120 60",3],["alice","pos"],["alice","say /home base",3],["alice","pos"],
 ["alice","say /adminlisthomes alice0"],["alice","say /delhome nowhere"],

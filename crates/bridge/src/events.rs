@@ -40,7 +40,7 @@ fn pos(v: &V) -> (f64, f64, f64) { (v.at(1).num(), v.at(2).num(), v.at(3).num())
 
 pub fn handle(event_id: u32, e: &Event) -> Result<(), ()> {
     match event_id {
-        TICK => { crate::tick(); }
+        TICK => { crate::next_tick(); }
         JOIN => {
             let mut d = e.get_player_join()?;
             // A second handle, kept while the player is connected.
