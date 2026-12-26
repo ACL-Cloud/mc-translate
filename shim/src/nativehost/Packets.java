@@ -196,13 +196,104 @@ public final class Packets {
     public static byte[] head(int id, float yaw) { return new Packets(86).v(id).angle(yaw).done(); }
     public static byte[] animate(int id, int action) { return new Packets(3).v(id).u(action).done(); }
     public static byte[] swing(int id, boolean off) { return new Packets(124).v(id).flag(off).v(1).v(6).done(); }
+    private static volatile boolean bridgeItems = true;
+    private void item(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) { v(0); return; }
+        var meta = stack.getItemMeta();
+        boolean map = meta instanceof org.bukkit.inventory.meta.MapMeta mm && mm.hasMapId();
+        // Convert.item does not carry the map ID, and older hosts lack item.write.
+        if (bridgeItems && !map) {
+            try { Items.write(b,stack); return; }
+            catch (IllegalStateException ex) {
+                if (!ex.getMessage().contains("operation item.write is not supported")) throw ex;
+                bridgeItems = false;
+            }
+        }
+        int type = fallbackItem(stack.getType().getKey().getKey());
+        if (type < 0) { v(0); return; }
+        int damage = meta instanceof org.bukkit.inventory.meta.Damageable dm ? dm.getDamage() : 0;
+        var lore = meta.lore();
+        int count = (map ? 1 : 0) + (damage > 0 ? 1 : 0) + (meta.hasDisplayName() ? 1 : 0)
+            + (lore != null ? 1 : 0) + (meta.hasEnchantmentGlintOverride() || meta.hasEnchants() ? 1 : 0);
+        v(stack.getAmount()).v(type).v(count).v(0);
+        if (damage > 0) v(3).v(damage);
+        if (meta.hasDisplayName()) v(6).text(meta.displayName());
+        if (lore != null) { v(11).v(lore.size()); lore.forEach(this::text); }
+        if (meta.hasEnchantmentGlintOverride() || meta.hasEnchants())
+            v(21).flag(!meta.hasEnchantmentGlintOverride() || meta.getEnchantmentGlintOverride());
+        if (map) v(49).v(((org.bukkit.inventory.meta.MapMeta)meta).getMapId());
+    }
+    private static int fallbackItem(String name) {
+        int split = name.indexOf('_');
+        if (split > 0) {
+            String material = name.substring(0,split), part = name.substring(split+1);
+            int tool = List.of("sword","shovel","pickaxe","axe","hoe").indexOf(part);
+            int tier = List.of("wooden","copper","stone","golden","iron","diamond","netherite").indexOf(material);
+            if (tool >= 0 && tier >= 0) return 1048 + tier*5 + tool;
+            int armor = List.of("helmet","chestplate","leggings","boots").indexOf(part);
+            tier = List.of("leather","copper","chainmail","iron","diamond","golden","netherite").indexOf(material);
+            if (armor >= 0 && tier >= 0) return 1091 + tier*4 + armor;
+        }
+        return switch (name) {
+            case "stone" -> 1;
+            case "cobblestone" -> 74;
+            case "grass_block" -> 66;
+            case "dirt" -> 67;
+            case "oak_planks" -> 75;
+            case "torch" -> 407;
+            case "chest" -> 416;
+            case "apple" -> 1030;
+            case "bow" -> 1031;
+            case "arrow" -> 1032;
+            case "diamond" -> 1035;
+            case "emerald" -> 1036;
+            case "iron_ingot" -> 1041;
+            case "gold_ingot" -> 1045;
+            case "stick" -> 1083;
+            case "golden_apple" -> 1123;
+            case "enchanted_golden_apple" -> 1124;
+            case "shield" -> 1471;
+            case "crossbow" -> 1517;
+            case "trident" -> 1509;
+            case "mace" -> 1399;
+            case "elytra" -> 997;
+            case "filled_map" -> 1262;
+            case "map" -> 1407;
+            case "compass" -> 1175;
+            case "clock" -> 1211;
+            case "book" -> 1170;
+            case "paper" -> 1169;
+            case "blaze_rod" -> 1290;
+            case "player_head" -> 1411;
+            case "carved_pumpkin" -> 447;
+            case "skeleton_skull" -> 1409;
+            case "zombie_head" -> 1412;
+            case "creeper_head" -> 1413;
+            case "wither_skeleton_skull" -> 1410;
+            case "dragon_head" -> 1414;
+            case "totem_of_undying" -> 1479;
+            case "fishing_rod" -> 1210;
+            case "ender_pearl" -> 1289;
+            case "nether_star" -> 1416;
+            case "barrier" -> 594;
+            case "item_frame" -> 1400;
+            case "glow_item_frame" -> 1401;
+            case "redstone" -> 847;
+            case "diamond_block" -> 141;
+            case "gold_block" -> 140;
+            case "iron_block" -> 131;
+            case "emerald_block" -> 531;
+            default -> -1;
+        };
+    }
+
     public static byte[] equipment(int id, Map<Integer,ItemStack> slots) {
         if (slots.isEmpty()) throw new IllegalArgumentException("Empty equipment");
         Packets p = new Packets(105).v(id);
         int n = slots.size();
         for (var e : slots.entrySet()) {
             p.u(e.getKey() | (--n == 0 ? 0 : 128));
-            Items.write(p.b,e.getValue());
+            p.item(e.getValue());
         }
         return p.done();
     }
@@ -223,7 +314,7 @@ public final class Packets {
         public Meta string(int i, String s) { field(i,4).str(s); return this; }
         public Meta component(int i, Component c) { field(i,5).text(c); return this; }
         public Meta optional(int i, Component c) { field(i,6).optional(c); return this; }
-        public Meta item(int i, ItemStack s) { Items.write(field(i,7).b,s); return this; }
+        public Meta item(int i, ItemStack s) { field(i,7).item(s); return this; }
         public Meta bool(int i, boolean x) { field(i,8).flag(x); return this; }
         private Meta floats(int i, int type, float... values) {
             ByteBuf b = field(i,type).b;
@@ -306,13 +397,13 @@ public final class Packets {
     public static byte[] screen(int id, int menu, Component title) { return new Packets(61).v(id).v(menu).text(title).done(); }
     public static byte[] content(int id, int state, List<ItemStack> slots, ItemStack cursor) {
         Packets p = new Packets(19).v(id).v(state).v(slots.size());
-        for (ItemStack item : slots) Items.write(p.b,item);
-        Items.write(p.b,cursor);
+        for (ItemStack item : slots) p.item(item);
+        p.item(cursor);
         return p.done();
     }
     public static byte[] slot(int id, int state, int index, ItemStack item) {
         Packets p = new Packets(21).v(id).v(state);
-        Items.write(p.b.writeShort(index),item);
+        p.b.writeShort(index); p.item(item);
         return p.done();
     }
     public static byte[] camera(int id) { return new Packets(96).v(id).done(); }
