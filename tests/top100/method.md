@@ -7,3 +7,4 @@
 - **Seul le programme natif compte** : 0 Java. Les essais sur une JVM de la machine de test servent à trouver les défauts, ils ne valent pas un « passe ».
 - Référence : Paper 26.4.1 build 91. Les plugins dont aucune version ne marche sur Paper 26.4.1 sont comparés à Paper dans la version pour laquelle ils sont faits (`tests/top100/older.json`).
 - Cinq entrées n'ont pas de fichier public utilisable : Vulcan, HeadDatabase et Nexo (payants), EntityLib-Spigot (bibliothèque), vault2 (introuvable). Elles restent dans la liste et comptent comme échecs : le plafond est 95 %.
+- **Correction du 27/12/2026, 20:35 UTC** : la règle ne change pas, mais 8 plugins étaient comptés à tort. Leur essai ne touchait pas leur fonction principale. Ils repassent en « partiel » jusqu'à un essai qui la montre. Une bibliothèque compte quand un plugin qui s'en sert passe en natif avec ce fichier.

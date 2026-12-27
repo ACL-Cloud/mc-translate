@@ -30,14 +30,14 @@
   ""
  ],
  "vault": [
-  "passe",
-  "Programme natif, 27/12 08:05 UTC : 3 actions de robots, 5 résultats identiques à Paper, 0 différence, 520 Mio au total.",
-  ""
+  "partiel",
+  "Charge en natif et répond à ses commandes comme sur Paper, mais c'est une bibliothèque : aucun plugin qui s'en sert n'a encore réussi son essai natif avec ce fichier.",
+  "Essai plus complet à faire."
  ],
  "itemnbtapi": [
-  "passe",
-  "Programme natif, 27/12 08:05 UTC : 3 actions de robots, 4 résultats identiques à Paper, 0 différence, 490 Mio au total.",
-  ""
+  "partiel",
+  "Charge en natif et répond à ses commandes comme sur Paper, mais c'est une bibliothèque : aucun plugin qui s'en sert n'a encore réussi son essai natif avec ce fichier.",
+  "Essai plus complet à faire."
  ],
  "treetimber": [
   "passe",
@@ -90,9 +90,9 @@
   ""
  ],
  "vaultunlocked": [
-  "passe",
-  "Programme natif, 27/12 08:27 UTC : 2 actions de robots, 8 résultats identiques à Paper, 0 différence, 510 Mio au total.",
-  ""
+  "partiel",
+  "Charge en natif et répond à ses commandes comme sur Paper, mais c'est une bibliothèque : aucun plugin qui s'en sert n'a encore réussi son essai natif avec ce fichier.",
+  "Essai plus complet à faire."
  ],
  "ajleaderboards": [
   "passe",
@@ -140,9 +140,9 @@
   ""
  ],
  "tab-bridge": [
-  "passe",
-  "Programme natif, 27/12 10:07 UTC : 3 actions de robots, 6 résultats identiques à Paper, 0 différence, 387 Mio au total.",
-  ""
+  "partiel",
+  "Charge en natif ; sa fonction principale (répondre à TAB sur un proxy) n'est pas essayée.",
+  "Essai plus complet à faire."
  ],
  "betterteams": [
   "passe",
@@ -155,9 +155,9 @@
   ""
  ],
  "imageframe": [
-  "passe",
-  "Programme natif, 27/12 10:09 UTC : 9 actions de robots, 9 résultats identiques à Paper, 0 différence, 415 Mio au total.",
-  ""
+  "partiel",
+  "Commandes de création, liste, renommage et suppression identiques à Paper en natif ; l'image affichée sur la carte n'est pas comparée.",
+  "Essai plus complet à faire."
  ],
  "luckperms": [
   "passe",
@@ -200,14 +200,14 @@
   ""
  ],
  "packetevents": [
-  "passe",
-  "Programme natif, 27/12 13:53 UTC : 3 actions de robots, 4 résultats identiques à Paper, 0 différence, 424 Mio au total.",
-  ""
+  "partiel",
+  "Charge en natif et répond à ses commandes comme sur Paper, mais c'est une bibliothèque : aucun plugin qui s'en sert n'a encore réussi son essai natif avec ce fichier.",
+  "Essai plus complet à faire."
  ],
  "protocollib": [
-  "passe",
-  "Programme natif, 27/12 13:58 UTC : 7 actions de robots, 11 résultats identiques à Paper, 0 différence, 402 Mio au total.",
-  ""
+  "partiel",
+  "Charge en natif et répond à ses commandes comme sur Paper, mais c'est une bibliothèque : aucun plugin qui s'en sert n'a encore réussi son essai natif avec ce fichier.",
+  "Essai plus complet à faire."
  ],
  "essentialsxchat": [
   "passe",
@@ -266,7 +266,7 @@
  ],
  "viaversion": [
   "passe",
-  "Programme natif, 27/12 19:23 UTC : 7 actions de robots, 16 résultats identiques à Paper, 0 différence, 420 Mio au total.",
+  "Programme natif, 27/12 19:23 UTC : 7 actions de robots, 16 résultats identiques à Paper, 0 différence, 420 Mio au total. Aucun client plus récent que le serveur n'existe : sa traduction est prouvée par ViaBackwards, qui passe avec ce fichier et un vrai client 1.12.",
   ""
  ],
  "viabackwards": [
@@ -275,8 +275,8 @@
   ""
  ],
  "voidgen": [
-  "passe",
-  "Programme natif, 27/12 20:23 UTC : 3 actions de robots, 5 résultats identiques à Paper, 0 différence, 438 Mio au total.",
-  ""
+  "partiel",
+  "Charge en natif ; l'essai ne comparait que la version et une commande, pas la création d'un monde vide.",
+  "Essai plus complet à faire."
  ]
 }
