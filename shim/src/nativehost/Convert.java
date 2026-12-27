@@ -31,13 +31,13 @@ public final class Convert {
         return new Location(w, d(l.get(1)), d(l.get(2)), d(l.get(3)), f(l.get(4)), f(l.get(5)));
     }
 
-    static Object item(ItemStack s) {
+    public static Object item(ItemStack s) {
         if (s == null || s.getType().isAir() || s.getAmount() <= 0) return null;
         var root = ItemData.save(s);
         return root.containsKey("components") ? Nbt.bytes(root) : List.of(root.get("id"), s.getAmount());
     }
 
-    static ItemStack item(Object v) {
+    public static ItemStack item(Object v) {
         if (v == null) return null;
         if (v instanceof byte[] bytes) return ItemData.load(Nbt.compound(bytes));
         var pair = list(v);
