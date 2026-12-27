@@ -63,6 +63,18 @@ public class PlayerFileTest {
             try { data.saveInventory(items); throw new AssertionError("stale edit accepted"); }
             catch (IOException expected) { check(expected.getMessage().contains("Concurrent"),"conflict"); }
 
+            var left = new PlayerFile(dir,id);
+            var right = new PlayerFile(dir,id);
+            var l = left.inventory();
+            var r = right.inventory();
+            l[1] = new ItemStack(Material.BOOK);
+            left.saveInventory(l);
+            r[2] = new ItemStack(Material.PAPER);
+            right.saveInventory(r);
+            r[2].setAmount(2);
+            right.saveInventory(r);
+            check(new PlayerFile(dir,id).inventory()[1].equals(l[1]),"repeated disjoint edits");
+
             UUID fresh = UUID.randomUUID();
             var empty = new PlayerFile(dir,fresh);
             empty.saveInventory(empty.inventory());
