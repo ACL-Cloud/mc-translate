@@ -32,6 +32,7 @@ def norm(l):
     # Pictures drawn with coloured text move all the time.
     if l.count('38;2;') > 60: l = re.sub(r'38;2;[\d;]+m', '#', l)
     if l.startswith('SCORE'): l = re.sub(r'\b\d+\b', 'N', l)
+    l = re.sub(r'\b\d+ blocks/sec', 'N blocks/sec', l) # speed, as the time taken
     l = re.sub(r'\b\d{1,2}:\d\d(:\d\d)?( ?[AP]M)?\b|\d{4}-\d\d-\d\d|\d+/\d+/\d+', 'TIME', l)
     l = re.sub(r'(?:\b|(?<=\dm))\d+(,\d{3})*(\.\d+)? ?(ms|MB|MiB|GB|secs?|seconds?|min|minutes?|s)\b', 'T', l)
     l = re.sub(r'(?:\b|(?<=\dm))T( T)+\b', 'T', l); l = re.sub(r'(January|December) \d+, \d{4}', 'DATE', l); l = re.sub(r'\bTIME [AP]M\b', 'TIME', l)

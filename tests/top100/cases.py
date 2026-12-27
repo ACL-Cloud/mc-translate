@@ -332,25 +332,25 @@ c voice alice bob''',
 'fastasyncworldedit': '''a say /version FastAsyncWorldEdit
 a say //pos1 95,100,95 @9
 a say //pos2 98,103,98
-a say //set stone @3
+a say //set stone @8
 a block 96 101 96
-a say //replace stone glass @3
+a say //replace stone glass @8
 a block 96 101 96
-a say //undo @3
+a say //undo @8
 a block 96 101 96
-a say //redo @3
+a say //redo @8
 a block 96 101 96
-a say //walls oak_planks @3
+a say //walls oak_planks @8
 a hash 95 100 95 98 103 98
-a say //copy @2
+a say //copy @5
 a say /tp 105 100 105
-a say //paste @3
+a say //paste @8
 a hash 100 99 100 112 108 112
-a say //sphere glowstone 3 @3
+a say //sphere glowstone 3 @8
 a hash 100 99 100 112 108 112
-a say //undo 1 @3
-a say //schem save test @3
-a say //schem list @2
+a say //undo 1 @8
+a say //schem save test @8
+a say //schem list @5
 a say /fawe version''',
 'coreprotect': '''b sleep 10 @10
 b mine 102 99 100 @12
@@ -1195,24 +1195,24 @@ a say /ce enable event1
 a say /ce reload @2
 a say /ce item save test
 a say /ce version''',
-'huskhomes': '''a say /sethome base @2
+'huskhomes': '''a say /sethome base @6
 a say /tp 110 100 110
-a say /home base @7
+a say /home base @12
 a pos
-a say /homelist @2
+a say /homelist @6
 a say /setwarp shop @6
-a say /warplist @2
-a say /warp shop @7
-a say /setspawn @2
-a say /spawn @7
-b say /tpa alice0 @2
-a say /tpaccept @7
+a say /warplist @6
+a say /warp shop @12
+a say /setspawn @6
+a say /spawn @12
+b say /tpa alice0 @6
+a say /tpaccept @12
 b pos
-a say /back @7
-a say /edithome base description Nice @2
-a say /delhome base @2
-a say /homelist @2
-a say /rtp @20
+a say /back @12
+a say /edithome base description Nice @6
+a say /delhome base @6
+a say /homelist @6
+a say /rtp @60
 a say /huskhomes version @3''',
 'pl-hide': '''b say /plugins
 b say /pl
