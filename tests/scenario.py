@@ -75,6 +75,29 @@ class Bot:
         try: b.p.stdin.write(l + '\n'); b.p.stdin.flush()
         except BrokenPipeError: b.lines.append('DISCONNECT gone')
 bots, log = {}, []
+def ping():
+    """What the server list of the game shows."""
+    import socket
+    def num(n):
+        o = b''
+        while True:
+            o += bytes([n & 127 | (128 if n > 127 else 0)]); n >>= 7
+            if not n: return o
+    def pack(b): return num(len(b)) + b
+    try:
+        with socket.create_connection(('127.0.0.1', PORT), 5) as c:
+            c.settimeout(5); c.sendall(pack(b'\0' + num(779) + pack(b'127.0.0.1') + PORT.to_bytes(2, 'big') + b'\1') + pack(b'\0'))
+            f = c.makefile('rb')
+            def read():
+                n = i = 0
+                while True:
+                    x = f.read(1)[0]; n |= (x & 127) << i; i += 7
+                    if x < 128: return n
+            read(); read(); a = json.loads(f.read(read()))
+    except (OSError, ValueError, IndexError) as e: return [f'PING {type(e).__name__}']
+    p = a.get('players', {})
+    return ['PING motd ' + json.dumps(a.get('description'), ensure_ascii=False, sort_keys=True), f"PING players {p.get('online')}/{p.get('max')}", *('PING sample ' + x['name'] for x in p.get('sample', [])),
+            f"PING icon {bool(a.get('favicon'))}"]
 def sync(n):
     """Waits until the server's main thread has done everything asked so far and every player has been told."""
     s.cmd('tellraw @a {"text":"~sync %d"}' % n); t = time.time()
@@ -91,6 +114,7 @@ try:
                 if not any(l.startswith('DISCONNECT') for l in b.lines): break
                 b.p.kill(); time.sleep(3); facts['refused_joins'] = facts.get('refused_joins', 0) + 1
         elif act == 'mark': pass
+        elif act == 'ping': shown = ping()
         elif who == 'console': s.cmd(act)
         else: bots[who].do(act)
         time.sleep(wait)
@@ -103,6 +127,7 @@ try:
                 if sum(r[3] + r[4] for r in b) > .45 * sum(map(sum, b)): break
         if os.environ.get('SYNC') and act != 'quit': sync(n)
         got = {n: [l for l in b.lines[before.get(n, 0):] if not l.startswith(('>', 'STAT')) and '~sync' not in l] for n, b in bots.items()}
+        if act == 'ping': got['list'] = shown
         f = open(s.logp, 'rb'); f.seek(cons)
         con = re.sub(r'\x1b\[[0-9;?]*[a-zA-Z]', '', f.read().decode('utf8', 'replace')).splitlines()
         log.append({'who': who, 'act': act, 'got': got, 'console': con})

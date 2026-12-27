@@ -14976,10 +14976,10 @@ index 43e894e..1cbffb9 100644
  }
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/inventory/data/ItemData.java b/src/main/java/org/mockbukkit/mockbukkit/inventory/data/ItemData.java
 new file mode 100644
-index 0000000..0d98d8c
+index 0000000..ddaacc9
 --- /dev/null
 +++ b/src/main/java/org/mockbukkit/mockbukkit/inventory/data/ItemData.java
-@@ -0,0 +1,363 @@
+@@ -0,0 +1,372 @@
 +package org.mockbukkit.mockbukkit.inventory.data;
 +
 +import com.google.gson.*;
@@ -15085,9 +15085,18 @@ index 0000000..0d98d8c
 +    public static Component component(Object v) {
 +        if(v instanceof String s) return Component.text(s);
 +        if(map(v).size()==1 && map(v).containsKey("")) return component(map(v).get(""));
-+        var tree=new Gson().toJsonTree(v);
++        var tree=new Gson().toJsonTree(plain(v));
 +        booleans(tree);
 +        return TEXT.deserializeFromTree(tree);
++    }
++    /** Lists of texts of several kinds hold plain ones in a compound with an empty name. */
++    private static Object plain(Object v) {
++        if(v instanceof List<?> l) return l.stream().map(ItemData::plain).toList();
++        if(!(v instanceof Map<?,?> m)) return v;
++        if(m.size()==1 && m.containsKey("")) return plain(m.get(""));
++        var out=new LinkedHashMap<Object,Object>();
++        m.forEach((k,x)->out.put(k,plain(x)));
++        return out;
 +    }
 +    private static void booleans(JsonElement json) {
 +        if(json.isJsonArray()) json.getAsJsonArray().forEach(ItemData::booleans);
@@ -20241,7 +20250,7 @@ index 38ddfa2..730e97d 100644
  
  	@Override
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/world/WorldMock.java b/src/main/java/org/mockbukkit/mockbukkit/world/WorldMock.java
-index 4131cfe..acbbdb6 100644
+index 4131cfe..3e7856d 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/world/WorldMock.java
 +++ b/src/main/java/org/mockbukkit/mockbukkit/world/WorldMock.java
 @@ -396,15 +396,13 @@ public class WorldMock implements World
@@ -20429,7 +20438,19 @@ index 4131cfe..acbbdb6 100644
  	}
  
  	@Override
-@@ -2001,15 +1986,13 @@ public class WorldMock implements World
+@@ -1846,10 +1831,7 @@ public class WorldMock implements World
+ 			return null;
+ 		}
+ 		GameRule<?> gameRule = GameRule.getByName(rule);
+-		if (gameRule == null)
+-		{
+-			return null;
+-		}
++		Preconditions.checkArgument(gameRule != null, "Unknown game rule: %s", rule);
+ 		return getGameRuleValue(gameRule).toString();
+ 	}
+ 
+@@ -2001,15 +1983,13 @@ public class WorldMock implements World
  	@Override
  	public @NotNull ChunkGenerationState getChunkGenerationState(int x, int z)
  	{
@@ -20447,7 +20468,7 @@ index 4131cfe..acbbdb6 100644
  	}
  
  	@Override
-@@ -2067,15 +2050,30 @@ public class WorldMock implements World
+@@ -2067,15 +2047,30 @@ public class WorldMock implements World
  	@Override
  	public @Nullable BiomeSearchResult locateNearestBiome(@NotNull Location origin, int radius, int horizontalInterval, int verticalInterval, @NotNull Biome... biomes)
  	{
@@ -20482,7 +20503,7 @@ index 4131cfe..acbbdb6 100644
  	}
  
  	@Override
-@@ -2164,15 +2162,14 @@ public class WorldMock implements World
+@@ -2164,15 +2159,14 @@ public class WorldMock implements World
  	@Override
  	public @Nullable Location locateNearestBiome(@NotNull Location origin, @NotNull Biome biome, int radius)
  	{
@@ -20501,7 +20522,7 @@ index 4131cfe..acbbdb6 100644
  	}
  
  	@Override
-@@ -2253,43 +2250,48 @@ public class WorldMock implements World
+@@ -2253,43 +2247,48 @@ public class WorldMock implements World
  	@Override
  	public boolean addPluginChunkTicket(int x, int z, Plugin plugin)
  	{
@@ -20562,7 +20583,7 @@ index 4131cfe..acbbdb6 100644
  	}
  
  	@Override
-@@ -2329,22 +2331,19 @@ public class WorldMock implements World
+@@ -2329,22 +2328,19 @@ public class WorldMock implements World
  	@Override
  	public Raid locateNearestRaid(Location location, int radius)
  	{
@@ -20588,7 +20609,7 @@ index 4131cfe..acbbdb6 100644
  	}
  
  	public boolean createExplosion(double x, double y, double z, float power, boolean setFire, boolean breakBlocks,
-@@ -2703,8 +2702,7 @@ public class WorldMock implements World
+@@ -2703,8 +2699,7 @@ public class WorldMock implements World
  	@Override
  	public DragonBattle getEnderDragonBattle()
  	{
@@ -20598,7 +20619,7 @@ index 4131cfe..acbbdb6 100644
  	}
  
  	@Override
-@@ -2716,8 +2714,7 @@ public class WorldMock implements World
+@@ -2716,8 +2711,7 @@ public class WorldMock implements World
  	@Override
  	public boolean setSpawnLocation(int x, int y, int z, float angle)
  	{
@@ -20608,7 +20629,7 @@ index 4131cfe..acbbdb6 100644
  	}
  
  	@Override
-@@ -2765,52 +2762,45 @@ public class WorldMock implements World
+@@ -2765,52 +2759,45 @@ public class WorldMock implements World
  	@Override
  	public int getViewDistance()
  	{
@@ -20668,7 +20689,7 @@ index 4131cfe..acbbdb6 100644
  	}
  
  	@Override
-@@ -2828,8 +2818,13 @@ public class WorldMock implements World
+@@ -2828,8 +2815,13 @@ public class WorldMock implements World
  	@Override
  	public @NotNull Spigot spigot()
  	{
@@ -20684,7 +20705,7 @@ index 4131cfe..acbbdb6 100644
  	}
  
  	@Override
-@@ -2853,8 +2848,7 @@ public class WorldMock implements World
+@@ -2853,8 +2845,7 @@ public class WorldMock implements World
  	@Override
  	public int getSimulationDistance()
  	{
@@ -20694,7 +20715,7 @@ index 4131cfe..acbbdb6 100644
  	}
  
  	@Override
-@@ -2916,36 +2910,31 @@ public class WorldMock implements World
+@@ -2916,36 +2907,31 @@ public class WorldMock implements World
  	@Override
  	public void playNote(@NotNull Location loc, @NotNull Instrument instrument, @NotNull Note note)
  	{
@@ -20736,7 +20757,7 @@ index 4131cfe..acbbdb6 100644
  	}
  
  	@Override
-@@ -2968,7 +2957,7 @@ public class WorldMock implements World
+@@ -2968,7 +2954,7 @@ public class WorldMock implements World
  	/**
  	 * Helper method for game rule migration in v1.21.11.
  	 */
@@ -20745,7 +20766,7 @@ index 4131cfe..acbbdb6 100644
  	{
  		if (gameRule instanceof GameRuleMock.LegacyGameRuleWrapperMock<?, ?>)
  		{
-@@ -2980,7 +2969,7 @@ public class WorldMock implements World
+@@ -2980,7 +2966,7 @@ public class WorldMock implements World
  		return (M) value;
  	}
  
@@ -20754,7 +20775,7 @@ index 4131cfe..acbbdb6 100644
  	{
  		if (rule instanceof GameRuleMock.LegacyGameRuleWrapperMock<?, ?>)
  		{
-@@ -3036,4 +3025,10 @@ public class WorldMock implements World
+@@ -3036,4 +3022,10 @@ public class WorldMock implements World
  		throw new UnimplementedOperationException();
  	}
  

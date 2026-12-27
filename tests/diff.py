@@ -10,6 +10,10 @@ def norm(l):
     l = l.replace('26.4.1-91-3e9f980', 'BUILD').replace('26.4.1-91-native', 'BUILD').replace('^[m', '').replace('^[38;2;255;255;255m', '')
     # Names and ids made at random.
     l = re.sub(r'(§[0-9a-fk-or]){6,}|\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b', 'ID', l)
+    l = re.sub(r'\b([A-Z]\w+@)[0-9a-f]{5,8}\b', r'\1ID', l)
+    # Animals and mobs of the ground around the arena, which is not the same on both servers.
+    e = re.match(r'ENT .*?x: (-?[\d.]+), y: (-?[\d.]+), z: (-?[\d.]+)', l)
+    if e and not (85 <= float(e[1]) <= 120 and 95 <= float(e[2]) <= 125 and 85 <= float(e[3]) <= 120): return ''
     # Pictures drawn with coloured text move all the time.
     if l.count('38;2;') > 60: l = re.sub(r'38;2;[\d;]+m', '#', l)
     if l.startswith('SCORE'): l = re.sub(r'\b\d+\b', 'N', l)

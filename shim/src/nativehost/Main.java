@@ -219,7 +219,7 @@ public final class Main {
             return switch (op) {
                 case "tick" -> { tick(); yield null; }
                 case "event" -> Events.handle((String) a.get(0), list(a.get(1)));
-                case "command" -> Host.server.run(a.get(0) == null ? Host.server.getConsoleSender() : Host.server.player(a.get(0)), (String) a.get(1));
+                case "command" -> run(a.get(0) == null ? Host.server.getConsoleSender() : Host.server.player(a.get(0)), (String) a.get(1));
                 case "tab" -> new ArrayList<Object>(complete(a));
                 case "ping" -> true;
                 case "stop" -> { stop(); yield null; }
@@ -233,6 +233,16 @@ public final class Main {
             // Listeners and commands change rarely: looked at once per second, and at once after commands.
             if (!op.equals("tick") && !op.equals("event") || ticks % 20 == 0) sync();
         }
+    }
+
+    /** A command its sender has no right to does not exist for him: the message is the one of the game. */
+    private static boolean run(org.bukkit.command.CommandSender s, String line) {
+        if (Host.server.run(s, line)) return true;
+        var red = net.kyori.adventure.text.format.NamedTextColor.RED;
+        if (s != null) s.sendMessage(net.kyori.adventure.text.Component.empty().append(net.kyori.adventure.text.Component.translatable("command.unknown.command", red))
+            .appendNewline().append(net.kyori.adventure.text.Component.text(line, red, net.kyori.adventure.text.format.TextDecoration.UNDERLINED))
+            .append(net.kyori.adventure.text.Component.translatable("command.context.here", red, net.kyori.adventure.text.format.TextDecoration.ITALIC)));
+        return false;
     }
 
     private static List<String> complete(List<Object> a) {

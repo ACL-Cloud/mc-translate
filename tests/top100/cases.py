@@ -14,7 +14,10 @@ c fill 90 99 90 115 99 115 minecraft:stone
 c fill 90 100 90 115 108 115 minecraft:air
 c tp alice0 100 100 100 0 0
 c tp bob0 103 100 100 90 0 @3
-c kill @e[type=item]
+c kill @e[type=!player] @2
+c kill @e[type=!player] @1
+c effect give @a minecraft:instant_health 1 5
+c effect give @a minecraft:saturation 3 20 @4
 c mark'''
 
 CASES = {
@@ -885,8 +888,10 @@ a say /maintenance on @3
 b sleep 1
 a say /maintenance whitelist
 a say /maintenance setmotd 1 1 &cClosed
+c ping
 a say /maintenance motd
 a say /maintenance off @3
+c ping
 a say /maintenance starttimer 1m @2
 a say /maintenance aborttimer
 a say /maintenance reload @2
