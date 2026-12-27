@@ -18,6 +18,9 @@ def norm(l):
     # Animals and mobs of the ground around the arena, which is not the same on both servers.
     e = re.match(r'ENT .*?x: (-?[\d.]+), y: (-?[\d.]+), z: (-?[\d.]+)', l)
     if e and not (85 <= float(e[1]) <= 120 and 95 <= float(e[2]) <= 125 and 85 <= float(e[3]) <= 120): return ''
+    # What the grass and leaves cleared away left on the ground.
+    if e and l.startswith('ENT Some(Item)') and not (96 <= float(e[1]) <= 108 and 96 <= float(e[3]) <= 108): return ''
+    l = re.sub(r'runs/top/(paper|dev|native)/', '', l); l = re.sub(r'(Mob ID: \D*)\d+$', r'\1N', l)
     # A title centred around the time left, which depends on when the test ran.
     if '» Restarting in' in l: l = 'CHAT ' + re.sub(r'\d+[dhms]( and)? ?', '', l[5:]).strip()
     # Pictures drawn with coloured text move all the time.
