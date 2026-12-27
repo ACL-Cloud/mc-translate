@@ -3,12 +3,14 @@ use crate::{
     api::pumpkin::plugin::{
         common::{BlockPos, GameMode},
         damage_types::DamageType,
+        entity_types::EntityType,
         gui::Gui,
         item_stack::ItemStack,
         player::{JavaKickOptions, PermissionLevel, Player, SocketTeardownPolicy},
         screens::Screen,
         server::{CommandSender, Server},
         sounds::SoundCategory,
+        statistics::StatisticCategory,
         text::TextComponent,
         uuid::Uuid,
         world::{self, BlockFlags, World, WorldDifficulty, WorldSpawnLocation},
@@ -151,6 +153,26 @@ pub fn player_info(p: &Player) -> V {
     V::List(vals![uuid(p.get_id()), p.get_name(), p.as_entity().get_id(), p.get_ip()])
 }
 
+fn category_of(name: &str) -> Result<StatisticCategory, String> {
+    use StatisticCategory::*;
+    Ok(match name {
+        "mined" => Mined, "crafted" => Crafted, "used" => Used, "broken" => Broken, "picked-up" => PickedUp, "dropped" => Dropped, "killed" => Killed, "killed-by" => KilledBy, "custom" => Custom,
+        _ => return Err(format!("no statistics named {name}")),
+    })
+}
+/// The number of the thing counted; entity types come by name.
+fn stat_id(v: &V) -> Result<i32, String> {
+    if v.str().is_empty() { return Ok(v.int() as i32); }
+    // The interface leaves the two last types out: players and fishing bobbers.
+    match v.str() { "player" => Some(EntityType::ZombifiedPiglin as i32 + 1), x => entity_type(x).map(|e| e as i32) }.ok_or_else(|| format!("no entity type named {}", v.str()))
+}
+
+/// What the menu opened by a plugin holds now.
+pub fn menu(who: &str) -> V {
+    let content = state().menus.lock().unwrap().get(who).cloned();
+    content.map_or(V::Null, |c| V::List((0..c.get_size()).map(|i| item(c.get_item(i))).collect()))
+}
+
 pub fn exec(op: &str, a: &[V]) -> R {
     let arg = |i: usize| a.get(i).unwrap_or(&V::Null);
     let id = arg(0).str();
@@ -247,6 +269,8 @@ pub fn exec(op: &str, a: &[V]) -> R {
         "p.get" => return get(&*player(id)?, arg(1).str()),
         "p.set" => set(&*player(id)?, arg(1).str(), arg(2))?,
         "p.sight" => { let (p, other) = (player(id)?, parse_uuid(arg(1).str()).and_then(|u| server().ok()?.get_player_by_uuid(u)).ok_or("player is not online")?); if arg(2).bool() { p.show_player(other) } else { p.hide_player(other) } }
+        "p.stat" => return Ok(player(id)?.get_statistic(category_of(arg(1).str())?, stat_id(arg(2))?).into()),
+        "p.setstat" => player(id)?.set_statistic(category_of(arg(1).str())?, stat_id(arg(2))?, arg(3).int() as i32),
         "p.mode" => return Ok(match player(id)?.get_gamemode() {
             GameMode::Survival => "SURVIVAL", GameMode::Creative => "CREATIVE", GameMode::Adventure => "ADVENTURE", GameMode::Spectator => "SPECTATOR",
         }.into()),
@@ -269,8 +293,14 @@ pub fn exec(op: &str, a: &[V]) -> R {
             crate::resend_commands();
         }
         "p.gui" => {
-            let size = arg(1).int() as u32;
-            let screen = match size { 9 => Screen::Generic9x1, 18 => Screen::Generic9x2, 27 => Screen::Generic9x3, 36 => Screen::Generic9x4, 45 => Screen::Generic9x5, 54 => Screen::Generic9x6, 5 => Screen::Hopper, _ => return Err(format!("menu of {size} slots is not supported")) };
+            let screen = match arg(1).str() {
+                "9" => Screen::Generic9x1, "18" => Screen::Generic9x2, "27" => Screen::Generic9x3, "36" => Screen::Generic9x4, "45" => Screen::Generic9x5, "54" => Screen::Generic9x6,
+                "WORKBENCH" => Screen::Crafting, "HOPPER" => Screen::Hopper, "DISPENSER" | "DROPPER" => Screen::Generic3x3, "ANVIL" => Screen::Anvil, "GRINDSTONE" => Screen::Grindstone,
+                "ENCHANTING" => Screen::Enchantment, "SMITHING" => Screen::Smithing, "LOOM" => Screen::Loom, "CARTOGRAPHY" => Screen::CartographyTable, "STONECUTTER" => Screen::Stonecutter,
+                "FURNACE" => Screen::Furnace, "BLAST_FURNACE" => Screen::BlastFurnace, "SMOKER" => Screen::Smoker, "BREWING" => Screen::BrewingStand, "SHULKER_BOX" => Screen::ShulkerBox,
+                "BARREL" => Screen::Generic9x3, "MERCHANT" => Screen::Merchant, "BEACON" => Screen::Beacon, "LECTERN" => Screen::Lectern, "CRAFTER" => Screen::Crafter3x3,
+                x => return Err(format!("menu {x} is not supported")),
+            };
             let gui = Gui::new(screen, text(arg(2).str()));
             for (i, v) in arg(3).list().iter().enumerate() { if let Some(s) = stack(v, None)? { gui.set_item(i as u32, s); } }
             // Clicks are answered by the plugins, one by one.
@@ -281,6 +311,7 @@ pub fn exec(op: &str, a: &[V]) -> R {
             p.open_gui(gui);
             state().menus.lock().unwrap().insert(id.into(), content);
         }
+        "p.guiall" => return Ok(menu(id)),
         "p.guiset" => if let Some(g) = state().menus.lock().unwrap().get(id) {
             g.set_item(arg(1).int() as u32, stack(arg(2), None)?);
         },

@@ -16,15 +16,18 @@ if os.path.isdir(os.environ.get('SEED_DIR', '')): shutil.copytree(os.environ['SE
 env = {}
 if kind == 'paper':
     os.makedirs(d + '/plugins/bStats', exist_ok=True); open(d + '/plugins/bStats/config.yml', 'w').write('enabled: false\n')
-    cache = T + '/work/paper-cache'
+    # Plugins without a release for the current version are compared on the version they were made for, joined through ViaVersion.
+    version = os.environ.get('PAPER', '26.4'); old = '' if version == '26.4' else '-' + version
+    if old and not any('viaversion' in j for j in jars): shutil.copy(T + '/top/jars/viaversion.jar', d + '/plugins/')
+    cache = T + '/work/paper-cache' + old
     if os.path.isdir(cache): 
         for n in ('cache', 'libraries', 'versions'): 
             if os.path.isdir(f'{cache}/{n}'): shutil.copytree(f'{cache}/{n}', f'{d}/{n}', copy_function=os.link)
     # Ground already made, by an earlier run without plugins (KEEP_WORLD=1).
-    if os.path.isdir(T + '/work/paper-world'): shutil.copytree(T + '/work/paper-world', d + '/world')
-    paper = [f for f in os.listdir('/opt/mc-qa/dl') if f.startswith('paper') and '26.4' in f and f.endswith('.jar')][0]
+    if os.path.isdir(T + '/work/paper-world' + old): shutil.copytree(T + '/work/paper-world' + old, d + '/world')
+    paper = [f'{x}/{f}' for x in ('/opt/mc-qa/dl', T + '/dl') for f in os.listdir(x) if f.startswith(f'paper-{version}') and f.endswith('.jar')][0]
     jdk = os.environ.get('PAPER_JDK') or [f'/opt/mc-qa/jdk/{x}' for x in sorted(os.listdir('/opt/mc-qa/jdk'))][-1]
-    cmd = [jdk + '/bin/java', '-Xms1G', '-Xmx1G', '-jar', '/opt/mc-qa/dl/' + paper, 'nogui']
+    cmd = [jdk + '/bin/java', '-Xms1G', '-Xmx1G', '-jar', paper, 'nogui']
 else:
     shutil.copy(os.environ.get('BRIDGE', T + '/bin/plugin_bridge.so'), d + '/plugins/plugin_bridge.so')
     env = {'PLUGIN_TRANSLATOR': os.environ.get('PLUGIN_TRANSLATOR', f'unix:{T}/run/translate.sock'), 'PLUGIN_BRIDGE_STATS': '1'}
@@ -100,10 +103,10 @@ finally:
     time.sleep(.5); facts['stop'] = s.stop()
 json.dump(log, open(out + '/chat.json', 'w'), indent=1, ensure_ascii=False); json.dump(facts, open(out + '/facts.json', 'w'), indent=1)
 open(out + '/console.txt', 'w').write(s.text())
-if kind == 'paper' and not os.path.isdir(T + '/work/paper-cache'):
+if kind == 'paper' and not os.path.isdir(cache):
     for n in ('cache', 'libraries', 'versions'):
-        if os.path.isdir(f'{d}/{n}'): shutil.copytree(f'{d}/{n}', f'{T}/work/paper-cache/{n}')
-if os.environ.get('KEEP_WORLD'): shutil.copytree(d + '/world', T + '/work/paper-world', ignore=shutil.ignore_patterns('playerdata', 'stats', 'advancements', 'session.lock', 'players'))
+        if os.path.isdir(f'{d}/{n}'): shutil.copytree(f'{d}/{n}', f'{cache}/{n}')
+if os.environ.get('KEEP_WORLD'): shutil.copytree(d + '/world', T + '/work/paper-world' + old, ignore=shutil.ignore_patterns('playerdata', 'stats', 'advancements', 'session.lock', 'players'))
 if os.environ.get('SLIM'):
     for n in ('cache', 'libraries', 'versions', 'world', 'plugins/.translated'): shutil.rmtree(f'{d}/{n}', ignore_errors=True)
 for l in log:

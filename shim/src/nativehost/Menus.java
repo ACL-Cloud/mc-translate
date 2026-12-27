@@ -12,7 +12,7 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryView;
 import org.bukkit.inventory.ItemStack;
 
-/** Chest menus made by plugins: the content lives here, the server shows it and reports clicks. */
+/** Menus opened by plugins: the content lives here, the server shows it, reports clicks and what players put or took. */
 final class Menus {
     static final class Open {
         Inventory inv;
@@ -23,7 +23,6 @@ final class Menus {
     private Menus() {}
 
     static InventoryView open(NPlayer p, Inventory inv) {
-        if (inv instanceof NInventory) throw new UnsupportedOperationException("Opening the inventory of another player is not supported");
         close(p, false);
         InventoryView v = p.baseOpen(inv);
         if (v == null || v.getTopInventory() != inv) return v;
@@ -32,17 +31,33 @@ final class Menus {
         o.view = v;
         o.sent = items(inv);
         p.menu = o;
-        Host.call("p.gui", p.getUniqueId().toString(), inv.getSize(), json(v.title()), o.sent);
+        Host.call("p.gui", p.getUniqueId().toString(), inv.getType() == InventoryType.PLAYER ? "36" : inv.getType() == InventoryType.CHEST || inv.getType() == InventoryType.ENDER_CHEST ? "" + inv.getSize() : inv.getType().name(), json(v.title()), o.sent);
         return v;
     }
 
     static List<Object> items(Inventory inv) {
         List<Object> l = new ArrayList<>();
-        for (ItemStack s : inv.getContents()) l.add(item(s));
+        ItemStack[] all = inv.getContents();
+        // The menu showing a player's inventory has the 36 slots a chest can have.
+        for (int n = 0; n < (inv.getType() == InventoryType.PLAYER ? 36 : all.length); n++) l.add(item(all[n]));
         return l;
     }
 
+    /** Takes over what the player moved in the menu since last time. */
+    static void pull(NPlayer p, Object content) {
+        Open o = p.menu;
+        if (o == null || content == null) return;
+        List<Object> now = list(content), mine = items(o.inv);
+        for (int n = 0; n < now.size() && n < o.sent.size(); n++) {
+            if (java.util.Objects.equals(now.get(n), o.sent.get(n))) continue;
+            // A plugin that changed the same slot meanwhile wins, its item is sent by refresh.
+            if (java.util.Objects.equals(mine.get(n), o.sent.get(n))) o.inv.setItem(n, item(now.get(n)));
+            o.sent.set(n, now.get(n));
+        }
+    }
+
     static void close(NPlayer p, boolean tell) {
+        if (tell && p.menu != null) pull(p, Host.call("p.guiall", p.getUniqueId().toString()));
         if (p.menu == null) {
             if (tell) Host.call("p.closegui", p.getUniqueId().toString());
             return;
@@ -67,7 +82,8 @@ final class Menus {
     }
 
     /** @return true when the click must be refused by the server. */
-    static boolean click(NPlayer p, String type, int raw, int button) {
+    static boolean click(NPlayer p, String type, int raw, int button, Object content) {
+        pull(p, content);
         Open o = p.menu;
         if (o == null) return false;
         ClickType ct;

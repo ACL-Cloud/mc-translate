@@ -74,6 +74,8 @@ public final class Blocks {
     }
 
     public static Def of(String name) { if (states == null) load(); return NAMES.get(name.startsWith("minecraft:") ? name.substring(10) : name); }
+    /** In the order of the registry. */
+    static java.util.List<Def> sorted() { if (states == null) load(); return NAMES.values().stream().sorted(java.util.Comparator.comparingInt(d -> d.first)).toList(); }
     public static Def of(int id) { if (states == null) load(); return states[id]; }
 
     /** Full text of a state: "minecraft:oak_log[axis=y]". */

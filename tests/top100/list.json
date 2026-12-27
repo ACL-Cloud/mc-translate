@@ -1045,11 +1045,11 @@
   "servers": 4448,
   "basis": "bstats",
   "source": "mr:dynmap",
-  "mc": "1.19.4",
-  "version": "3.5-spigot",
-  "size": 10158429,
-  "sha256": "5440c3c4822e0d7dd6c2de5e382f396d03529cd6ac0cee5d68feb04a64a58803",
-  "url": "https://cdn.modrinth.com/data/fRQREgAc/versions/YsFoYsPV/Dynmap-3.5-spigot.jar",
+  "mc": "1.21.4",
+  "version": "3.7-beta-8",
+  "size": 11659463,
+  "sha256": "87c6035c2cb73bf22fc34ca738cb21a2db89ab5f30bd1071cd8090802a1c78bc",
+  "url": "https://cdn.modrinth.com/data/fRQREgAc/versions/ImNNT17B/Dynmap-3.7-beta-8-spigot.jar",
   "yml": [
    "plugin.yml"
   ],
@@ -1417,12 +1417,12 @@
   "basis": "bstats",
   "source": "mr:lagfixer",
   "mc": "26.3",
-  "version": "1.7.2-folia",
-  "size": 617823,
-  "sha256": "cdc78970e93077051fd9e9f13a4297a3fbc69284c69ec15f5b1ec5ee7897caa9",
-  "url": "https://cdn.modrinth.com/data/fD1X4Kwd/versions/1E3uHH5Z/LagFixer-1.7.2-folia.jar",
+  "version": "1.7.2",
+  "size": 0,
+  "sha256": "a126f7542db2e84ed6678ac4f447424e677934249b6a65bc048542b43bdbece1",
+  "url": "https://cdn.modrinth.com/data/fD1X4Kwd/versions/HgUPBmbu/LagFixer-1.7.2.jar",
   "yml": [
-   "paper-plugin.yml"
+   "plugin.yml"
   ],
   "rank": 92
  },

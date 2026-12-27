@@ -429,11 +429,11 @@ public final class Events {
                 return e.getRespawnLocation().equals(at) ? null : place(e.getRespawnLocation());
             }
             case "click" -> {
-                return Menus.click(s.player(a.get(0)), (String) a.get(1), i(a.get(2)), i(a.get(3)));
+                return Menus.click(s.player(a.get(0)), (String) a.get(1), i(a.get(2)), i(a.get(3)), a.get(4));
             }
             case "close" -> {
                 NPlayer p = s.player(a.get(0));
-                if (p != null && p.menu != null) Menus.close(p, false);
+                if (p != null && p.menu != null) { Menus.pull(p, a.get(1)); Menus.close(p, false); }
                 return null;
             }
             case "console" -> {
@@ -465,7 +465,8 @@ public final class Events {
     private static Object chat(NPlayer p, String message) {
         NServer s = Host.server;
         ChatRenderer renderer = ChatRenderer.defaultRenderer();
-        boolean custom = false, cancelled = false;
+        // The server would show the account name.
+        boolean custom = !p.displayName().equals(Component.text(p.getName())), cancelled = false;
         if (used(AsyncPlayerChatEvent.class)) {
             AsyncPlayerChatEvent e = new AsyncPlayerChatEvent(false, p, message, new HashSet<Player>(s.getOnlinePlayers()));
             String format = e.getFormat();

@@ -7,7 +7,7 @@ FAST=1 repo/shim/build.sh $T/repo/shim $MB $LIBS $EXTRA $T/work/shim $JDK || exi
 rm -rf libs-clean; python3 -I repo/tools/clean_libs.py libs libs-clean
 cp=$T/work/shim/classes$(ls $T/libs/*.jar | sed 's/^/:/' | tr -d '\n'); repo/tools/prep/build.sh $T/work/prep "$cp" $JDK/bin || exit 1
 ln -sfn $T/work/prep home/prep; ln -sfn $T/repo/adapters home/adapters; ln -sfn $T/captured home/captured
-i=(); for d in $(find work/agent work/agent-base -name reachability-metadata.json); do i+=(--input-dir=$(dirname $d)); done
+# Copies: a rehearsal that was cut short leaves its lock.
+rm -rf work/agent-in; i=(); n=0; for f in $(find work/agent work/agent-base -name reachability-metadata.json -size +0); do d=work/agent-in/$((n++)); mkdir -p $d; cp $f $d; i+=(--input-dir=$d); done
 mkdir -p work/agent-all; $JDK/bin/native-image-utils generate "${i[@]}" --output-dir=work/agent-all || exit 1
 python3 -I repo/tools/meta.py work/agent-all/reachability-metadata.json work/shim/classes home/meta/reachability-metadata.json libs/paper-api-*.jar
-repo/tests/svc.sh; sleep 3

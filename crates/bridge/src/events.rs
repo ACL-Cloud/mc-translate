@@ -367,13 +367,14 @@ pub fn handle(event_id: u32, e: &Event) -> Result<(), ()> {
                 ClickType::Middle => "MIDDLE", ClickType::Drop => "DROP", ClickType::ControlDrop => "CONTROL_DROP", ClickType::DoubleClick => "DOUBLE_CLICK",
                 ClickType::NumberKey => "NUMBER_KEY", ClickType::Unknown => "UNKNOWN",
             };
-            if let Some(r) = ask("click", vec![id(&d.player), kind.into(), i32::from(d.raw_slot).into(), d.hotbar_button.into()]) { d.cancelled |= r.bool(); }
+            if let Some(r) = ask("click", vec![id(&d.player), kind.into(), i32::from(d.raw_slot).into(), d.hotbar_button.into(), crate::ops::menu(&uuid(d.player.get_id()))]) { d.cancelled |= r.bool(); }
             e.set_inventory_click(d)?;
         }
         21 => {
             let d = e.get_inventory_close()?;
             let who = uuid(d.player.get_id());
-            if state().menus.lock().unwrap().remove(&who).is_some() { ask("close", vals![who]); }
+            let content = crate::ops::menu(&who);
+            if state().menus.lock().unwrap().remove(&who).is_some() { ask("close", vals![who, content]); }
         }
         22 => {
             let mut d = e.get_server_command()?;

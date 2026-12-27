@@ -41,9 +41,13 @@ public class NPlayer extends org.bukkit.craftbukkit.entity.CraftHumanEntity {
         super(server, name, uuid);
         this.id = uuid.toString();
         this.entityId = entityId;
-        int c = ip.lastIndexOf(':');
-        this.address = new InetSocketAddress(ip.isEmpty() ? "127.0.0.1" : ip, 0);
+        // "1.2.3.4:5678", "[::1]:5678" or without port.
+        var m = java.util.regex.Pattern.compile("/?(?:\\[(.+)]|([^:]+)|(.*:.*:.*?))(?::(\\d+))?").matcher(ip);
+        boolean ok = m.matches();
+        String host = !ok ? "" : m.group(1) != null ? m.group(1) : m.group(2) != null ? m.group(2) : m.group(3);
+        this.address = new InetSocketAddress(host.isEmpty() ? "127.0.0.1" : host, ok && m.group(4) != null ? Integer.parseInt(m.group(4)) : 0);
         this.inventory = new NInventory(this);
+        this.statistics = new NStatistics(id);
         this.live = true;
         this.entityLink = new NEntityLink(this);
     }
