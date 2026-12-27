@@ -244,6 +244,9 @@ fn run(program: &Path, dir: &Path, jars: &[PathBuf]) -> Result<(), String> {
     let tmp = dir.join(".translated/tmp");
     let _ = std::fs::remove_dir_all(&tmp);
     std::fs::create_dir_all(&tmp).map_err(s)?;
+    // Plugins expect the server's list of command aliases to be there, and some add theirs.
+    let aliases = server.join("commands.yml");
+    if !aliases.exists() { std::fs::write(&aliases, "command-block-overrides: []\nignore-vanilla-permissions: false\naliases:\n  icanhasbukkit:\n  - version $1-\n").map_err(s)?; }
     let mut cmd = Process::new(program);
     cmd.arg(format!("-Xmx{memory}m")).arg(format!("-Djava.io.tmpdir={}", tmp.display())).arg(short).arg(dir).args(jars).current_dir(&server).env_clear()
         .env("PATH", "").env("HOME", dir).env("LANG", "C.UTF-8").env("TZ", std::env::var("TZ").unwrap_or_default())
