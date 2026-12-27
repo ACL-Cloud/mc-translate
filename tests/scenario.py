@@ -20,6 +20,8 @@ if kind == 'paper':
     if os.path.isdir(cache): 
         for n in ('cache', 'libraries', 'versions'): 
             if os.path.isdir(f'{cache}/{n}'): shutil.copytree(f'{cache}/{n}', f'{d}/{n}', copy_function=os.link)
+    # Ground already made, by an earlier run without plugins (KEEP_WORLD=1).
+    if os.path.isdir(T + '/work/paper-world'): shutil.copytree(T + '/work/paper-world', d + '/world')
     paper = [f for f in os.listdir('/opt/mc-qa/dl') if f.startswith('paper') and '26.4' in f and f.endswith('.jar')][0]
     jdk = os.environ.get('PAPER_JDK') or [f'/opt/mc-qa/jdk/{x}' for x in sorted(os.listdir('/opt/mc-qa/jdk'))][-1]
     cmd = [jdk + '/bin/java', '-Xms1G', '-Xmx1G', '-jar', '/opt/mc-qa/dl/' + paper, 'nogui']
@@ -59,16 +61,20 @@ class Bot:
     def __init__(b, name):
         b.name = name; b.lines = []
         # The client adds a number to the name.
-        b.p = subprocess.Popen(['nice', '-n', '19', 'taskset', '-c', '4-11', '/opt/mc-qa/bin/mcqa-26.4'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+        b.p = subprocess.Popen(['nice', '-n', '19', 'taskset', '-c', '4-11', T + '/bin/robot'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
                                env=dict(os.environ, BOTS='1', MODE='ctl', NAME=name, SERVER=f'127.0.0.1:{PORT}', RUST_LOG='error'))
         threading.Thread(target=lambda: [b.lines.append(l.rstrip('\n')) for l in b.p.stdout], daemon=True).start()
         t = time.time()
         while not any(l.startswith('SPAWN') for l in b.lines) and time.time() - t < 60: time.sleep(.1)
     def do(b, l): b.p.stdin.write(l + '\n'); b.p.stdin.flush()
 bots, log = {}, []
+def sync(n):
+    """Waits until the server's main thread has done everything asked so far and every player has been told."""
+    s.cmd('tellraw @a {"text":"~sync %d"}' % n); t = time.time()
+    while time.time() - t < 20 and not all(b.p.poll() is not None or any(f'~sync {n}' in l for l in b.lines[-400:]) for b in bots.values()): time.sleep(.02)
 def seen(): return {n: len(b.lines) for n, b in bots.items()}
 try:
-    for st in steps:
+    for n, st in enumerate(steps):
         who, act = st[0], st[1]; wait = st[2] if len(st) > 2 else 1.0
         before = seen(); cons = os.path.getsize(s.logp)
         if act == 'join':
@@ -77,10 +83,12 @@ try:
                 bots[who] = b = Bot(who); time.sleep(3)
                 if not any(l.startswith('DISCONNECT') for l in b.lines): break
                 b.p.kill(); time.sleep(3); facts['refused_joins'] = facts.get('refused_joins', 0) + 1
+        elif act == 'mark': pass
         elif who == 'console': s.cmd(act)
         else: bots[who].do(act)
         time.sleep(wait)
-        got = {n: [l for l in b.lines[before.get(n, 0):] if not l.startswith(('>', 'STAT'))] for n, b in bots.items()}
+        if os.environ.get('SYNC') and act != 'quit': sync(n)
+        got = {n: [l for l in b.lines[before.get(n, 0):] if not l.startswith(('>', 'STAT')) and '~sync' not in l] for n, b in bots.items()}
         f = open(s.logp, 'rb'); f.seek(cons)
         con = re.sub(r'\x1b\[[0-9;?]*[a-zA-Z]', '', f.read().decode('utf8', 'replace')).splitlines()
         log.append({'who': who, 'act': act, 'got': got, 'console': con})
@@ -95,6 +103,7 @@ open(out + '/console.txt', 'w').write(s.text())
 if kind == 'paper' and not os.path.isdir(T + '/work/paper-cache'):
     for n in ('cache', 'libraries', 'versions'):
         if os.path.isdir(f'{d}/{n}'): shutil.copytree(f'{d}/{n}', f'{T}/work/paper-cache/{n}')
+if os.environ.get('KEEP_WORLD'): shutil.copytree(d + '/world', T + '/work/paper-world', ignore=shutil.ignore_patterns('playerdata', 'stats', 'advancements', 'session.lock', 'players'))
 if os.environ.get('SLIM'):
     for n in ('cache', 'libraries', 'versions', 'world', 'plugins/.translated'): shutil.rmtree(f'{d}/{n}', ignore_errors=True)
 for l in log:

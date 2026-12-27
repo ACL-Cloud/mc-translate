@@ -24,6 +24,7 @@ mod worlds;
 pub use entities::info;
 type R = Result<V, String>;
 
+pub static FOOD_SET: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub fn text(json: &str) -> TextComponent { TextComponent::from_json(json).unwrap_or_else(|_| TextComponent::text(json)) }
 
 pub fn uuid(u: Uuid) -> String {
@@ -224,6 +225,7 @@ pub fn exec(op: &str, a: &[V]) -> R {
         }
         "p.get" => return get(&*player(id)?, arg(1).str()),
         "p.set" => set(&*player(id)?, arg(1).str(), arg(2))?,
+        "p.sight" => { let (p, other) = (player(id)?, parse_uuid(arg(1).str()).and_then(|u| server().ok()?.get_player_by_uuid(u)).ok_or("player is not online")?); if arg(2).bool() { p.show_player(other) } else { p.hide_player(other) } }
         "p.mode" => return Ok(match player(id)?.get_gamemode() {
             GameMode::Survival => "SURVIVAL", GameMode::Creative => "CREATIVE", GameMode::Adventure => "ADVENTURE", GameMode::Spectator => "SPECTATOR",
         }.into()),
@@ -350,7 +352,12 @@ fn set(p: &Player, what: &str, v: &V) -> Result<(), String> {
     let (n, f) = (v.int() as i32, v.num() as f32);
     match what {
         "health" => p.set_health(f),
-        "food" => p.set_food_level(n.clamp(0, 20) as u8),
+        "food" => {
+            // Food given by a plugin raises no event, else a plugin which sets it in that event never ends.
+            FOOD_SET.store(true, std::sync::atomic::Ordering::Relaxed);
+            p.set_food_level(n.clamp(0, 20) as u8);
+            FOOD_SET.store(false, std::sync::atomic::Ordering::Relaxed);
+        }
         "saturation" => p.set_saturation(f),
         "exhaustion" => p.set_exhaustion(f),
         "level" => p.set_experience_level(n),

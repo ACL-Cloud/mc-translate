@@ -214,6 +214,12 @@ public final class WorldEdit implements BukkitImplAdapter {
     @Override public OptionalInt getInternalBlockStateId(BlockData d) { int id = Blocks.id(d.getAsString()); return id < 0 ? OptionalInt.empty() : OptionalInt.of(id); }
     @Override public OptionalInt getInternalBlockStateId(BlockState s) { int id = id(s); return id < 0 ? OptionalInt.empty() : OptionalInt.of(id); }
     @Override public boolean clearContainerBlockContents(World w, BlockVector3 p) { return Blocks.of(Blocks.at(w.getName(), p.x(), p.y(), p.z())).entity(); }
+    @Override public void initializeRegistries() {
+        for (org.bukkit.block.Biome b : Registry.BIOME) {
+            String k = b.getKey().toString();
+            if (BiomeType.REGISTRY.get(k) == null) BiomeType.REGISTRY.register(k, new BiomeType(k));
+        }
+    }
     @Override public void setBiome(Location l, BiomeType b) {
         org.bukkit.block.Biome x = Registry.BIOME.get(NamespacedKey.fromString(b.id()));
         if (x != null) l.getWorld().setBiome(l, x);

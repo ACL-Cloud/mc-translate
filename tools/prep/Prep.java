@@ -12,7 +12,7 @@ import org.objectweb.asm.commons.*;
  * - a class present in two plugins with other content is renamed in the later one, by whole package;
  * - calls that depend on class loaders go to nativehost.Loading;
  * - constants and interfaces changed since the plugin was written are updated, like the original server does.
- * CAPTURED_DIR/jarname/ holds jars and classes this plugin loads by itself, seen in a rehearsal.
+ * CAPTURED_DIR/key/ holds jars and classes this plugin loads by itself, seen in a rehearsal.
  */
 public final class Prep {
     record Member(String name, String desc) {}
@@ -43,6 +43,13 @@ public final class Prep {
     interface Entry { void at(String name, byte[] b) throws IOException; }
     static void read(InputStream in, Entry e) throws IOException {
         try (ZipInputStream z = new ZipInputStream(new BufferedInputStream(in))) { for (ZipEntry x; (x = z.getNextEntry()) != null;) if (!x.isDirectory()) e.at(x.getName(), z.readAllBytes()); }
+    }
+    /** Names a plugin file whatever its owner called it (see also nativehost.PluginLoading). */
+    static String key(ZipFile z, File f) throws IOException {
+        ZipEntry y = z.getEntry("paper-plugin.yml");
+        if (y == null) y = z.getEntry("plugin.yml");
+        if (y == null) throw new IOException(f.getName() + ": no plugin.yml");
+        return Long.toHexString(y.getCrc()) + "-" + f.length();
     }
     static String strip(String n) { return n.substring(0, n.length() - 6); }
 
@@ -263,7 +270,7 @@ public final class Prep {
         Path out = Path.of(a[2]), cap = Path.of(a[3]);
         Files.createDirectories(out);
         List<Adapter> adapters = new ArrayList<>();
-        Path dir = Path.of(a[1]).resolveSibling("../../adapters").normalize();
+        Path dir = Path.of(System.getProperty("adapters"));
         if (Files.isDirectory(dir)) try (var s = Files.list(dir)) { for (Path d : (Iterable<Path>) s.sorted()::iterator) if (Files.exists(d.resolve("adapter.txt"))) adapters.add(new Adapter(d)); }
         List<Plugin> all = new ArrayList<>();
         Map<String, byte[]> taken = new HashMap<>();
@@ -271,13 +278,10 @@ public final class Prep {
             Plugin p = new Plugin();
             p.name = Path.of(a[i]).getFileName().toString();
             try (ZipFile z = new ZipFile(a[i])) {
-                ZipEntry y = z.getEntry("paper-plugin.yml");
-                if (y == null) y = z.getEntry("plugin.yml");
-                if (y == null) throw new IOException(p.name + ": no plugin.yml");
-                p.key = Long.toHexString(y.getCrc()) + "-" + new File(a[i]).length();
+                p.key = key(z, new File(a[i]));
             }
             add(p, new FileInputStream(a[i]));
-            Path c = cap.resolve(p.name);
+            Path c = cap.resolve(p.key);
             if (Files.isDirectory(c)) try (var s = Files.walk(c)) {
                 for (Path f : (Iterable<Path>) s.filter(Files::isRegularFile).sorted()::iterator) {
                     if (f.toString().endsWith(".jar")) add(p, Files.newInputStream(f));

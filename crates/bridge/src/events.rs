@@ -229,16 +229,15 @@ pub fn handle(event_id: u32, e: &Event) -> Result<(), ()> {
             let mut d = e.get_player_command_preprocess()?;
             let first = d.command.trim_start_matches('/').split(' ').next().unwrap_or("").trim_start_matches("minecraft:").to_string();
             if first == "tp" || first == "teleport" { *state().teleport_command.lock().unwrap() = Some(Instant::now()); }
-            let slash = d.command.starts_with('/');
-            let line = if slash { d.command.clone() } else { format!("/{}", d.command) };
-            if let Some(r) = ask("command", vec![id(&d.player), line.into()]) {
+            // The server gives what follows the first slash: "//wand" arrives as "/wand".
+            if let Some(r) = ask("command", vec![id(&d.player), format!("/{}", d.command).into()]) {
                 d.cancelled |= r.at(0).bool();
                 let c = r.at(1).str();
-                d.command = if slash { c.into() } else { c.strip_prefix('/').unwrap_or(c).into() };
+                d.command = c.strip_prefix('/').unwrap_or(c).into();
             }
             // Plugin commands come before those of the server, whatever their name.
             if !d.cancelled {
-                let c = d.command.trim_start_matches('/').to_string();
+                let c = d.command.clone();
                 let first = c.split(' ').next().unwrap_or("").to_lowercase();
                 if crate::is_plugin_command(&first) {
                     crate::log(1, &format!("{} issued server command: /{c}", d.player.get_name()));
@@ -471,7 +470,8 @@ pub fn handle(event_id: u32, e: &Event) -> Result<(), ()> {
         42 => {
             let mut d = e.get_server_list_ping()?;
             if let Some(r) = ask("server-list-ping", vals![d.hostname.as_str(), d.address.host.as_str(), d.motd.to_json(), d.max_players, d.num_players, d.favicon.as_deref()]).filter(|r| !r.list().is_empty()) {
-                d.motd = text(r.at(1).str()); d.max_players = r.at(2).int() as u32;
+                d.motd = text(r.at(1).str()); d.max_players = r.at(2).int() as u32; d.num_players = r.at(3).int() as u32;
+                d.favicon = (!r.at(4).is_null()).then(|| r.at(4).str().to_owned());
                 e.set_server_list_ping(d)?;
             }
         }
@@ -1105,7 +1105,7 @@ pub fn handle(event_id: u32, e: &Event) -> Result<(), ()> {
                 e.set_slime_split(d)?;
             }
         }
-        135 => {
+        135 if !ops::FOOD_SET.load(std::sync::atomic::Ordering::Relaxed) => {
             let mut d = e.get_food_level_change()?;
             if let Some(r) = ask("food-level-change", vals![row(None,d.entity_id), i32::from(d.food_level)]).filter(|r| !r.list().is_empty()) {
                 d.cancelled |= r.at(0).bool(); d.food_level = r.at(1).int() as u8;

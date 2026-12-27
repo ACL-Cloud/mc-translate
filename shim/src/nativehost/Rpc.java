@@ -94,7 +94,7 @@ public final class Rpc {
                     CompletableFuture<Frame> w = waiting.remove(id);
                     if (w != null) w.complete(f);
                     else inbox.put(f);
-                } else if (op.startsWith("pkt.") || op.equals("event") && args.get(0).equals("async-player-pre-login")) PACKETS.execute(() -> packet(f));
+                } else if (op.startsWith("pkt.") || op.equals("event") && ASYNC.contains(args.get(0))) PACKETS.execute(() -> packet(f));
                 else inbox.put(f);
             }
         } catch (Throwable e) {
@@ -103,6 +103,8 @@ public final class Rpc {
         }
     }
 
+    /** Events Paper fires outside the main thread. */
+    private static final java.util.Set<Object> ASYNC = java.util.Set.of("async-player-pre-login", "server-list-ping");
     /** Packets do not wait for the plugin main thread: it may itself wait for something that sends packets. */
     private static final java.util.concurrent.ExecutorService PACKETS = java.util.concurrent.Executors.newCachedThreadPool(r -> { Thread t = new Thread(r, "host-packets"); t.setDaemon(true); return t; });
     /** Request a thread other than the main one is answering. */
@@ -150,7 +152,11 @@ public final class Rpc {
         }
     }
 
+    /** Development: shows what the plugins ask. */
+    private static final boolean TRACE = System.getProperty("nativehost.trace") != null;
+
     public void cast(String op, Object... args) {
+        if (TRACE) System.err.println("cast " + op + " " + java.util.Arrays.asList(args));
         send(CAST, 0, parent(), op, java.util.Arrays.asList(args));
     }
 
@@ -162,6 +168,7 @@ public final class Rpc {
 
     /** Asks the server and waits for the answer (20 s at most). */
     public Object call(String op, Object... args) {
+        if (TRACE) System.err.println("call " + op + " " + java.util.Arrays.asList(args));
         int id = ids.incrementAndGet();
         boolean onMain = Thread.currentThread() == main;
         Frame r = null;

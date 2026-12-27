@@ -191,6 +191,7 @@ fn load() -> Result<(), String> {
     let t = Instant::now();
     let r = translate::prepare(&dir)?;
     for (name, why) in &r.refused { log(3, &format!("Could not load plugin '{name}': {why}")); }
+    for (name, what) in r.notes.iter().filter(|(_, what)| what != "works") { log(2, &format!("Plugin '{name}': {what}")); }
     let Some(program) = r.program else { return Ok(()) };
     log(1, &format!("{} plugin(s) ready in {:.1} s", r.jars.len(), t.elapsed().as_secs_f32()));
     let (tx, rx) = channel();

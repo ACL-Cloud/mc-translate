@@ -43,7 +43,7 @@ public class Loader extends URLClassLoader {
     private void capture(URL u) {
         if (CAPTURE == null || unit == null || u == null || this instanceof PluginLoading.Unit && u.getPath().equals(unit.jar.toURI().getPath())) return;
         try {
-            Path dir = Path.of(CAPTURE, unit.jar.getName());
+            Path dir = Path.of(CAPTURE, unit.key);
             if (u.getProtocol().equals("file")) {
                 Path from = Path.of(u.toURI());
                 if (!Files.isRegularFile(from)) return;

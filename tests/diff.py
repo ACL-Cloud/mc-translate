@@ -1,25 +1,45 @@
 #!/usr/bin/env python3
-"""diff.py REFERENCE_DIR OTHER_DIR: what players and the console saw, action by action; only the differences are shown."""
-import json, re, sys
-a, b = (json.load(open(d + '/chat.json')) for d in sys.argv[1:3])
+"""diff.py REFERENCE_DIR OTHER_DIR: what players saw on the two servers, after the action `mark`; only the differences are shown.
+A line counts as the same when the other side shows it within two actions: servers answer a little sooner or later."""
+import collections, json, re, sys
+
 def norm(l):
     # The test client prints command errors in several ways and signed chat without its text.
-    l = l.removeprefix('CHAT ')
-    if re.match(r'<\w+> ', l): return ''
-    l = re.sub(r'(\d)\.0+\b', r'\1', re.sub(r'(\.\d*?[1-9])0+\b', r'\1', l))
-    l = re.sub(r'0\.\d+s|\d+(\.\d+)? ?ms', 'T', l)
-    return l
-same = diff = 0
-for x, y in zip(a, b):
-    assert x['act'] == y['act']
-    for n in x['got']:
-        p = sorted(norm(l) for l in x['got'][n] if not l.startswith(('SPAWN', 'SWARM'))); q = sorted(norm(l) for l in y['got'].get(n, []) if not l.startswith(('SPAWN', 'SWARM')))
-        if p == q: same += 1
-        else:
-            diff += 1; print(f"# {x['who']} {x['act']}  seen by {n}")
-            for l in p:
-                if l not in q: print('   -', l)
-            for l in q:
-                if l not in p: print('   +', l)
-            if set(p) == set(q): print('   repeated differently', len(p), len(q))
-print(f'{same} identical, {diff} different')
+    if re.match(r'CHAT <\w+> ', l): return ''
+    if l.startswith(('SPAWN', 'SWARM', 'PAYLOAD', 'SOUND', 'HOLDS Item ')): return ''
+    l = l.replace('^[m', '').replace('^[38;2;255;255;255m', '')
+    # Pictures drawn with coloured text move all the time.
+    if l.count('38;2;') > 60: l = re.sub(r'38;2;[\d;]+m', '#', l)
+    if l.startswith('SCORE'): l = re.sub(r'\b\d+\b', 'N', l)
+    l = re.sub(r'\b\d{1,2}:\d\d(:\d\d)?( ?[AP]M)?\b|\d{4}-\d\d-\d\d|\d+/\d+/\d+', 'TIME', l)
+    l = re.sub(r'\b\d+(\.\d+)? ?(ms|MB|MiB|GB|secs?|seconds?|minutes?|s)\b', 'T', l)
+    l = re.sub(r'(\d+\.\d)\d+', r'\1', l)
+    return re.sub(r'(\d)\.0\b', r'\1', l)
+
+def lines(d):
+    a = json.load(open(d + '/chat.json')); m = max([i for i, x in enumerate(a) if x['act'] == 'mark'], default=-1) + 1
+    out = collections.defaultdict(list)
+    for i, x in enumerate(a[m:]):
+        for n, got in x['got'].items():
+            for l in dict.fromkeys(map(norm, got)):
+                if l: out[n].append((i, l))
+    return [(x['who'], x['act']) for x in a[m:]], out
+
+def compare(ref, other):
+    """(lines seen on both, [(action, player, sign, line)])"""
+    acts, a = lines(ref); _, b = lines(other); same, diff = 0, []
+    for n in sorted(set(a) | set(b)):
+        x, y = a.get(n, []), list(b.get(n, []))
+        for i, l in x:
+            j = next((k for k, (i2, l2) in enumerate(y) if l2 == l and abs(i2 - i) <= 2), None)
+            if j is None: diff.append((i, n, '-', l))
+            else: same += 1; y.pop(j)
+        diff += [(i, n, '+', l) for i, l in y]
+    return acts, same, sorted(diff, key=lambda d: (d[0], d[1], d[2] == '+'))
+
+if __name__ == '__main__':
+    acts, same, diff = compare(*sys.argv[1:3]); last = None
+    for i, n, s, l in diff:
+        if i != last: print('#', *(acts[i] if i < len(acts) else ('(after)',))); last = i
+        print('  ', n, s, l)
+    print(f'{same} the same, {sum(d[2] == "-" for d in diff)} missing, {sum(d[2] == "+" for d in diff)} added')

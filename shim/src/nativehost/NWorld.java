@@ -53,6 +53,7 @@ public class NWorld extends WorldMock {
     }
 
     @Override public String getName() { return name; }
+    @Override public java.io.File getWorldFolder() { return new java.io.File(Host.server.getWorldContainer(), name); }
     @Override public UUID getUID() { return uuid; }
     @Override public NamespacedKey getKey() { return key; }
     @Override public net.kyori.adventure.key.Key key() { return key; }
@@ -88,6 +89,8 @@ public class NWorld extends WorldMock {
     @Override public void playSound(Location l, Sound s, float v, float p) { playSound(l, s, SoundCategory.MASTER, v, p); }
     @Override public void playSound(Location l, String s, float v, float p) { playSound(l, s, SoundCategory.MASTER, v, p); }
     @Override public void playSound(Location l, Sound s, SoundCategory c, float v, float p) { playSound(l, org.bukkit.Registry.SOUNDS.getKey(s).getKey(), c, v, p); }
+    @Override public void playSound(Entity e, Sound s, SoundCategory c, float v, float p) { playSound(e.getLocation(), s, c, v, p); }
+    @Override public void playSound(Entity e, Sound s, float v, float p) { playSound(e.getLocation(), s, v, p); }
     @Override public void playSound(Location l, String s, SoundCategory c, float v, float p) { Host.cast("w.sound", place(l), s, low(c), v, p); }
     @Override public void sendMessage(Component m) { for (Player p : getPlayers()) p.sendMessage(m); }
 

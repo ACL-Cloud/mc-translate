@@ -1,5 +1,5 @@
-"""meta.py AGENT.json SHIM_CLASSES OUT.json: keeps what our side needs (not what the test plugins used) and adds every data file."""
-import json, os, sys
+"""meta.py AGENT.json SHIM_CLASSES OUT.json API_JAR...: keeps what our side needs (not what the test plugins used) and adds every data file."""
+import json, os, sys, zipfile
 d = json.load(open(sys.argv[1])); root = sys.argv[2]
 own = ('org.mockbukkit.', 'org.bukkit.', 'io.papermc.', 'com.destroystokyo.', 'org.spigotmc.', 'net.kyori.', 'java.', 'javax.', 'sun.', 'jdk.', 'com.mojang.', 'com.google.', 'org.yaml.', 'org.slf4j.', 'org.apache.', 'nativehost.', 'com.sun.', '[')
 def keep(e):
@@ -18,6 +18,20 @@ for f in sorted(os.listdir(root + '/org/mockbukkit/mockbukkit/inventory/meta')):
     if f.endswith('.class'):
         out['reflection'] = [e for e in out['reflection'] if e.get('type') != t]
         out['reflection'].append({'type': t, 'allDeclaredConstructors': True, 'allPublicMethods': True, 'allDeclaredMethods': True})
+def whole(t): out['reflection'][:] = [e for e in out['reflection'] if e.get('type') != t] + [{'type': t, 'allDeclaredConstructors': True, 'allDeclaredMethods': True, 'allPublicMethods': True, 'allDeclaredFields': True, 'unsafeAllocated': True}]
+# What plugins look up by name: server classes outside the API, and the handler list of every event.
+for base, dirs, files in os.walk(root):
+    rel = os.path.relpath(base, root)
+    if rel.startswith(('net/minecraft', 'org/bukkit/craftbukkit', 'com/mojang', 'io/papermc/paper/configuration')):
+        for f in files:
+            if f.endswith('.class'): whole((rel + '/' + f[:-6]).replace('/', '.'))
+seen = {e['type'] for e in out['reflection'] if isinstance(e.get('type'), str) and e.get('allDeclaredMethods')}
+for jar in [root] + sys.argv[4:]:
+    names = [os.path.relpath(os.path.join(b, f), root) for b, _, l in os.walk(jar) for f in l] if os.path.isdir(jar) else zipfile.ZipFile(jar).namelist()
+    for n in names:
+        t = n[:-6].replace('/', '.')
+        if n.endswith('Event.class') and t.startswith(('org.bukkit.event.', 'io.papermc.', 'com.destroystokyo.', 'org.spigotmc.')) and t not in seen:
+            seen.add(t); out['reflection'].append({'type': t, 'allDeclaredMethods': True, 'allPublicMethods': True})
 for r in d.get('resources', []):
     g = r.get('glob', '')
     if g.startswith('META-INF/services/') or 'bundle' in r or g.startswith(('org/', 'net/', 'com/', 'mozilla/', 'sun/')): out['resources'].append(r)

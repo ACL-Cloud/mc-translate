@@ -202,7 +202,7 @@ public final class Events {
         SUPPORTED.put("block-redstone", List.of(BlockRedstoneEvent.class));
         SUPPORTED.put("block-burn", List.of(BlockBurnEvent.class));
         SUPPORTED.put("block-grow", List.of(BlockGrowEvent.class));
-        SUPPORTED.put("server-list-ping", List.of(ServerListPingEvent.class));
+        SUPPORTED.put("server-list-ping", List.of(ServerListPingEvent.class, com.destroystokyo.paper.event.server.PaperServerListPingEvent.class));
         SUPPORTED.put("chunk-load", List.of(ChunkLoadEvent.class));
         SUPPORTED.put("entity-death", List.of(EntityDeathEvent.class));
         SUPPORTED.put("entity-spawn", List.of(EntitySpawnEvent.class));

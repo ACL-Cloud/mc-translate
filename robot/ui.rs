@@ -3,6 +3,7 @@ use azalea::{
     FormattedText,
     entity::EntityDataValue,
     inventory::{ItemStack, components},
+    registry::item::ItemComponentsExt,
     protocol::packets::game::{ClientboundGamePacket as P, c_boss_event::Operation, c_set_objective, c_set_player_team},
 };
 use std::{collections::HashMap, sync::Mutex};

@@ -1,0 +1,10 @@
+import:
+	org.bukkit.Bukkit
+	java.lang.String
+
+command /refl:
+	trigger:
+		set {_n} to Bukkit.getOnlinePlayers().size()
+		send "online %{_n}%" to player
+		send String.format("%%s-%%s", "a", "b") to player
+		player.sendMessage("from java")

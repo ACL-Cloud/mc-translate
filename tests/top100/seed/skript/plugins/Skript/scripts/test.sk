@@ -1,0 +1,38 @@
+options:
+	who: world
+
+variables:
+	{count::%player%} = 0
+
+command /hi [<text>]:
+	trigger:
+		if arg-1 is set:
+			send "&aHi %arg-1%" to player
+		else:
+			send "&aHi {@who}" to player
+
+command /menu:
+	trigger:
+		set {_gui} to chest inventory with 3 rows named "&6Menu"
+		set slot 4 of {_gui} to diamond named "&bPick"
+		open {_gui} to player
+
+command /counter:
+	trigger:
+		add 1 to {count::%player%}
+		send "count %{count::%player%}%" to player
+
+on inventory click:
+	name of event-inventory is "&6Menu"
+	cancel event
+	send "picked %type of clicked slot%" to player
+
+on chat:
+	message is "marco"
+	cancel event
+	broadcast "&epolo from %player%"
+
+on break of stone:
+	send action bar "broke %event-block%" to player
+	give player 2 of emerald
+	send title "Broken" with subtitle "&7well done" to player for 2 seconds

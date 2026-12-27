@@ -172,7 +172,7 @@ public final class Loading {
         }
         if (Loader.CAPTURE != null && u != null) {
             try {
-                keep(Path.of(Loader.CAPTURE, u.jar.getName(), sum + ".class"), b);
+                keep(Path.of(Loader.CAPTURE, u.key, sum + ".class"), b);
             } catch (IOException e) {
                 System.err.println("capture: " + e);
             }

@@ -91,6 +91,13 @@ public class NPlayer extends org.bukkit.craftbukkit.entity.CraftHumanEntity {
     // Sound
     private void sound(Location l, String s, SoundCategory c, float v, float p) { tell("p.sound", place(l), s, low(c), v, p); }
     private static String key(Sound s) { return Registry.SOUNDS.getKey(s).toString(); }
+    @Override public void hideEntity(org.bukkit.plugin.Plugin plugin, Entity e) { super.hideEntity(plugin, e); sight(e); }
+    @Override public void showEntity(org.bukkit.plugin.Plugin plugin, Entity e) { super.showEntity(plugin, e); sight(e); }
+    @Override public void hidePlayer(org.bukkit.plugin.Plugin plugin, org.bukkit.entity.Player p) { super.hidePlayer(plugin, p); sight(p); }
+    @Override public void showPlayer(org.bukkit.plugin.Plugin plugin, org.bukkit.entity.Player p) { super.showPlayer(plugin, p); sight(p); }
+    @Override public void hidePlayer(org.bukkit.entity.Player p) { super.hidePlayer(p); sight(p); }
+    @Override public void showPlayer(org.bukkit.entity.Player p) { super.showPlayer(p); sight(p); }
+    private void sight(Entity e) { if (e instanceof org.bukkit.entity.Player p && p != this) Host.cast("p.sight", getUniqueId().toString(), p.getUniqueId().toString(), canSee(e)); }
     @Override public void playSound(Location l, String s, float v, float p) { sound(l, s, SoundCategory.MASTER, v, p); }
     @Override public void playSound(Location l, Sound s, float v, float p) { sound(l, key(s), SoundCategory.MASTER, v, p); }
     @Override public void playSound(Entity e, Sound s, float v, float p) { sound(e.getLocation(), key(s), SoundCategory.MASTER, v, p); }

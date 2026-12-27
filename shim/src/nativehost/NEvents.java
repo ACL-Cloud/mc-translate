@@ -3,6 +3,9 @@ package nativehost;
 import static nativehost.Convert.*;
 
 import java.util.*;
+import com.destroystokyo.paper.event.server.PaperServerListPingEvent;
+import com.destroystokyo.paper.network.StatusClient;
+import org.bukkit.util.CachedServerIcon;
 import java.net.*;
 import net.kyori.adventure.text.Component;
 import org.bukkit.*;
@@ -122,7 +125,7 @@ record NEvents(List<Object> a) {
             case PlayerLoginEvent e -> List.of(e.getResult()!=PlayerLoginEvent.Result.ALLOWED,json(e.kickMessage()));
             case AsyncPlayerPreLoginEvent e -> List.of(e.getLoginResult()!=AsyncPlayerPreLoginEvent.Result.ALLOWED,json(e.kickMessage()));
             case PlayerPreLoginEvent e -> List.of(e.getResult()!=PlayerPreLoginEvent.Result.ALLOWED,json(Component.text(e.getKickMessage())));
-            case ServerListPingEvent e -> List.of(false,json(e.motd()),e.getMaxPlayers());
+            case PaperServerListPingEvent e -> Arrays.asList(cancel,json(e.motd()),e.getMaxPlayers(),e.shouldHidePlayers()?0:e.getNumPlayers(),e.getServerIcon()==null?null:e.getServerIcon().getData());
             case BlockRedstoneEvent e -> List.of(false,e.getNewCurrent());
             case BlockDamageEvent e -> List.of(cancel,e.getInstaBreak());
             case BlockGrowEvent e -> List.of(cancel,e.getNewState().getBlockData().getAsString());
@@ -199,7 +202,17 @@ record NEvents(List<Object> a) {
             }
             case "async-player-pre-login": return new AsyncPlayerPreLoginEvent(str(0),address(str(2)),UUID.fromString(str(1)));
             case "player-pre-login": return new PlayerPreLoginEvent(str(0),address(str(2)),UUID.fromString(str(1)));
-            case "server-list-ping": return new ServerListPingEvent(str(0),new InetSocketAddress(address(str(1)),0),text(v(2)),num(4),num(3),"");
+            case "server-list-ping": {
+                var from=new InetSocketAddress(address(str(1)),0);
+                var asked=InetSocketAddress.createUnresolved(str(0),Host.server.getPort());
+                CachedServerIcon icon=v(5)==null?null:() -> str(5);
+                return new PaperServerListPingEvent(new StatusClient() {
+                    public InetSocketAddress getSocketAddress() { return from; }
+                    public InetSocketAddress getAddress() { return from; }
+                    public int getProtocolVersion() { return Net.PROTOCOL; }
+                    public InetSocketAddress getVirtualHost() { return asked; }
+                },text(v(2)),num(4),num(3),Host.server.getMinecraftVersion(),Net.PROTOCOL,icon,"");
+            }
             case "server-load": return new ServerLoadEvent(kind(0,ServerLoadEvent.LoadType.STARTUP));
             default: return worldEvent(name);
         }

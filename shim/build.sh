@@ -2,8 +2,8 @@
 # Builds the shim classes. Usage: build.sh <shim dir> <mockbukkit src> <libs dir> <lombok+maven jars, ':'-separated> <out dir> <jdk>
 set -e
 SHIM=$1 MB=$2 LIBS=$3 EXTRA=$4 OUT=$5 JDK=$6
-# FAST=1: only our own classes changed since the last full build.
-if [ -n "$FAST" ] && [ -f "$OUT/full" ]; then
+# FAST=1: only our own classes, when the base has not changed since the last full build.
+if [ -n "$FAST" ] && [ "$OUT/full" -nt "$SHIM/base.patch" ]; then
   rm -rf "$OUT/classes/nativehost" "$OUT/classes/org/bukkit/craftbukkit" "$OUT/classes/net/minecraft" "$OUT/classes/com/mojang/authlib"
   "$JDK/bin/javac" -nowarn -Xlint:none -parameters -proc:none -cp "$OUT/classes:$(ls "$LIBS"/*.jar | tr '\n' ':')" -d "$OUT/classes" $(find "$SHIM/src" -name '*.java') 2> "$OUT/javac.log" || { grep -A6 'error:' "$OUT/javac.log" | head -80; exit 1; }
   cp -r "$SHIM/resources/." "$OUT/classes/"; exit 0

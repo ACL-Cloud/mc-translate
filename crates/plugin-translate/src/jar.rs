@@ -1,15 +1,19 @@
 //! Opens a plugin archive with bounds, and reads its description.
-use crate::class::{Class, parse};
-use std::{collections::BTreeMap, io::Read, path::Path};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    io::Read,
+    path::{Path, PathBuf},
+};
 
 const MAX_FILES: usize = 60_000;
 const MAX_TOTAL: u64 = 512 << 20;
 
 pub struct Jar {
-    pub file: String,
-    pub classes: BTreeMap<String, Class>,
-    pub class_bytes: BTreeMap<String, Vec<u8>>,
-    pub resources: BTreeMap<String, Vec<u8>>,
+    /// Name the customer gave it.
+    pub name: String,
+    pub path: PathBuf,
+    /// Content of the file.
+    pub sum: String,
     pub yml: Yml,
 }
 
@@ -20,65 +24,45 @@ pub struct Yml {
     pub version: String,
     pub main: String,
     pub depend: Vec<String>,
-    pub libraries: Vec<String>,
-    /// Described by paper-plugin.yml.
-    pub paper: bool,
 }
 
-/// Highest class version understood, by directory of multi-release archives.
-const JAVA: u32 = 25;
-
-pub fn open(path: &Path) -> Result<Jar, String> {
-    let f = std::fs::File::open(path).map_err(|e| e.to_string())?;
-    let mut z = zip::ZipArchive::new(f).map_err(|_| "this file is not a readable jar")?;
+/// Checks a jar with bounds before anything else opens it.
+pub fn open(name: &str, path: &Path) -> Result<Jar, String> {
+    let data = std::fs::read(path).map_err(|e| e.to_string())?;
+    let mut z = zip::ZipArchive::new(std::io::Cursor::new(&data)).map_err(|_| "this file is not a readable jar")?;
     if z.len() > MAX_FILES { return Err("too many files in the jar".into()); }
-    let mut left = MAX_TOTAL;
-    let (mut raw, mut versions): (BTreeMap<String, Vec<u8>>, BTreeMap<String, (u32, Vec<u8>)>) = Default::default();
+    let (mut left, mut names, mut raw) = (MAX_TOTAL, BTreeSet::new(), BTreeMap::new());
     for i in 0..z.len() {
-        let e = z.by_index(i).map_err(|e| format!("damaged jar: {e}"))?;
+        let mut e = z.by_index(i).map_err(|e| format!("damaged jar: {e}"))?;
         if e.is_dir() { continue; }
         let name = e.name().to_string();
         if name.starts_with('/') || name.split(['/', '\\']).any(|p| p == "..") { return Err(format!("unsafe path in the jar: {name}")); }
-        let mut b = vec![];
-        e.take(left + 1).read_to_end(&mut b).map_err(|e| format!("damaged jar: {e}"))?;
-        left = left.checked_sub(b.len() as u64).ok_or("the jar is too large once unpacked")?;
-        if let Some((v, n)) = name.strip_prefix("META-INF/versions/").and_then(|r| r.split_once('/')) {
-            let v = v.parse().unwrap_or(0);
-            if v <= JAVA && versions.get(n).is_none_or(|x| x.0 < v) { versions.insert(n.into(), (v, b)); }
+        let size = if name.ends_with(".yml") && !name.contains('/') {
+            let mut b = vec![];
+            e.take(left + 1).read_to_end(&mut b).map_err(|e| format!("damaged jar: {e}"))?;
+            let n = b.len() as u64;
+            raw.insert(name.clone(), b);
+            n
         } else {
-            raw.insert(name, b);
-        }
+            std::io::copy(&mut Read::take(&mut e, left + 1), &mut std::io::sink()).map_err(|e| format!("damaged jar: {e}"))?
+        };
+        left = left.checked_sub(size).ok_or("the jar is too large once unpacked")?;
+        names.insert(name);
     }
-    for (n, (_, b)) in versions { raw.insert(n, b); }
     let text = |n: &str| raw.get(n).map(|b| String::from_utf8_lossy(b).into_owned());
     let (plugin, paper) = (text("plugin.yml"), text("paper-plugin.yml"));
-    if plugin.is_none() && paper.is_none() { return Err(kind_of(&raw)); }
-    let mut yml = read_yml(paper.as_deref().or(plugin.as_deref()).unwrap_or(""));
-    // The original server prefers it, and plugin.yml may then only hold a stub.
-    yml.paper = paper.is_some();
-    let mut j = Jar { file: path.file_name().unwrap_or_default().to_string_lossy().into(), classes: BTreeMap::new(), class_bytes: BTreeMap::new(), resources: BTreeMap::new(), yml };
-    for (n, b) in raw {
-        if let Some(c) = n.strip_suffix(".class") {
-            // These carry no code and disturb the build.
-            if c.ends_with("package-info") || c.ends_with("module-info") { continue; }
-            // Class name is trusted from the file, never from the path.
-            match parse(&b) {
-                Some(k) if k.name == c => { j.class_bytes.insert(c.into(), b); j.classes.insert(c.into(), k); }
-                _ => {}
-            }
-        } else {
-            j.resources.insert(n, b);
-        }
-    }
-    if j.yml.name.is_empty() || !j.yml.name.chars().all(|c| c.is_ascii_alphanumeric() || "_-. ".contains(c)) { return Err("plugin.yml has no valid name".into()); }
-    if !j.classes.contains_key(&j.yml.main.replace('.', "/")) { return Err(format!("main class {} is not in the jar", j.yml.main)); }
-    Ok(j)
+    if plugin.is_none() && paper.is_none() { return Err(kind_of(&names)); }
+    // The original server prefers paper-plugin.yml, and plugin.yml may then only hold a stub.
+    let yml = read_yml(paper.as_deref().or(plugin.as_deref()).unwrap_or(""));
+    if yml.name.is_empty() || !yml.name.chars().all(|c| c.is_ascii_alphanumeric() || "_-. ".contains(c)) { return Err("plugin.yml has no valid name".into()); }
+    if !names.contains(&format!("{}.class", yml.main.replace('.', "/"))) { return Err(format!("main class {} is not in the jar", yml.main)); }
+    Ok(Jar { name: name.into(), path: path.into(), sum: crate::build::sum(&data), yml })
 }
 
-fn kind_of(raw: &BTreeMap<String, Vec<u8>>) -> String {
+fn kind_of(raw: &BTreeSet<String>) -> String {
     for (f, k) in [("fabric.mod.json", "a Fabric mod"), ("quilt.mod.json", "a Quilt mod"), ("META-INF/neoforge.mods.toml", "a NeoForge mod"), ("META-INF/mods.toml", "a Forge mod"),
         ("mcmod.info", "an old Forge mod"), ("velocity-plugin.json", "a Velocity proxy plugin"), ("bungee.yml", "a BungeeCord proxy plugin")] {
-        if raw.contains_key(f) { return format!("this is {k}, not a Bukkit plugin"); }
+        if raw.contains(f) { return format!("this is {k}, not a Bukkit plugin"); }
     }
     "no plugin.yml: this is not a Bukkit plugin".into()
 }
@@ -106,30 +90,5 @@ fn read_yml(s: &str) -> Yml {
         }
     }
     y.depend = lists.remove("depend").unwrap_or_default();
-    y.libraries = lists.remove("libraries").unwrap_or_default();
     y
-}
-
-/// All classes of an archive or of a directory, for the platform index.
-pub fn index(path: &Path, into: &mut BTreeMap<String, Class>) -> Result<(), String> {
-    if path.is_dir() {
-        for e in std::fs::read_dir(path).map_err(|e| e.to_string())?.flatten() {
-            let p = e.path();
-            if p.is_dir() || p.extension().is_some_and(|x| x == "jar" || x == "class") { index(&p, into)?; }
-        }
-        return Ok(());
-    }
-    if path.extension().is_some_and(|x| x == "class") {
-        if let Some(c) = std::fs::read(path).ok().and_then(|b| parse(&b)) { into.entry(c.name.clone()).or_insert(c); }
-        return Ok(());
-    }
-    let mut z = zip::ZipArchive::new(std::fs::File::open(path).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
-    for i in 0..z.len() {
-        let mut e = z.by_index(i).map_err(|e| e.to_string())?;
-        if !e.name().ends_with(".class") || e.name().starts_with("META-INF/") { continue; }
-        let mut b = vec![];
-        e.read_to_end(&mut b).map_err(|e| e.to_string())?;
-        if let Some(c) = parse(&b) { into.entry(c.name.clone()).or_insert(c); }
-    }
-    Ok(())
 }

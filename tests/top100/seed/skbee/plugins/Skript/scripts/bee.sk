@@ -1,0 +1,23 @@
+command /tag:
+	trigger:
+		set {_i} to diamond sword named "&cTagged"
+		set int tag "power" of custom nbt of {_i} to 7
+		give {_i} to player
+		send "tag: %int tag ""power"" of custom nbt of {_i}%" to player
+
+command /board:
+	trigger:
+		set title of player's scoreboard to "&6Board"
+		set line 1 of player's scoreboard to "&aline one"
+		set line 2 of player's scoreboard to "&bline two"
+
+command /text:
+	trigger:
+		set {_t} to text component from "&dhover me"
+		add hover event showing "hidden" to {_t}
+		send component {_t} to player
+
+command /bound:
+	trigger:
+		create a new bound with id "zone" between player and location(110,110,110):
+			send "bound %event-bound%" to player

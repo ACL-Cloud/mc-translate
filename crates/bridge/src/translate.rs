@@ -14,6 +14,8 @@ pub struct Ready {
     pub jars: Vec<PathBuf>,
     /// File name and reason.
     pub refused: Vec<(String, String)>,
+    /// File name and what in-game comparisons said of it.
+    pub notes: Vec<(String, String)>,
 }
 
 const MAX_JAR: u64 = 64 << 20;
@@ -44,9 +46,9 @@ pub fn prepare(plugins: &Path) -> Result<Ready, String> {
         .filter(|p| p.is_file() && p.extension().is_some_and(|x| x.eq_ignore_ascii_case("jar")))
         .collect();
     jars.sort();
-    if jars.is_empty() { return Ok(Ready { program: None, jars, refused: vec![] }); }
+    if jars.is_empty() { return Ok(Ready { program: None, jars, refused: vec![], notes: vec![] }); }
     #[cfg(feature = "dev")]
-    if let Ok(p) = std::env::var("PLUGIN_BRIDGE_DEV") { return Ok(Ready { program: Some(p.into()), jars, refused: vec![] }); }
+    if let Ok(p) = std::env::var("PLUGIN_BRIDGE_DEV") { return Ok(Ready { program: Some(p.into()), jars, refused: vec![], notes: vec![] }); }
     let mut files = Vec::new();
     for j in &jars {
         if fs::metadata(j).map_err(|e| e.to_string())?.len() > MAX_JAR { return Err(format!("{} is too large", j.display())); }
@@ -67,12 +69,13 @@ pub fn prepare(plugins: &Path) -> Result<Ready, String> {
             if old.path() != dir && old.path().is_dir() { let _ = fs::remove_dir_all(old.path()); }
         }
     }
-    let mut r = Ready { program: None, jars: vec![], refused: vec![] };
+    let mut r = Ready { program: None, jars: vec![], refused: vec![], notes: vec![] };
     for l in fs::read_to_string(dir.join("done")).map_err(|e| e.to_string())?.lines() {
         let mut p = l.splitn(3, '\t');
         match (p.next(), p.next(), p.next()) {
             (Some("accepted"), Some(n), _) => r.jars.push(plugins.join(n)),
             (Some("refused"), Some(n), Some(why)) => r.refused.push((n.into(), why.into())),
+            (Some("note"), Some(n), Some(what)) => r.notes.push((n.into(), what.into())),
             _ => {}
         }
     }
@@ -108,7 +111,7 @@ fn fetch(address: &str, jars: &[PathBuf], files: &[Vec<u8>], dir: &Path) -> Resu
         let l = l.trim_end();
         let (what, rest) = l.split_once('\t').unwrap_or((l, ""));
         match what {
-            "accepted" | "refused" => { done += l; done.push('\n'); }
+            "accepted" | "refused" | "note" => { done += l; done.push('\n'); }
             "progress" => crate::log(1, rest),
             "error" => return Err(rest.into()),
             "program" => {

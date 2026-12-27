@@ -34,6 +34,7 @@ public final class PluginLoading {
     public static final class Unit extends Loader implements ConfiguredPluginClassLoader {
         final File jar;
         final File dataFolder;
+        final String key;
         final Server server;
         final ZipFile zip;
         public final PluginDescriptionFile description;
@@ -61,7 +62,7 @@ public final class PluginLoading {
                 try (InputStream in = zip.getInputStream(yml)) { this.description = new PluginDescriptionFile(in); }
             }
             this.dataFolder = new File(pluginsDir, description.getName());
-            String key = Long.toHexString(yml.getCrc()) + "-" + jar.length();
+            key = Long.toHexString(yml.getCrc()) + "-" + jar.length();
             try (InputStream in = PluginLoading.class.getResourceAsStream("/nativehost-properties/" + key)) {
                 if (in != null) for (String l : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\n")) System.setProperty(l.substring(0, l.indexOf('=')), l.substring(l.indexOf('=') + 1));
             }

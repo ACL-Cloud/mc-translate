@@ -4542,6 +4542,44 @@ index d2ded52..1176ce9 100644
  	}
  
  }
+diff --git a/src/main/java/org/mockbukkit/mockbukkit/command/ConsoleCommandSenderMock.java b/src/main/java/org/mockbukkit/mockbukkit/command/ConsoleCommandSenderMock.java
+index bcc6a03..2b0b1c4 100644
+--- a/src/main/java/org/mockbukkit/mockbukkit/command/ConsoleCommandSenderMock.java
++++ b/src/main/java/org/mockbukkit/mockbukkit/command/ConsoleCommandSenderMock.java
+@@ -32,7 +32,32 @@ import java.util.UUID;
+ public class ConsoleCommandSenderMock implements ConsoleCommandSender, MessageTarget
+ {
+ 
+-	private final Spigot spigot = new Spigot();
++	private final Spigot spigot = new Spigot()
++	{
++		@Override
++		public void sendMessage(net.md_5.bungee.api.chat.@NotNull BaseComponent component)
++		{
++			ConsoleCommandSenderMock.this.sendMessage(net.md_5.bungee.api.chat.TextComponent.toLegacyText(component));
++		}
++
++		@Override
++		public void sendMessage(net.md_5.bungee.api.chat.@NotNull BaseComponent... components)
++		{
++			ConsoleCommandSenderMock.this.sendMessage(net.md_5.bungee.api.chat.TextComponent.toLegacyText(components));
++		}
++
++		@Override
++		public void sendMessage(@Nullable UUID sender, net.md_5.bungee.api.chat.@NotNull BaseComponent component)
++		{
++			sendMessage(component);
++		}
++
++		@Override
++		public void sendMessage(@Nullable UUID sender, net.md_5.bungee.api.chat.@NotNull BaseComponent... components)
++		{
++			sendMessage(components);
++		}
++	};
+ 	private final PermissibleBase perm = new PermissibleBase(this);
+ 	private final Queue<Component> messages = new LinkedList<>();
+ 	private final ConversationTracker conversationTracker = new ConversationTracker();
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/command/Selectors.java b/src/main/java/org/mockbukkit/mockbukkit/command/Selectors.java
 new file mode 100644
 index 0000000..2270da5
@@ -5771,7 +5809,7 @@ index ca7368f..ee3c802 100644
  
  	@Override
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/entity/EntityMock.java b/src/main/java/org/mockbukkit/mockbukkit/entity/EntityMock.java
-index 6944a98..1063727 100644
+index 6944a98..327acfb 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/entity/EntityMock.java
 +++ b/src/main/java/org/mockbukkit/mockbukkit/entity/EntityMock.java
 @@ -109,6 +109,24 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
@@ -5809,7 +5847,16 @@ index 6944a98..1063727 100644
  		{
  			location = Bukkit.getWorlds().getFirst().getSpawnLocation();
  		}
-@@ -311,6 +330,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -213,7 +232,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	@Override
+ 	public boolean isTrackedBy(@NotNull Player player)
+ 	{
+-		throw new UnimplementedOperationException();
++		return getTrackedBy().contains(player);
+ 	}
+ 
+ 	/**
+@@ -311,19 +330,20 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public @NotNull Location getLocation()
  	{
@@ -5817,7 +5864,14 @@ index 6944a98..1063727 100644
  		return location.clone();
  	}
  
-@@ -324,6 +344,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	@Override
+ 	public @NotNull Set<Player> getTrackedPlayers()
+ 	{
+-		//TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return getTrackedBy();
+ 	}
+ 
  	@Override
  	public Location getLocation(@Nullable Location loc)
  	{
@@ -5825,7 +5879,7 @@ index 6944a98..1063727 100644
  		if (loc == null)
  		{
  			return null;
-@@ -357,6 +378,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -357,6 +377,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public @NotNull WorldMock getWorld()
  	{
@@ -5833,7 +5887,7 @@ index 6944a98..1063727 100644
  		return (WorldMock) location.getWorld();
  	}
  
-@@ -399,6 +421,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -399,6 +420,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public @NotNull PersistentDataContainer getPersistentDataContainer()
  	{
@@ -5841,7 +5895,7 @@ index 6944a98..1063727 100644
  		return persistentDataContainer;
  	}
  
-@@ -418,6 +441,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -418,6 +440,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@SuppressWarnings("UnstableApiUsage")
  	public boolean teleport(@NotNull Location location, @NotNull TeleportCause cause, TeleportFlag @NotNull ... flags)
  	{
@@ -5849,7 +5903,7 @@ index 6944a98..1063727 100644
  		Preconditions.checkNotNull(location, "Location cannot be null"); // The world can be null if it's not a player
  		location.checkFinite();
  
-@@ -508,6 +532,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -508,6 +531,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public @NotNull String getName()
  	{
@@ -5857,7 +5911,7 @@ index 6944a98..1063727 100644
  		return LegacyComponentSerializer.legacySection().serialize(this.name);
  	}
  
-@@ -632,30 +657,34 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -632,30 +656,34 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public @Nullable Component customName()
  	{
@@ -5894,7 +5948,7 @@ index 6944a98..1063727 100644
  		Preconditions.checkNotNull(velocity, "Velocity cannot be null");
  		this.velocity = velocity;
  	}
-@@ -663,12 +692,14 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -663,12 +691,14 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public @NotNull Vector getVelocity()
  	{
@@ -5909,7 +5963,7 @@ index 6944a98..1063727 100644
  		return getHeight(this.getEntityState());
  	}
  
-@@ -681,6 +712,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -681,6 +711,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public double getWidth()
  	{
@@ -5917,7 +5971,7 @@ index 6944a98..1063727 100644
  		return entityData.getWidth(this.getSubType(), this.getEntityState());
  	}
  
-@@ -712,6 +744,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -712,6 +743,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public boolean isOnGround()
  	{
@@ -5925,7 +5979,7 @@ index 6944a98..1063727 100644
  		return this.onGround;
  	}
  
-@@ -727,6 +760,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -727,6 +759,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  
  	public @NotNull List<Entity> getNearbyEntities(double x, double y, double z)
  	{
@@ -5933,7 +5987,7 @@ index 6944a98..1063727 100644
  		AsyncCatcher.catchOp("getNearbyEntities");
  		List<Entity> nearbyEntities = new ArrayList<>();
  		getWorld().getEntities().forEach(entity ->
-@@ -744,12 +778,14 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -744,12 +777,14 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public int getEntityId()
  	{
@@ -5948,7 +6002,7 @@ index 6944a98..1063727 100644
  		return fireTicks;
  	}
  
-@@ -762,12 +798,14 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -762,12 +797,14 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public void setFireTicks(int ticks)
  	{
@@ -5963,7 +6017,7 @@ index 6944a98..1063727 100644
  		this.setVisualFire(fire ? TriState.TRUE : TriState.NOT_SET);
  	}
  
-@@ -781,6 +819,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -781,6 +818,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public boolean isVisualFire()
  	{
@@ -5971,7 +6025,7 @@ index 6944a98..1063727 100644
  		return this.getVisualFire().toBooleanOrElse(false);
  	}
  
-@@ -793,6 +832,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -793,6 +831,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public void setFreezeTicks(int ticks)
  	{
@@ -5979,7 +6033,7 @@ index 6944a98..1063727 100644
  		Preconditions.checkArgument(ticks >= 0, "Ticks (%s) cannot be less than 0", ticks);
  		this.frozenTicks = ticks;
  	}
-@@ -800,12 +840,14 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -800,12 +839,14 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public int getFreezeTicks()
  	{
@@ -5994,7 +6048,7 @@ index 6944a98..1063727 100644
  		return this.getFreezeTicks() >= this.getMaxFreezeTicks();
  	}
  
-@@ -824,12 +866,14 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -824,12 +865,14 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public int getMaxFreezeTicks()
  	{
@@ -6009,7 +6063,7 @@ index 6944a98..1063727 100644
  		remove(EntityRemoveEvent.Cause.PLUGIN);
  	}
  
-@@ -849,12 +893,14 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -849,12 +892,14 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public boolean isDead()
  	{
@@ -6024,7 +6078,7 @@ index 6944a98..1063727 100644
  		return !this.removed;
  	}
  
-@@ -868,6 +914,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -868,6 +913,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Deprecated(since = "1.12")
  	public Entity getPassenger()
  	{
@@ -6032,7 +6086,7 @@ index 6944a98..1063727 100644
  		return isEmpty() ? null : this.passengers.get(0);
  	}
  
-@@ -875,6 +922,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -875,6 +921,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Deprecated(since = "1.12")
  	public boolean setPassenger(@NotNull Entity passenger)
  	{
@@ -6040,7 +6094,7 @@ index 6944a98..1063727 100644
  		eject(); // Make sure there is only one passenger
  		return addPassenger(passenger);
  	}
-@@ -882,6 +930,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -882,14 +929,22 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public @NotNull List<Entity> getPassengers()
  	{
@@ -6048,7 +6102,24 @@ index 6944a98..1063727 100644
  		return Collections.unmodifiableList(this.passengers);
  	}
  
-@@ -911,6 +960,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	@Override
+ 	public @NotNull Set<Player> getTrackedBy()
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		int range = 16 * Math.max(2, getWorld().getViewDistance());
++		Location here = getLocation();
++		Set<Player> seen = new java.util.HashSet<>();
++		for (Player p : getWorld().getPlayers())
++		{
++			Location at = p.getLocation();
++			if (p != this && Math.max(Math.abs(at.getX() - here.getX()), Math.abs(at.getZ() - here.getZ())) <= range && p.canSee(this)) seen.add(p);
++		}
++		return seen;
+ 	}
+ 
+ 	/**
+@@ -911,6 +966,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public boolean addPassenger(@NotNull Entity passenger)
  	{
@@ -6056,7 +6127,7 @@ index 6944a98..1063727 100644
  		Preconditions.checkNotNull(passenger, "Passenger cannot be null.");
  		Preconditions.checkArgument(!equals(passenger), "Entity cannot ride itself.");
  
-@@ -941,6 +991,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -941,6 +997,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public boolean removePassenger(@NotNull Entity passenger)
  	{
@@ -6064,7 +6135,7 @@ index 6944a98..1063727 100644
  		Preconditions.checkNotNull(passenger, "Passenger cannot be null.");
  		passenger.leaveVehicle(); // Only the passenger is used by the CraftBukkit implementation
  		return true;
-@@ -961,12 +1012,14 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -961,12 +1018,14 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	 */
  	public boolean hasPassengers()
  	{
@@ -6079,7 +6150,7 @@ index 6944a98..1063727 100644
  		if (isEmpty())
  		{
  			return false;
-@@ -978,12 +1031,14 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -978,12 +1037,14 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public float getFallDistance()
  	{
@@ -6094,7 +6165,7 @@ index 6944a98..1063727 100644
  		this.fallDistance = distance;
  
  	}
-@@ -1004,12 +1059,14 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -1004,12 +1065,14 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public int getTicksLived()
  	{
@@ -6109,7 +6180,7 @@ index 6944a98..1063727 100644
  		Preconditions.checkArgument(value > 0, "Age value (%s) must be greater than 0", value);
  		this.ticksLived = value;
  	}
-@@ -1047,12 +1104,14 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -1047,12 +1110,14 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public boolean isInsideVehicle()
  	{
@@ -6124,7 +6195,7 @@ index 6944a98..1063727 100644
  		if (this.vehicle == null)
  		{
  			return false;
-@@ -1069,6 +1128,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -1069,6 +1134,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public @Nullable Entity getVehicle()
  	{
@@ -6132,7 +6203,7 @@ index 6944a98..1063727 100644
  		return this.vehicle;
  	}
  
-@@ -1134,6 +1194,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -1134,6 +1200,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public void setCustomNameVisible(boolean flag)
  	{
@@ -6140,7 +6211,7 @@ index 6944a98..1063727 100644
  		customNameVisible = flag;
  
  	}
-@@ -1141,42 +1202,49 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -1141,42 +1208,49 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public boolean isCustomNameVisible()
  	{
@@ -6190,7 +6261,17 @@ index 6944a98..1063727 100644
  		return this.invisible;
  	}
  
-@@ -1202,24 +1270,28 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -1189,8 +1263,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	@Override
+ 	public @NotNull CompletableFuture<Boolean> teleportAsync(@NotNull Location loc, PlayerTeleportEvent.@NotNull TeleportCause cause, @NotNull TeleportFlag @NotNull ... teleportFlags)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return CompletableFuture.completedFuture(teleport(loc, cause));
+ 	}
+ 
+ 	@Override
+@@ -1202,24 +1275,28 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public boolean isSilent()
  	{
@@ -6219,7 +6300,7 @@ index 6944a98..1063727 100644
  		this.gravity = gravity;
  	}
  
-@@ -1238,18 +1310,21 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -1238,31 +1315,34 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public @NotNull Set<String> getScoreboardTags()
  	{
@@ -6241,7 +6322,14 @@ index 6944a98..1063727 100644
  		return this.tags.remove(tag);
  	}
  
-@@ -1263,6 +1338,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	@Override
+ 	public @NotNull PistonMoveReaction getPistonMoveReaction()
+ 	{
+-		// TODO Auto-generated constructor stub
+-		throw new UnimplementedOperationException();
++		return PistonMoveReaction.MOVE;
+ 	}
+ 
  	@Override
  	public void setRotation(float yaw, float pitch)
  	{
@@ -6249,7 +6337,7 @@ index 6944a98..1063727 100644
  		NumberConversions.checkFinite(pitch, "pitch not finite");
  		NumberConversions.checkFinite(yaw, "yaw not finite");
  
-@@ -1289,6 +1365,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -1289,6 +1369,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public @NotNull BoundingBox getBoundingBox()
  	{
@@ -6257,7 +6345,18 @@ index 6944a98..1063727 100644
  		double halfWidth = getWidth() / 2.0D;
  		double height = getHeight();
  
-@@ -1331,6 +1408,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -1318,8 +1399,8 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	@Override
+ 	public @NotNull BlockFace getFacing()
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		Location l = getLocation();
++		return new BlockFace[] { BlockFace.SOUTH, BlockFace.WEST, BlockFace.NORTH, BlockFace.EAST }[Math.round(l.getYaw() / 90f) & 3];
+ 	}
+ 
+ 	@Override
+@@ -1331,6 +1412,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public boolean isInWater()
  	{
@@ -6265,7 +6364,7 @@ index 6944a98..1063727 100644
  		return this.inWater;
  	}
  
-@@ -1374,6 +1452,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -1374,6 +1456,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public boolean isInWorld()
  	{
@@ -6273,7 +6372,7 @@ index 6944a98..1063727 100644
  		return getLocation().getWorld() != null;
  	}
  
-@@ -1386,6 +1465,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -1386,6 +1469,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public @NotNull Component name()
  	{
@@ -6281,22 +6380,197 @@ index 6944a98..1063727 100644
  		return this.name;
  	}
  
-@@ -1458,6 +1538,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -1404,22 +1488,19 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	@Override
+ 	public @NotNull HoverEvent<HoverEvent.ShowEntity> asHoverEvent()
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return HoverEvent.showEntity(getType().key(), getUniqueId(), customName());
+ 	}
+ 
+ 	@Override
+ 	public @Nullable Location getOrigin()
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return origin == null ? null : origin.clone();
+ 	}
+ 
+ 	@Override
+ 	public boolean fromMobSpawner()
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return getEntitySpawnReason() == CreatureSpawnEvent.SpawnReason.SPAWNER;
+ 	}
+ 
+ 	@Override
+@@ -1437,57 +1518,50 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	@Override
+ 	public boolean isUnderWater()
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return isInWater() && head().getType() == org.bukkit.Material.WATER;
+ 	}
+ 
+ 	@Override
+ 	public boolean isInRain()
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		Location l = getLocation();
++		return getWorld().hasStorm() && l.getBlockY() >= getWorld().getHighestBlockYAt(l) && getWorld().getTemperature(l.getBlockX(), l.getBlockY(), l.getBlockZ()) >= 0.15;
+ 	}
+ 
+ 	@Override
+ 	public boolean isInBubbleColumn()
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return getLocation().getBlock().getType() == org.bukkit.Material.BUBBLE_COLUMN;
+ 	}
+ 
  	@Override
  	public boolean isInWaterOrRain()
  	{
-+		if (entityLink != null) return entityLink.call("rain");
- 		// TODO Auto-generated method stub
- 		throw new UnimplementedOperationException();
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return isInWater() || isInRain();
  	}
-@@ -1479,6 +1560,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 
+ 	@Override
+ 	public boolean isInWaterOrBubbleColumn()
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return isInWater() || isInBubbleColumn();
+ 	}
+ 
+ 	@Override
+ 	public boolean isInWaterOrRainOrBubbleColumn()
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return isInWaterOrRain() || isInBubbleColumn();
+ 	}
+ 
  	@Override
  	public boolean isInLava()
  	{
-+		if (entityLink != null) return entityLink.call("lava");
- 		// TODO Auto-generated method stub
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return getLocation().getBlock().getType() == org.bukkit.Material.LAVA;
+ 	}
+ 
+ 	@Override
+ 	public boolean isTicking()
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return isValid();
+ 	}
+ 
+ 	@Override
+@@ -1507,8 +1581,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	@Override
+ 	public boolean isInPowderedSnow()
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return getLocation().getBlock().getType() == org.bukkit.Material.POWDER_SNOW;
+ 	}
+ 
+ 	@Override
+@@ -1544,15 +1617,18 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	@Override
+ 	public void setVisibleByDefault(boolean visible)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		visibleByDefault = visible;
++		for (Player p : getWorld().getPlayers())
++		{
++			if (visible) p.showEntity(server.getPluginManager().getPlugins()[0], this);
++			else p.hideEntity(server.getPluginManager().getPlugins()[0], this);
++		}
+ 	}
+ 
+ 	@Override
+ 	public boolean isVisibleByDefault()
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return visibleByDefault;
+ 	}
+ 
+ 	@Override
+@@ -1632,14 +1708,15 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	@Override
+ 	public void lookAt(double v, double v1, double v2, @NotNull LookAnchor lookAnchor)
+ 	{
+-		throw new UnimplementedOperationException();
++		Vector d = new Vector(v, v1, v2).subtract((lookAnchor == LookAnchor.EYES ? getLocation().add(0, getHeight() * 0.85, 0) : getLocation()).toVector());
++		Location l = new Location(getWorld(), 0, 0, 0).setDirection(d);
++		setRotation(l.getYaw(), l.getPitch());
+ 	}
+ 
+ 	@Override
+ 	public @NotNull SoundCategory getSoundCategory()
+ 	{
+-		//TODO: Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return this instanceof Player ? SoundCategory.PLAYERS : this instanceof org.bukkit.entity.Enemy ? SoundCategory.HOSTILE : SoundCategory.NEUTRAL;
+ 	}
+ 
+ 	@Override
+@@ -1652,7 +1729,8 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	@Override
+ 	public @NotNull ItemStack getPickItemStack()
+ 	{
+-		throw new UnimplementedOperationException();
++		org.bukkit.Material egg = org.bukkit.Material.matchMaterial(getType().getKey().getKey() + "_spawn_egg"), same = org.bukkit.Material.matchMaterial(getType().getKey().getKey());
++		return egg != null ? new ItemStack(egg) : same != null && same.isItem() ? new ItemStack(same) : ItemStack.empty();
+ 	}
+ 
+ 	@Override
+@@ -1714,8 +1792,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	@Override
+ 	public boolean isInvulnerableTo(@NotNull DamageSource source)
+ 	{
+-		//TODO: Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return isInvulnerable() || getInvulnerableTime() > 10;
+ 	}
+ 
+ 	@Override
+@@ -1749,8 +1826,9 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+ 	@Override
+ 	public boolean isAlliedTo(@NotNull Entity other)
+ 	{
+-		//TODO: Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		org.bukkit.scoreboard.Scoreboard board = server.getScoreboardManager().getMainScoreboard();
++		org.bukkit.scoreboard.Team mine = board.getEntityTeam(this);
++		return mine != null && mine.equals(board.getEntityTeam(other));
+ 	}
+ 
+ 	@Override
+@@ -1767,4 +1845,13 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  		throw new UnimplementedOperationException();
  	}
+ 
++
++	private boolean visibleByDefault = true;
++	private Location origin;
++
++	private org.bukkit.block.Block head()
++	{
++		return getLocation().add(0, getHeight() * 0.85, 0).getBlock();
++	}
++
+ }
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/entity/EntityTypesMock.java b/src/main/java/org/mockbukkit/mockbukkit/entity/EntityTypesMock.java
 index 3bc35bc..0c5fb53 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/entity/EntityTypesMock.java
@@ -7424,7 +7698,7 @@ index dd5292f..dc06924 100644
  
  }
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/entity/LivingEntityMock.java b/src/main/java/org/mockbukkit/mockbukkit/entity/LivingEntityMock.java
-index 9819f2a..b2852e3 100644
+index 9819f2a..882f308 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/entity/LivingEntityMock.java
 +++ b/src/main/java/org/mockbukkit/mockbukkit/entity/LivingEntityMock.java
 @@ -174,6 +174,7 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
@@ -7520,7 +7794,116 @@ index 9819f2a..b2852e3 100644
  		return getEyeHeight(false);
  	}
  
-@@ -598,18 +610,21 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
+@@ -514,102 +526,106 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
+ 	@Override
+ 	public @NotNull List<Block> getLineOfSight(Set<Material> transparent, int maxDistance)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		List<Block> blocks = new ArrayList<>();
++		for (java.util.Iterator<Block> it = new org.bukkit.util.BlockIterator(this, Math.min(maxDistance, 120)); it.hasNext(); )
++		{
++			Block block = it.next();
++			blocks.add(block);
++			if (transparent == null ? !block.getType().isAir() : !transparent.contains(block.getType())) break;
++		}
++		return blocks;
+ 	}
+ 
+ 	@Override
+ 	public @NotNull Block getTargetBlock(Set<Material> transparent, int maxDistance)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return getLineOfSight(transparent, maxDistance).getLast();
+ 	}
+ 
+ 	@Override
+ 	public @Nullable Block getTargetBlock(int maxDistance, TargetBlockInfo.@NotNull FluidMode fluidMode)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return getTargetBlockExact(maxDistance, fluidMode.bukkit);
+ 	}
+ 
+ 	@Override
+ 	public @Nullable BlockFace getTargetBlockFace(int maxDistance, TargetBlockInfo.@NotNull FluidMode fluidMode)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return getTargetBlockFace(maxDistance, fluidMode.bukkit);
+ 	}
+ 
+ 	@Override
+ 	public @Nullable TargetBlockInfo getTargetBlockInfo(int maxDistance, TargetBlockInfo.@NotNull FluidMode fluidMode)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		RayTraceResult hit = rayTraceBlocks(maxDistance, fluidMode.bukkit);
++		return hit == null ? null : new TargetBlockInfo(hit.getHitBlock(), hit.getHitBlockFace());
+ 	}
+ 
+ 	@Override
+ 	public @Nullable Entity getTargetEntity(int maxDistance, boolean ignoreBlocks)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		RayTraceResult hit = rayTraceEntities(maxDistance, ignoreBlocks);
++		return hit == null ? null : hit.getHitEntity();
+ 	}
+ 
+ 	@Override
+ 	public @Nullable TargetEntityInfo getTargetEntityInfo(int maxDistance, boolean ignoreBlocks)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		RayTraceResult hit = rayTraceEntities(maxDistance, ignoreBlocks);
++		return hit == null ? null : new TargetEntityInfo(hit.getHitEntity(), hit.getHitPosition());
+ 	}
+ 
+ 	@Override
+ 	public @NotNull List<Block> getLastTwoTargetBlocks(Set<Material> transparent, int maxDistance)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		List<Block> blocks = getLineOfSight(transparent, maxDistance);
++		return blocks.subList(Math.max(0, blocks.size() - 2), blocks.size());
+ 	}
+ 
+ 	@Override
+ 	public @Nullable Block getTargetBlockExact(int maxDistance)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return getTargetBlockExact(maxDistance, FluidCollisionMode.NEVER);
+ 	}
+ 
+ 	@Override
+ 	public @Nullable Block getTargetBlockExact(int maxDistance, @NotNull FluidCollisionMode fluidCollisionMode)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		RayTraceResult hit = rayTraceBlocks(maxDistance, fluidCollisionMode);
++		return hit == null ? null : hit.getHitBlock();
+ 	}
+ 
+ 	@Override
+ 	public @Nullable RayTraceResult rayTraceBlocks(double maxDistance)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return rayTraceBlocks(maxDistance, FluidCollisionMode.NEVER);
+ 	}
+ 
+ 	@Override
+ 	public @Nullable RayTraceResult rayTraceBlocks(double maxDistance, @NotNull FluidCollisionMode fluidCollisionMode)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		Location eye = getEyeLocation();
++		return getWorld().rayTraceBlocks(eye, eye.getDirection(), maxDistance, fluidCollisionMode, false);
+ 	}
+ 
  	@Override
  	public int getRemainingAir()
  	{
@@ -7542,23 +7925,41 @@ index 9819f2a..b2852e3 100644
  		return maxAirTicks;
  	}
  
-@@ -622,6 +637,7 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
+@@ -622,36 +638,31 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
  	@Override
  	public double getLastDamage()
  	{
-+		if (entityLink != null) return entityLink.number("lastdamage").doubleValue();
- 		// TODO Auto-generated method stub
- 		throw new UnimplementedOperationException();
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return getLastDamageCause() == null ? lastDamage : Math.max(lastDamage, getLastDamageCause().getDamage());
  	}
-@@ -629,6 +645,7 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
+ 
  	@Override
  	public void setLastDamage(double damage)
  	{
-+		if (entityLink != null) { entityLink.call("setlastdamage", damage); return; }
- 		// TODO Auto-generated method stub
- 		throw new UnimplementedOperationException();
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		lastDamage = damage;
  	}
-@@ -652,6 +669,7 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
+ 
+ 	@Override
+ 	public int getNoActionTicks()
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
+-
++		return noActionTicks;
+ 	}
+ 
+ 	@Override
+ 	public void setNoActionTicks(int ticks)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
+-
++		noActionTicks = ticks;
+ 	}
+ 
  	@Override
  	public boolean addPotionEffect(@NotNull PotionEffect effect)
  	{
@@ -7566,7 +7967,7 @@ index 9819f2a..b2852e3 100644
  		return addPotionEffect(effect, true); // force is ignored
  	}
  
-@@ -659,6 +677,7 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
+@@ -659,6 +670,7 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
  	@Deprecated(since = "1.15")
  	public boolean addPotionEffect(@NotNull PotionEffect effect, boolean force)
  	{
@@ -7574,7 +7975,7 @@ index 9819f2a..b2852e3 100644
  		// Bukkit now allows multiple effects of the same type,
  		// the force/success attributes are now obsolete
  		addPotionEffect(effect, EntityPotionEffectEvent.Cause.PLUGIN);
-@@ -724,6 +743,7 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
+@@ -724,6 +736,7 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
  	@Override
  	public boolean hasPotionEffect(@NotNull PotionEffectType type)
  	{
@@ -7582,7 +7983,7 @@ index 9819f2a..b2852e3 100644
  		return activeEffects.containsKey(type);
  	}
  
-@@ -737,6 +757,7 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
+@@ -737,6 +750,7 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
  	@Override
  	public @Nullable PotionEffect getPotionEffect(@NotNull PotionEffectType type)
  	{
@@ -7590,7 +7991,7 @@ index 9819f2a..b2852e3 100644
  		Preconditions.checkNotNull(type, "Potion type cannot be null");
  
  		var queue = activeEffects.get(type);
-@@ -798,6 +819,7 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
+@@ -798,6 +812,7 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
  	@Override
  	public void removePotionEffect(@NotNull PotionEffectType type)
  	{
@@ -7598,7 +7999,7 @@ index 9819f2a..b2852e3 100644
  		removePotionEffect(type, EntityPotionEffectEvent.Cause.PLUGIN, EntityPotionEffectEvent.Action.REMOVED);
  	}
  
-@@ -823,6 +845,7 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
+@@ -823,6 +838,7 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
  	@Override
  	public @NotNull Collection<PotionEffect> getActivePotionEffects()
  	{
@@ -7606,7 +8007,7 @@ index 9819f2a..b2852e3 100644
  		return activeEffects.values().stream()
  				.map(queue -> mapToPotionEffect(queue.peek()))
  				.toList();
-@@ -831,6 +854,7 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
+@@ -831,6 +847,7 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
  	@Override
  	public boolean clearActivePotionEffects()
  	{
@@ -7614,7 +8015,27 @@ index 9819f2a..b2852e3 100644
  		if (activeEffects.isEmpty())
  		{
  			return false;
-@@ -885,6 +909,7 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
+@@ -854,15 +871,15 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
+ 	@Override
+ 	public boolean hasLineOfSight(@NotNull Entity other)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return hasLineOfSight(other instanceof org.bukkit.entity.LivingEntity l ? l.getEyeLocation() : other.getLocation());
+ 	}
+ 
+ 	@Override
+ 	public boolean hasLineOfSight(@NotNull Location location)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		Location eye = getEyeLocation();
++		if (location.getWorld() != null && !location.getWorld().equals(eye.getWorld()) || eye.distanceSquared(location) > 128 * 128) return false;
++		return getWorld().lineOfSightExists(eye, location);
+ 	}
+ 
+ 	@Override
+@@ -885,21 +902,20 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
  	@Override
  	public EntityEquipment getEquipment()
  	{
@@ -7622,7 +8043,24 @@ index 9819f2a..b2852e3 100644
  		return this.equipment;
  	}
  
-@@ -947,12 +972,14 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
+ 	@Override
+ 	public void setCanPickupItems(boolean pickup)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		pickup0 = pickup;
+ 	}
+ 
+ 	@Override
+ 	public boolean getCanPickupItems()
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return pickup0 == null ? this instanceof Player : pickup0;
+ 	}
+ 
+ 	@Override
+@@ -947,12 +963,14 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
  	@Override
  	public boolean isSwimming()
  	{
@@ -7637,7 +8075,7 @@ index 9819f2a..b2852e3 100644
  		if (this.isValid() && this.isSwimming() != swimming)
  		{
  			EntityToggleSwimEvent event = new EntityToggleSwimEvent(this, swimming);
-@@ -980,6 +1007,7 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
+@@ -980,6 +998,7 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
  	@Override
  	public void setAI(boolean ai)
  	{
@@ -7645,7 +8083,7 @@ index 9819f2a..b2852e3 100644
  		if (this instanceof Mob)
  		{
  			this.ai = ai;
-@@ -989,6 +1017,7 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
+@@ -989,6 +1008,7 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
  	@Override
  	public boolean hasAI()
  	{
@@ -7653,24 +8091,239 @@ index 9819f2a..b2852e3 100644
  		return this instanceof Mob && this.ai;
  	}
  
-@@ -1424,6 +1453,7 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
+@@ -1026,8 +1046,7 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
+ 	@Override
+ 	public void playHurtAnimation(float yaw)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		playEffect(org.bukkit.EntityEffect.HURT);
+ 	}
+ 
+ 	@Override
+@@ -1065,65 +1084,57 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
+ 	@Override
+ 	public @Nullable Sound getHurtSound()
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return voice("hurt", Sound.ENTITY_GENERIC_HURT);
+ 	}
+ 
+ 	@Override
+ 	public @Nullable Sound getDeathSound()
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return voice("death", Sound.ENTITY_GENERIC_DEATH);
+ 	}
+ 
+ 	@Override
+ 	public @NotNull Sound getFallDamageSound(int fallHeight)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return fallHeight > 4 ? getFallDamageSoundBig() : getFallDamageSoundSmall();
+ 	}
+ 
+ 	@Override
+ 	public @NotNull Sound getFallDamageSoundSmall()
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return voice("small_fall", Sound.ENTITY_GENERIC_SMALL_FALL);
+ 	}
+ 
+ 	@Override
+ 	public @NotNull Sound getFallDamageSoundBig()
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return voice("big_fall", Sound.ENTITY_GENERIC_BIG_FALL);
+ 	}
+ 
+ 	@Override
+ 	public @NotNull Sound getDrinkingSound(@NotNull ItemStack itemStack)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return itemStack.getType() == org.bukkit.Material.HONEY_BOTTLE ? Sound.ITEM_HONEY_BOTTLE_DRINK : Sound.ENTITY_GENERIC_DRINK;
+ 	}
+ 
+ 	@Override
+ 	public @NotNull Sound getEatingSound(@NotNull ItemStack itemStack)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return Sound.ENTITY_GENERIC_EAT;
+ 	}
+ 
+ 	@Override
+ 	public boolean canBreatheUnderwater()
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return org.bukkit.Tag.ENTITY_TYPES_CAN_BREATHE_UNDER_WATER.isTagged(getType());
+ 	}
+ 
+ 	@NotNull
+ 	@Override
+ 	public EntityCategory getCategory()
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return org.bukkit.Tag.ENTITY_TYPES_UNDEAD.isTagged(getType()) ? EntityCategory.UNDEAD : org.bukkit.Tag.ENTITY_TYPES_ARTHROPOD.isTagged(getType()) ? EntityCategory.ARTHROPOD
++				: org.bukkit.Tag.ENTITY_TYPES_ILLAGER.isTagged(getType()) ? EntityCategory.ILLAGER : org.bukkit.Tag.ENTITY_TYPES_AQUATIC.isTagged(getType()) ? EntityCategory.WATER : EntityCategory.NONE;
+ 	}
+ 
+ 	@Override
+@@ -1136,15 +1147,13 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
+ 	@Override
+ 	public void setBodyYaw(float bodyYaw)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		bodyYaw0 = bodyYaw;
+ 	}
+ 
+ 	@Override
+ 	public float getBodyYaw()
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return bodyYaw0 == null ? getLocation().getYaw() : bodyYaw0;
+ 	}
+ 
+ 	@Override
+@@ -1171,15 +1180,13 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
+ 	@Override
+ 	public int getBeeStingersInBody()
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return stingers;
+ 	}
+ 
+ 	@Override
+ 	public void setBeeStingersInBody(int count)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		stingers = count;
+ 	}
+ 
+ 	@Override
+@@ -1231,15 +1238,13 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
+ 	@Override
+ 	public int getArrowsStuck()
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return getArrowsInBody();
+ 	}
+ 
+ 	@Override
+ 	public void setArrowsStuck(int arrows)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		setArrowsInBody(arrows);
+ 	}
+ 
+ 	@Override
+@@ -1317,8 +1322,13 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
+ 	@Override
+ 	public void knockback(double strength, double directionX, double directionZ)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		double resist = getAttribute(org.bukkit.attribute.Attribute.KNOCKBACK_RESISTANCE) == null ? 0 : getAttribute(org.bukkit.attribute.Attribute.KNOCKBACK_RESISTANCE).getValue();
++		strength *= 1 - resist;
++		if (strength <= 0) return;
++		Vector now = getVelocity(), push = new Vector(directionX, 0, directionZ);
++		if (push.lengthSquared() < 1e-5) push = new Vector(0.01, 0, 0.01);
++		push.normalize().multiply(strength);
++		setVelocity(new Vector(now.getX() / 2 - push.getX(), isOnGround() ? Math.min(0.4, now.getY() / 2 + strength) : now.getY(), now.getZ() / 2 - push.getZ()));
+ 	}
+ 
+ 	@Override
+@@ -1365,15 +1375,17 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
+ 	@Override
+ 	public @Nullable BlockFace getTargetBlockFace(int maxDistance, @NotNull FluidCollisionMode fluidMode)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		RayTraceResult hit = rayTraceBlocks(maxDistance, fluidMode);
++		return hit == null ? null : hit.getHitBlockFace();
+ 	}
+ 
+ 	@Override
+ 	public @Nullable RayTraceResult rayTraceEntities(int maxDistance, boolean ignoreBlocks)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		Location eye = getEyeLocation();
++		RayTraceResult block = ignoreBlocks ? null : rayTraceBlocks(maxDistance);
++		double max = block == null ? maxDistance : block.getHitPosition().distance(eye.toVector());
++		return getWorld().rayTraceEntities(eye, eye.getDirection(), max, e -> e != this && !(e instanceof Player p && p.getGameMode() == org.bukkit.GameMode.SPECTATOR));
+ 	}
+ 
+ 	@Override
+@@ -1424,13 +1436,14 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
  	@Override
  	public void heal(double amount, @NotNull EntityRegainHealthEvent.RegainReason regainReason)
  	{
-+		if (entityLink != null) { entityLink.call("heal", amount); return; }
- 		throw new UnimplementedOperationException();
+-		throw new UnimplementedOperationException();
++		EntityRegainHealthEvent event = new EntityRegainHealthEvent(this, amount, regainReason);
++		if (amount > 0 && getHealth() > 0 && event.callEvent()) setHealth(Math.min(getMaxHealth(), getHealth() + event.getAmount()));
  	}
  
-@@ -1515,4 +1545,10 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
- 		throw new UnimplementedOperationException();
+ 	@Override
+ 	public boolean canUseEquipmentSlot(@NotNull EquipmentSlot equipmentSlot)
+ 	{
+-		throw new UnimplementedOperationException();
++		return this instanceof Player ? equipmentSlot != EquipmentSlot.BODY && equipmentSlot != EquipmentSlot.SADDLE : true;
  	}
  
+ 	@Override
+@@ -1483,8 +1496,7 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
+ 	@Override
+ 	public @Nullable Sound getHurtSound(@NotNull DamageSource damageSource)
+ 	{
+-		//TODO: Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return getHurtSound();
+ 	}
+ 
+ 	/**
+@@ -1511,8 +1523,26 @@ public abstract class LivingEntityMock extends EntityMock implements LivingEntit
+ 	@Override
+ 	public void swingHand(@NotNull EquipmentSlot hand, @NotNull SwingAnimation swingAnimation)
+ 	{
+-		//TODO: Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		swingHand(hand);
++	}
++
 +
 +	public int getNoDamageTicks() { return entityLink == null ? noDamageTicks : entityLink.number("nodamage").intValue(); }
 +	public void setNoDamageTicks(int ticks) { if (entityLink == null) noDamageTicks = ticks; else entityLink.call("setnodamage", ticks); }
 +	public boolean isSleeping() { return entityLink == null ? sleeping : entityLink.call("sleeping"); }
 +	public boolean isClimbing() { return entityLink == null ? climbing : entityLink.call("climbing"); }
 +	public boolean isGliding() { return entityLink == null ? gliding : entityLink.call("gliding"); }
++
++	private double lastDamage;
++	private int noActionTicks;
++	private int stingers;
++	private Boolean pickup0;
++	private Float bodyYaw0;
++
++	private Sound voice(String what, Sound fallback)
++	{
++		Sound own = org.bukkit.Registry.SOUNDS.get(org.bukkit.NamespacedKey.minecraft("entity." + getType().getKey().getKey() + "." + what));
++		return own == null ? fallback : own;
+ 	}
+ 
  }
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/entity/LootState.java b/src/main/java/org/mockbukkit/mockbukkit/entity/LootState.java
 new file mode 100644
@@ -7923,10 +8576,10 @@ index 08a1029..a4b49eb 100644
  
  }
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/entity/MobMock.java b/src/main/java/org/mockbukkit/mockbukkit/entity/MobMock.java
-index d66e382..6ec611b 100644
+index d66e382..ce39398 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/entity/MobMock.java
 +++ b/src/main/java/org/mockbukkit/mockbukkit/entity/MobMock.java
-@@ -64,6 +64,7 @@ public abstract class MobMock extends LivingEntityMock implements Mob
+@@ -64,75 +64,68 @@ public abstract class MobMock extends LivingEntityMock implements Mob
  	@Override
  	public @NotNull Pathfinder getPathfinder()
  	{
@@ -7934,55 +8587,78 @@ index d66e382..6ec611b 100644
  		return pathfinder;
  	}
  
-@@ -77,6 +78,7 @@ public abstract class MobMock extends LivingEntityMock implements Mob
+ 	@Override
+ 	public boolean isInDaylight()
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return getWorld().isDayTime() && getEyeLocation().getBlock().getLightFromSky() == 15 && !isInWaterOrRain();
+ 	}
+ 
  	@Override
  	public void lookAt(@NotNull Location location)
  	{
-+		if (entityLink != null) { entityLink.call("look", location.getX(), location.getY(), location.getZ()); return; }
- 		// TODO Auto-generated method stub
- 		throw new UnimplementedOperationException();
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		lookAt(location.getX(), location.getY(), location.getZ());
  	}
-@@ -84,6 +86,7 @@ public abstract class MobMock extends LivingEntityMock implements Mob
+ 
  	@Override
  	public void lookAt(@NotNull Location location, float headRotationSpeed, float maxHeadPitch)
  	{
-+		if (entityLink != null) { entityLink.call("look", location.getX(), location.getY(), location.getZ()); return; }
- 		// TODO Auto-generated method stub
- 		throw new UnimplementedOperationException();
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		lookAt(location.getX(), location.getY(), location.getZ());
  	}
-@@ -91,6 +94,7 @@ public abstract class MobMock extends LivingEntityMock implements Mob
+ 
  	@Override
  	public void lookAt(@NotNull Entity entity)
  	{
-+		if (entityLink != null) { lookAt(entity.getLocation()); return; }
- 		// TODO Auto-generated method stub
- 		throw new UnimplementedOperationException();
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		lookAt(entity instanceof org.bukkit.entity.LivingEntity l ? l.getEyeLocation() : entity.getLocation());
  	}
-@@ -98,6 +102,7 @@ public abstract class MobMock extends LivingEntityMock implements Mob
+ 
  	@Override
  	public void lookAt(@NotNull Entity entity, float headRotationSpeed, float maxHeadPitch)
  	{
-+		if (entityLink != null) { lookAt(entity.getLocation()); return; }
- 		// TODO Auto-generated method stub
- 		throw new UnimplementedOperationException();
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		lookAt(entity);
  	}
-@@ -105,6 +110,7 @@ public abstract class MobMock extends LivingEntityMock implements Mob
+ 
  	@Override
  	public void lookAt(double x, double y, double z)
  	{
-+		if (entityLink != null) { entityLink.call("look", x, y, z); return; }
- 		// TODO Auto-generated method stub
- 		throw new UnimplementedOperationException();
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		lookAt(x, y, z, io.papermc.paper.entity.LookAnchor.EYES);
  	}
-@@ -112,6 +118,7 @@ public abstract class MobMock extends LivingEntityMock implements Mob
+ 
  	@Override
  	public void lookAt(double x, double y, double z, float headRotationSpeed, float maxHeadPitch)
  	{
-+		if (entityLink != null) { entityLink.call("look", x, y, z); return; }
- 		// TODO Auto-generated method stub
- 		throw new UnimplementedOperationException();
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		lookAt(x, y, z);
  	}
-@@ -133,6 +140,7 @@ public abstract class MobMock extends LivingEntityMock implements Mob
+ 
+ 	@Override
+ 	public int getHeadRotationSpeed()
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return 10;
+ 	}
+ 
+ 	@Override
+ 	public int getMaxHeadPitch()
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return 40;
+ 	}
+ 
  	@Override
  	public void setTarget(@Nullable LivingEntity target)
  	{
@@ -7990,7 +8666,7 @@ index d66e382..6ec611b 100644
  		this.target = target;
  	}
  
-@@ -140,6 +148,7 @@ public abstract class MobMock extends LivingEntityMock implements Mob
+@@ -140,6 +133,7 @@ public abstract class MobMock extends LivingEntityMock implements Mob
  	@Override
  	public LivingEntity getTarget()
  	{
@@ -7998,6 +8674,42 @@ index d66e382..6ec611b 100644
  		return this.target;
  	}
  
+@@ -158,8 +152,7 @@ public abstract class MobMock extends LivingEntityMock implements Mob
+ 	@Override
+ 	public @Nullable Sound getAmbientSound()
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return org.bukkit.Registry.SOUNDS.get(org.bukkit.NamespacedKey.minecraft("entity." + getType().getKey().getKey() + ".ambient"));
+ 	}
+ 
+ 	@Override
+@@ -225,15 +218,13 @@ public abstract class MobMock extends LivingEntityMock implements Mob
+ 	@Override
+ 	public boolean isAggressive()
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return aggressive0;
+ 	}
+ 
+ 	@Override
+ 	public void setAggressive(boolean aggressive)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		aggressive0 = aggressive;
+ 	}
+ 
+ 
+@@ -255,4 +246,7 @@ public abstract class MobMock extends LivingEntityMock implements Mob
+ 		throw new UnimplementedOperationException();
+ 	}
+ 
++
++	private boolean aggressive0;
++
+ }
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/entity/MockRangedEntity.java b/src/main/java/org/mockbukkit/mockbukkit/entity/MockRangedEntity.java
 index 763cdc0..5e3ac84 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/entity/MockRangedEntity.java
@@ -8560,7 +9272,7 @@ index aa8f102..90a5a63 100644
  
  	@Override
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/entity/PlayerMock.java b/src/main/java/org/mockbukkit/mockbukkit/entity/PlayerMock.java
-index f44e969..3abdefd 100644
+index f44e969..bc3f0dd 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/entity/PlayerMock.java
 +++ b/src/main/java/org/mockbukkit/mockbukkit/entity/PlayerMock.java
 @@ -125,7 +125,6 @@ import org.mockbukkit.mockbukkit.ServerMock;
@@ -9760,7 +10472,45 @@ index f44e969..3abdefd 100644
  		@Override
  		@Deprecated
  		public void sendMessage(@NotNull BaseComponent component)
-@@ -3317,8 +3384,13 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -3289,9 +3356,34 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+ 			Preconditions.checkNotNull(position, "Position must not be null");
+ 			Preconditions.checkNotNull(components, "Component must not be null");
+ 			Component comp = BungeeComponentUtils.deserialize(components);
+-			String serialized = LegacyComponentSerializer.legacySection().serialize(comp);
+-			comp = LegacyComponentSerializer.legacySection().deserialize(serialized);
+-			PlayerMock.this.sendMessage(comp);
++			if (position == ChatMessageType.ACTION_BAR) PlayerMock.this.sendActionBar(comp);
++			else PlayerMock.this.sendMessage(comp);
++		}
++
++		@Override
++		public void respawn()
++		{
++			PlayerMock.this.respawn();
++		}
++
++		@Override
++		public java.net.@Nullable InetSocketAddress getRawAddress()
++		{
++			return PlayerMock.this.getAddress();
++		}
++
++		@Override
++		public int getPing()
++		{
++			return PlayerMock.this.getPing();
++		}
++
++		@Override
++		public @NotNull Set<Player> getHiddenPlayers()
++		{
++			Set<Player> hidden = new HashSet<>();
++			for (Player p : Bukkit.getOnlinePlayers()) if (!PlayerMock.this.canSee(p)) hidden.add(p);
++			return hidden;
+ 		}
+ 
+ 	}
+@@ -3317,8 +3409,13 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	@Override
  	public PlayerGiveResult give(@NotNull Collection<@NotNull ItemStack> items, boolean dropIfFull)
  	{
@@ -9776,7 +10526,7 @@ index f44e969..3abdefd 100644
  	}
  
  	@Override
-@@ -3337,7 +3409,7 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -3337,7 +3434,7 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	@ApiStatus.Experimental
  	public PlayerGameConnection getConnection()
  	{
@@ -9785,7 +10535,7 @@ index f44e969..3abdefd 100644
  	}
  
  	@Override
-@@ -3349,8 +3421,7 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -3349,8 +3446,7 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	@Override
  	public void unsetFixedPose()
  	{
@@ -13419,6 +14169,332 @@ index 65b1fb1..06a276c 100644
  		Preconditions.checkArgument(isValidSkullProfile, "The skull profile is missing a name or textures!");
  	}
  
+diff --git a/src/main/java/org/mockbukkit/mockbukkit/scheduler/paper/FoliaAsyncScheduler.java b/src/main/java/org/mockbukkit/mockbukkit/scheduler/paper/FoliaAsyncScheduler.java
+index 8aef92f..80b9971 100644
+--- a/src/main/java/org/mockbukkit/mockbukkit/scheduler/paper/FoliaAsyncScheduler.java
++++ b/src/main/java/org/mockbukkit/mockbukkit/scheduler/paper/FoliaAsyncScheduler.java
+@@ -30,9 +30,7 @@ public class FoliaAsyncScheduler implements AsyncScheduler
+ 	{
+ 		Preconditions.checkNotNull(plugin, PLUGIN_CANNOT_BE_NULL);
+ 		Preconditions.checkNotNull(task, TASK_CANNOT_BE_NULL);
+-		PaperScheduledTask scheduledTask = new PaperScheduledTask(plugin, task);
+-		scheduler.runTaskAsynchronously(plugin, scheduledTask::run);
+-		return scheduledTask;
++		return new PaperScheduledTask(plugin, task, false).start(run -> scheduler.runTaskAsynchronously(plugin, run));
+ 	}
+ 
+ 	@Override
+@@ -41,9 +39,7 @@ public class FoliaAsyncScheduler implements AsyncScheduler
+ 		Preconditions.checkNotNull(plugin, PLUGIN_CANNOT_BE_NULL);
+ 		Preconditions.checkNotNull(task, TASK_CANNOT_BE_NULL);
+ 		Preconditions.checkNotNull(unit, UNIT_CANNOT_BE_NULL);
+-		PaperScheduledTask scheduledTask = new PaperScheduledTask(plugin, task);
+-		scheduler.runTaskLaterAsynchronously(plugin, scheduledTask::run, toTicks(delay, unit));
+-		return scheduledTask;
++		return new PaperScheduledTask(plugin, task, false).start(run -> scheduler.runTaskLaterAsynchronously(plugin, run, toTicks(delay, unit)));
+ 	}
+ 
+ 	@Override
+@@ -52,9 +48,7 @@ public class FoliaAsyncScheduler implements AsyncScheduler
+ 		Preconditions.checkNotNull(plugin, PLUGIN_CANNOT_BE_NULL);
+ 		Preconditions.checkNotNull(task, TASK_CANNOT_BE_NULL);
+ 		Preconditions.checkNotNull(unit, UNIT_CANNOT_BE_NULL);
+-		PaperScheduledTask scheduledTask = new PaperScheduledTask(plugin, task);
+-		scheduler.runTaskTimerAsynchronously(plugin, scheduledTask::run, toTicks(initialDelay, unit), toTicks(period, unit));
+-		return scheduledTask;
++		return new PaperScheduledTask(plugin, task, true).start(run -> scheduler.runTaskTimerAsynchronously(plugin, run, toTicks(initialDelay, unit), toTicks(period, unit)));
+ 	}
+ 
+ 	@Override
+diff --git a/src/main/java/org/mockbukkit/mockbukkit/scheduler/paper/FoliaEntityScheduler.java b/src/main/java/org/mockbukkit/mockbukkit/scheduler/paper/FoliaEntityScheduler.java
+index 09dd579..7749a7b 100644
+--- a/src/main/java/org/mockbukkit/mockbukkit/scheduler/paper/FoliaEntityScheduler.java
++++ b/src/main/java/org/mockbukkit/mockbukkit/scheduler/paper/FoliaEntityScheduler.java
+@@ -64,21 +64,8 @@ public final class FoliaEntityScheduler implements EntityScheduler
+         Preconditions.checkNotNull(plugin, PLUGIN_CANNOT_BE_NULL);
+         Preconditions.checkNotNull(task, TASK_CANNOT_BE_NULL);
+ 
+-        PaperScheduledTask scheduledTask = new PaperScheduledTask(plugin, task);
+-
+-        scheduler.runTask(plugin, () ->
+-        {
+-            if (entity.isValid())
+-            {
+-                scheduledTask.run();
+-            }
+-            else if (retired != null)
+-            {
+-                retired.run();
+-            }
+-        });
+-
+-        return scheduledTask;
++        if (!entity.isValid()) return null;
++        return new PaperScheduledTask(plugin, t -> alive(t, task, retired), false).start(run -> scheduler.runTask(plugin, run));
+     }
+ 
+     @Override
+@@ -92,21 +79,8 @@ public final class FoliaEntityScheduler implements EntityScheduler
+         Preconditions.checkNotNull(plugin, PLUGIN_CANNOT_BE_NULL);
+         Preconditions.checkNotNull(task, TASK_CANNOT_BE_NULL);
+ 
+-        PaperScheduledTask scheduledTask = new PaperScheduledTask(plugin, task);
+-
+-        scheduler.runTaskLater(plugin, () ->
+-        {
+-            if (entity.isValid())
+-            {
+-                scheduledTask.run();
+-            }
+-            else if (retired != null)
+-            {
+-                retired.run();
+-            }
+-        }, delayTicks);
+-
+-        return scheduledTask;
++        if (!entity.isValid()) return null;
++        return new PaperScheduledTask(plugin, t -> alive(t, task, retired), false).start(run -> scheduler.runTaskLater(plugin, run, delayTicks));
+     }
+ 
+     @Override
+@@ -121,20 +95,21 @@ public final class FoliaEntityScheduler implements EntityScheduler
+         Preconditions.checkNotNull(plugin, PLUGIN_CANNOT_BE_NULL);
+         Preconditions.checkNotNull(task, TASK_CANNOT_BE_NULL);
+ 
+-        PaperScheduledTask scheduledTask = new PaperScheduledTask(plugin, task);
++        if (!entity.isValid()) return null;
++        return new PaperScheduledTask(plugin, t -> alive(t, task, retired), true).start(run -> scheduler.runTaskTimer(plugin, run, initialDelayTicks, periodTicks));
++    }
+ 
+-        scheduler.runTaskTimer(plugin, () ->
++    private void alive(ScheduledTask self, Consumer<ScheduledTask> task, @Nullable Runnable retired)
++    {
++        if (entity.isValid())
+         {
+-            if (entity.isValid())
+-            {
+-                scheduledTask.run();
+-            }
+-            else if (retired != null)
+-            {
+-                retired.run();
+-            }
+-        }, initialDelayTicks, periodTicks);
+-
+-        return scheduledTask;
++            task.accept(self);
++            return;
++        }
++        self.cancel();
++        if (retired != null)
++        {
++            retired.run();
++        }
+     }
+-}
+\ No newline at end of file
++}
+diff --git a/src/main/java/org/mockbukkit/mockbukkit/scheduler/paper/FoliaGlobalRegionScheduler.java b/src/main/java/org/mockbukkit/mockbukkit/scheduler/paper/FoliaGlobalRegionScheduler.java
+index 357a845..d77f1ce 100644
+--- a/src/main/java/org/mockbukkit/mockbukkit/scheduler/paper/FoliaGlobalRegionScheduler.java
++++ b/src/main/java/org/mockbukkit/mockbukkit/scheduler/paper/FoliaGlobalRegionScheduler.java
+@@ -31,9 +31,7 @@ public final class FoliaGlobalRegionScheduler implements GlobalRegionScheduler
+         Preconditions.checkNotNull(plugin, PLUGIN_CANNOT_BE_NULL);
+         Preconditions.checkNotNull(task, TASK_CANNOT_BE_NULL);
+ 
+-        PaperScheduledTask scheduledTask = new PaperScheduledTask(plugin, task);
+-        scheduler.runTask(plugin, scheduledTask::run);
+-        return scheduledTask;
++        return new PaperScheduledTask(plugin, task, false).start(run -> scheduler.runTask(plugin, run));
+     }
+ 
+     @Override
+@@ -56,9 +54,7 @@ public final class FoliaGlobalRegionScheduler implements GlobalRegionScheduler
+         Preconditions.checkNotNull(plugin, PLUGIN_CANNOT_BE_NULL);
+         Preconditions.checkNotNull(task, TASK_CANNOT_BE_NULL);
+ 
+-        PaperScheduledTask scheduledTask = new PaperScheduledTask(plugin, task);
+-        scheduler.runTaskLater(plugin, scheduledTask::run, delayTicks);
+-        return scheduledTask;
++        return new PaperScheduledTask(plugin, task, false).start(run -> scheduler.runTaskLater(plugin, run, delayTicks));
+     }
+ 
+     @Override
+@@ -71,9 +67,7 @@ public final class FoliaGlobalRegionScheduler implements GlobalRegionScheduler
+         Preconditions.checkNotNull(plugin, PLUGIN_CANNOT_BE_NULL);
+         Preconditions.checkNotNull(task, TASK_CANNOT_BE_NULL);
+ 
+-        PaperScheduledTask scheduledTask = new PaperScheduledTask(plugin, task);
+-        scheduler.runTaskTimer(plugin, scheduledTask::run, initialDelayTicks, periodTicks);
+-        return scheduledTask;
++        return new PaperScheduledTask(plugin, task, true).start(run -> scheduler.runTaskTimer(plugin, run, initialDelayTicks, periodTicks));
+     }
+ 
+     @Override
+diff --git a/src/main/java/org/mockbukkit/mockbukkit/scheduler/paper/FoliaRegionScheduler.java b/src/main/java/org/mockbukkit/mockbukkit/scheduler/paper/FoliaRegionScheduler.java
+index d376608..3eb0a86 100644
+--- a/src/main/java/org/mockbukkit/mockbukkit/scheduler/paper/FoliaRegionScheduler.java
++++ b/src/main/java/org/mockbukkit/mockbukkit/scheduler/paper/FoliaRegionScheduler.java
+@@ -37,9 +37,7 @@ public final class FoliaRegionScheduler implements RegionScheduler
+         Preconditions.checkNotNull(world, WORLD_CANNOT_BE_NULL);
+         Preconditions.checkNotNull(task, TASK_CANNOT_BE_NULL);
+ 
+-        PaperScheduledTask scheduledTask = new PaperScheduledTask(plugin, task);
+-        scheduler.runTask(plugin, scheduledTask::run);
+-        return scheduledTask;
++        return new PaperScheduledTask(plugin, task, false).start(run -> scheduler.runTask(plugin, run));
+     }
+ 
+     @Override
+@@ -70,9 +68,7 @@ public final class FoliaRegionScheduler implements RegionScheduler
+         Preconditions.checkNotNull(world, WORLD_CANNOT_BE_NULL);
+         Preconditions.checkNotNull(task, TASK_CANNOT_BE_NULL);
+ 
+-        PaperScheduledTask scheduledTask = new PaperScheduledTask(plugin, task);
+-        scheduler.runTaskLater(plugin, scheduledTask::run, delayTicks);
+-        return scheduledTask;
++        return new PaperScheduledTask(plugin, task, false).start(run -> scheduler.runTaskLater(plugin, run, delayTicks));
+     }
+ 
+     @Override
+@@ -89,8 +85,6 @@ public final class FoliaRegionScheduler implements RegionScheduler
+         Preconditions.checkNotNull(world, WORLD_CANNOT_BE_NULL);
+         Preconditions.checkNotNull(task, TASK_CANNOT_BE_NULL);
+ 
+-        PaperScheduledTask scheduledTask = new PaperScheduledTask(plugin, task);
+-        scheduler.runTaskTimer(plugin, scheduledTask::run, initialDelayTicks, periodTicks);
+-        return scheduledTask;
++        return new PaperScheduledTask(plugin, task, true).start(run -> scheduler.runTaskTimer(plugin, run, initialDelayTicks, periodTicks));
+     }
+ }
+\ No newline at end of file
+diff --git a/src/main/java/org/mockbukkit/mockbukkit/scheduler/paper/PaperScheduledTask.java b/src/main/java/org/mockbukkit/mockbukkit/scheduler/paper/PaperScheduledTask.java
+index 3d16d49..f51892a 100644
+--- a/src/main/java/org/mockbukkit/mockbukkit/scheduler/paper/PaperScheduledTask.java
++++ b/src/main/java/org/mockbukkit/mockbukkit/scheduler/paper/PaperScheduledTask.java
+@@ -3,28 +3,48 @@ package org.mockbukkit.mockbukkit.scheduler.paper;
+ import com.google.common.base.Preconditions;
+ import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
+ import org.bukkit.plugin.Plugin;
++import org.bukkit.scheduler.BukkitTask;
+ import org.jetbrains.annotations.NotNull;
+-import org.mockbukkit.mockbukkit.exception.UnimplementedOperationException;
++import org.jetbrains.annotations.Nullable;
+ 
++import java.util.concurrent.atomic.AtomicReference;
+ import java.util.function.Consumer;
++import java.util.function.Function;
+ 
+ public class PaperScheduledTask implements ScheduledTask
+ {
+ 
+ 	private final Plugin plugin;
+ 	private final @NotNull Consumer<ScheduledTask> consumer;
++	private final boolean repeating;
++	private final AtomicReference<ExecutionState> state = new AtomicReference<>(ExecutionState.IDLE);
++	private volatile @Nullable BukkitTask task;
+ 
+ 	/**
+-	 * Constructs a new {@link org.mockbukkit.mockbukkit.scheduler.paper.PaperScheduledTask} with the provided parameters.
++	 * Constructs a new {@link PaperScheduledTask}.
+ 	 *
+-	 * @param plugin   The plugin owning the task.
+-	 * @param consumer The consumer to run.
++	 * @param plugin    The plugin owning the task.
++	 * @param consumer  The consumer to run.
++	 * @param repeating Whether the task runs again after each run.
+ 	 */
+-	public PaperScheduledTask(Plugin plugin, @NotNull Consumer<ScheduledTask> consumer)
++	public PaperScheduledTask(Plugin plugin, @NotNull Consumer<ScheduledTask> consumer, boolean repeating)
+ 	{
+-		Preconditions.checkNotNull(consumer, "Consumer cannot be null");
+-		this.plugin = plugin;
+-		this.consumer = consumer;
++		this.plugin = Preconditions.checkNotNull(plugin, "plugin cannot be null");
++		this.consumer = Preconditions.checkNotNull(consumer, "task cannot be null");
++		this.repeating = repeating;
++	}
++
++	/**
++	 * Hands this task to the scheduler that will run it.
++	 *
++	 * @param start Schedules the given runnable.
++	 * @return This task.
++	 */
++	PaperScheduledTask start(@NotNull Function<Runnable, BukkitTask> start)
++	{
++		task = start.apply(this::run);
++		if (getExecutionState() == ExecutionState.CANCELLED) task.cancel();
++		return this;
+ 	}
+ 
+ 	@Override
+@@ -36,24 +56,60 @@ public class PaperScheduledTask implements ScheduledTask
+ 	@Override
+ 	public boolean isRepeatingTask()
+ 	{
+-		throw new UnimplementedOperationException();
++		return repeating;
+ 	}
+ 
+ 	public void run()
+ 	{
+-		this.consumer.accept(this);
++		if (!state.compareAndSet(ExecutionState.IDLE, ExecutionState.RUNNING)) return;
++		try
++		{
++			this.consumer.accept(this);
++		}
++		finally
++		{
++			if (!state.compareAndSet(ExecutionState.RUNNING, repeating ? ExecutionState.IDLE : ExecutionState.FINISHED))
++				state.set(ExecutionState.CANCELLED);
++		}
+ 	}
+ 
+ 	@Override
+ 	public @NotNull CancelledState cancel()
+ 	{
+-		throw new UnimplementedOperationException();
++		while (true)
++		{
++			ExecutionState now = state.get();
++			switch (now)
++			{
++				case CANCELLED:
++					return CancelledState.CANCELLED_ALREADY;
++				case CANCELLED_RUNNING:
++					return CancelledState.NEXT_RUNS_CANCELLED_ALREADY;
++				case FINISHED:
++					return CancelledState.ALREADY_EXECUTED;
++				case RUNNING:
++					if (!repeating) return CancelledState.RUNNING;
++					if (!state.compareAndSet(now, ExecutionState.CANCELLED_RUNNING)) continue;
++					stop();
++					return CancelledState.NEXT_RUNS_CANCELLED;
++				default:
++					if (!state.compareAndSet(now, ExecutionState.CANCELLED)) continue;
++					stop();
++					return CancelledState.CANCELLED_BY_CALLER;
++			}
++		}
++	}
++
++	private void stop()
++	{
++		BukkitTask running = task;
++		if (running != null) running.cancel();
+ 	}
+ 
+ 	@Override
+ 	public @NotNull ExecutionState getExecutionState()
+ 	{
+-		throw new UnimplementedOperationException();
++		return state.get();
+ 	}
+ 
+ }
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/scoreboard/ObjectiveMock.java b/src/main/java/org/mockbukkit/mockbukkit/scoreboard/ObjectiveMock.java
 index 94594ef..8672693 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/scoreboard/ObjectiveMock.java
@@ -14555,11 +15631,543 @@ index 9b67a6b..5685083 100644
  
 -
  }
+diff --git a/src/main/java/org/mockbukkit/mockbukkit/world/ChunkMock.java b/src/main/java/org/mockbukkit/mockbukkit/world/ChunkMock.java
+index 38ddfa2..730e97d 100644
+--- a/src/main/java/org/mockbukkit/mockbukkit/world/ChunkMock.java
++++ b/src/main/java/org/mockbukkit/mockbukkit/world/ChunkMock.java
+@@ -273,22 +273,19 @@ public class ChunkMock implements Chunk
+ 	@Override
+ 	public boolean addPluginChunkTicket(@NotNull Plugin plugin)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return getWorld().addPluginChunkTicket(getX(), getZ(), plugin);
+ 	}
+ 
+ 	@Override
+ 	public boolean removePluginChunkTicket(@NotNull Plugin plugin)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return getWorld().removePluginChunkTicket(getX(), getZ(), plugin);
+ 	}
+ 
+ 	@Override
+ 	public @NotNull Collection<Plugin> getPluginChunkTickets()
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return getWorld().getPluginChunkTickets(getX(), getZ());
+ 	}
+ 
+ 	@Override
+@@ -338,8 +335,7 @@ public class ChunkMock implements Chunk
+ 	@Override
+ 	public @NotNull Collection<Player> getPlayersSeeingChunk()
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return getWorld().getPlayersSeeingChunk(this);
+ 	}
+ 
+ 	@Override
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/world/WorldMock.java b/src/main/java/org/mockbukkit/mockbukkit/world/WorldMock.java
-index 4131cfe..f957e97 100644
+index 4131cfe..acbbdb6 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/world/WorldMock.java
 +++ b/src/main/java/org/mockbukkit/mockbukkit/world/WorldMock.java
-@@ -2968,7 +2968,7 @@ public class WorldMock implements World
+@@ -396,15 +396,13 @@ public class WorldMock implements World
+ 	@Override
+ 	public int getTileEntityCount()
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return java.util.Arrays.stream(getLoadedChunks()).mapToInt(c -> c.getTileEntities(false).length).sum();
+ 	}
+ 
+ 	@Override
+ 	public int getTickableTileEntityCount()
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return getTileEntityCount();
+ 	}
+ 
+ 	@Override
+@@ -435,15 +433,18 @@ public class WorldMock implements World
+ 	@Override
+ 	public boolean lineOfSightExists(@NotNull Location from, @NotNull Location to)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		Vector way = to.toVector().subtract(from.toVector());
++		return way.isZero() || rayTraceBlocks(from, way, way.length(), FluidCollisionMode.NEVER, true) == null;
+ 	}
+ 
+ 	@Override
+ 	public boolean hasCollisionsIn(@NotNull BoundingBox boundingBox)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		for (int x = (int) Math.floor(boundingBox.getMinX()); x < boundingBox.getMaxX(); x++)
++			for (int y = (int) Math.floor(boundingBox.getMinY()); y < boundingBox.getMaxY(); y++)
++				for (int z = (int) Math.floor(boundingBox.getMinZ()); z < boundingBox.getMaxZ(); z++)
++					if (!getBlockAt(x, y, z).isPassable() && getBlockAt(x, y, z).getBoundingBox().overlaps(boundingBox)) return true;
++		return false;
+ 	}
+ 
+ 	@Override
+@@ -709,8 +710,7 @@ public class WorldMock implements World
+ 	@Deprecated(since = "1.14")
+ 	public boolean isChunkInUse(int x, int z)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return isChunkLoaded(x, z);
+ 	}
+ 
+ 	@Override
+@@ -759,9 +759,7 @@ public class WorldMock implements World
+ 	@Override
+ 	public boolean unloadChunkRequest(int x, int z)
+ 	{
+-		AsyncCatcher.catchOp("chunk unload");
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return unloadChunk(x, z);
+ 	}
+ 
+ 	@Override
+@@ -777,23 +775,19 @@ public class WorldMock implements World
+ 	@Deprecated(since = "1.8")
+ 	public boolean refreshChunk(int x, int z)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return isChunkLoaded(x, z);
+ 	}
+ 
+ 	@Override
+ 	public @NotNull Collection<Player> getPlayersSeeingChunk(@NotNull Chunk chunk)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
+-
++		return getPlayersSeeingChunk(chunk.getX(), chunk.getZ());
+ 	}
+ 
+ 	@Override
+ 	public @NotNull Collection<Player> getPlayersSeeingChunk(int i, int i1)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return getPlayers().stream().filter(p -> Math.max(Math.abs((p.getLocation().getBlockX() >> 4) - i), Math.abs((p.getLocation().getBlockZ() >> 4) - i1)) <= getViewDistance()).toList();
+ 	}
+ 
+ 	@Override
+@@ -1089,15 +1083,14 @@ public class WorldMock implements World
+ 	@Override
+ 	public void getChunkAtAsync(int x, int z, boolean gen, boolean urgent, @NotNull Consumer<? super Chunk> cb)
+ 	{
+-		//TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		getChunkAtAsync(x, z, gen, urgent).thenAccept(cb);
+ 	}
+ 
+ 	@Override
+ 	public void getChunksAtAsync(int minX, int minZ, int maxX, int maxZ, boolean urgent, @NotNull Runnable cb)
+ 	{
+-		//TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		for (int x = minX; x <= maxX; x++) for (int z = minZ; z <= maxZ; z++) loadChunk(x, z);
++		cb.run();
+ 	}
+ 
+ 	@Override
+@@ -1111,8 +1104,7 @@ public class WorldMock implements World
+ 	@Override
+ 	public @NotNull CompletableFuture<Chunk> getChunkAtAsync(int x, int z, boolean gen, boolean urgent)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return CompletableFuture.completedFuture(!gen && !isChunkGenerated(x, z) ? null : getChunkAt(x, z));
+ 	}
+ 
+ 	@Override
+@@ -1379,8 +1371,7 @@ public class WorldMock implements World
+ 	@Override
+ 	public ChunkGenerator getGenerator()
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return null;
+ 	}
+ 
+ 	@Nullable
+@@ -1407,8 +1398,7 @@ public class WorldMock implements World
+ 	@Override
+ 	public @NotNull List<BlockPopulator> getPopulators()
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return populators;
+ 	}
+ 
+ 	@Override
+@@ -1562,16 +1552,14 @@ public class WorldMock implements World
+ 	@Deprecated(since = "1.15")
+ 	public double getTemperature(int x, int z)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return getTemperature(x, getSeaLevel(), z);
+ 	}
+ 
+ 	@Override
+ 	@Deprecated(since = "1.15")
+ 	public double getHumidity(int x, int z)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return getHumidity(x, getSeaLevel(), z);
+ 	}
+ 
+ 	@Override
+@@ -1645,8 +1633,7 @@ public class WorldMock implements World
+ 	@Override
+ 	public @NotNull Path getWorldPath()
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return getWorldFolder().toPath();
+ 	}
+ 
+ 	@Override
+@@ -1805,15 +1792,13 @@ public class WorldMock implements World
+ 	@Override
+ 	public void playSound(@NotNull Entity entity, @NotNull String sound, float volume, float pitch)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		playSound(entity.getLocation(), sound, volume, pitch);
+ 	}
+ 
+ 	@Override
+ 	public void playSound(@NotNull Entity entity, @NotNull String sound, @NotNull SoundCategory category, float volume, float pitch)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		playSound(entity.getLocation(), sound, category, volume, pitch);
+ 	}
+ 
+ 	@Override
+@@ -2001,15 +1986,13 @@ public class WorldMock implements World
+ 	@Override
+ 	public @NotNull ChunkGenerationState getChunkGenerationState(int x, int z)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return isChunkGenerated(x, z) ? ChunkGenerationState.GENERATED : ChunkGenerationState.NOT_GENERATED;
+ 	}
+ 
+ 	@Override
+ 	public @NotNull CompletableFuture<@NotNull ChunkGenerationState> getChunkGenerationStateAsync(int x, int z)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return CompletableFuture.completedFuture(getChunkGenerationState(x, z));
+ 	}
+ 
+ 	@Override
+@@ -2067,15 +2050,30 @@ public class WorldMock implements World
+ 	@Override
+ 	public @Nullable BiomeSearchResult locateNearestBiome(@NotNull Location origin, int radius, int horizontalInterval, int verticalInterval, @NotNull Biome... biomes)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		java.util.Set<Biome> wanted = java.util.Set.of(biomes);
++		int ox = origin.getBlockX(), oy = origin.getBlockY(), oz = origin.getBlockZ();
++		for (int r = 0; r <= radius; r += horizontalInterval)
++			for (int dx = -r; dx <= r; dx += horizontalInterval)
++				for (int dz = -r; dz <= r; dz += Math.abs(dx) == r || r == 0 ? horizontalInterval : 2 * r)
++				{
++					Biome here = getBiome(ox + dx, oy, oz + dz);
++					if (wanted.contains(here))
++					{
++						Location at = new Location(this, ox + dx, oy, oz + dz);
++						return new BiomeSearchResult()
++						{
++							public @NotNull Biome getBiome() { return here; }
++							public @NotNull Location getLocation() { return at; }
++						};
++					}
++				}
++		return null;
+ 	}
+ 
+ 	@Override
+ 	public @Nullable BiomeSearchResult locateNearestBiome(@NotNull Location origin, int radius, @NotNull Biome... biomes)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return locateNearestBiome(origin, radius, 32, 64, biomes);
+ 	}
+ 
+ 	@Override
+@@ -2164,15 +2162,14 @@ public class WorldMock implements World
+ 	@Override
+ 	public @Nullable Location locateNearestBiome(@NotNull Location origin, @NotNull Biome biome, int radius)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return locateNearestBiome(origin, biome, radius, 32);
+ 	}
+ 
+ 	@Override
+ 	public @Nullable Location locateNearestBiome(@NotNull Location origin, @NotNull Biome biome, int radius, int step)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		BiomeSearchResult found = locateNearestBiome(origin, radius, step, step, biome);
++		return found == null ? null : found.getLocation();
+ 	}
+ 
+ 	@Override
+@@ -2253,43 +2250,48 @@ public class WorldMock implements World
+ 	@Override
+ 	public boolean addPluginChunkTicket(int x, int z, Plugin plugin)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		boolean added = tickets.computeIfAbsent(plugin, p -> new java.util.HashSet<>()).add(new ChunkCoordinate(x, z));
++		if (added) setChunkForceLoaded(x, z, true);
++		return added;
+ 	}
+ 
+ 	@Override
+ 	public boolean removePluginChunkTicket(int x, int z, Plugin plugin)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		java.util.Set<ChunkCoordinate> own = tickets.get(plugin);
++		if (own == null || !own.remove(new ChunkCoordinate(x, z))) return false;
++		if (getPluginChunkTickets(x, z).isEmpty()) setChunkForceLoaded(x, z, false);
++		return true;
+ 	}
+ 
+ 	@Override
+ 	public void removePluginChunkTickets(Plugin plugin)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		for (ChunkCoordinate c : List.copyOf(tickets.getOrDefault(plugin, java.util.Set.of()))) removePluginChunkTicket(c.getX(), c.getZ(), plugin);
+ 	}
+ 
+ 	@Override
+ 	public @NotNull Collection<Plugin> getPluginChunkTickets(int x, int z)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return tickets.entrySet().stream().filter(e -> e.getValue().contains(new ChunkCoordinate(x, z))).map(Map.Entry::getKey).toList();
+ 	}
+ 
+ 	@Override
+ 	public @NotNull Map<Plugin, Collection<Chunk>> getPluginChunkTickets()
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		Map<Plugin, Collection<Chunk>> out = new HashMap<>();
++		tickets.forEach((p, own) -> out.put(p, own.stream().<Chunk>map(c -> getChunkAt(c.getX(), c.getZ())).toList()));
++		return out;
+ 	}
+ 
+ 	@Override
+ 	public @NotNull Collection<Chunk> getIntersectingChunks(@NotNull BoundingBox box)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		List<Chunk> out = new ArrayList<>();
++		for (int x = (int) Math.floor(box.getMinX()) >> 4; x <= (int) Math.floor(box.getMaxX()) >> 4; x++)
++			for (int z = (int) Math.floor(box.getMinZ()) >> 4; z <= (int) Math.floor(box.getMaxZ()) >> 4; z++)
++				if (isChunkLoaded(x, z)) out.add(getChunkAt(x, z));
++		return out;
+ 	}
+ 
+ 	@Override
+@@ -2329,22 +2331,19 @@ public class WorldMock implements World
+ 	@Override
+ 	public Raid locateNearestRaid(Location location, int radius)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return null;
+ 	}
+ 
+ 	@Override
+ 	public @Nullable Raid getRaid(int id)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return null;
+ 	}
+ 
+ 	@Override
+ 	public @NotNull List<Raid> getRaids()
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return List.of();
+ 	}
+ 
+ 	public boolean createExplosion(double x, double y, double z, float power, boolean setFire, boolean breakBlocks,
+@@ -2703,8 +2702,7 @@ public class WorldMock implements World
+ 	@Override
+ 	public DragonBattle getEnderDragonBattle()
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return null;
+ 	}
+ 
+ 	@Override
+@@ -2716,8 +2714,7 @@ public class WorldMock implements World
+ 	@Override
+ 	public boolean setSpawnLocation(int x, int y, int z, float angle)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return setSpawnLocation(new Location(this, x, y, z, angle, 0));
+ 	}
+ 
+ 	@Override
+@@ -2765,52 +2762,45 @@ public class WorldMock implements World
+ 	@Override
+ 	public int getViewDistance()
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return viewDistance0 > 0 ? viewDistance0 : server.getViewDistance();
+ 	}
+ 
+ 	@Override
+ 	public void setViewDistance(int viewDistance)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		viewDistance0 = viewDistance;
+ 	}
+ 
+ 	@Override
+ 	public void setSimulationDistance(int simulationDistance)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		simulationDistance0 = simulationDistance;
+ 	}
+ 
+ 	@Override
+ 	@Deprecated(since = "1.18")
+ 	public int getNoTickViewDistance()
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return getViewDistance();
+ 	}
+ 
+ 	@Override
+ 	@Deprecated(since = "1.18")
+ 	public void setNoTickViewDistance(int viewDistance)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		setViewDistance(viewDistance);
+ 	}
+ 
+ 	@Override
+ 	public int getSendViewDistance()
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return getViewDistance();
+ 	}
+ 
+ 	@Override
+ 	public void setSendViewDistance(int viewDistance)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		setViewDistance(viewDistance);
+ 	}
+ 
+ 	@Override
+@@ -2828,8 +2818,13 @@ public class WorldMock implements World
+ 	@Override
+ 	public @NotNull Spigot spigot()
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return new Spigot()
++		{
++			@Override
++			public LightningStrike strikeLightning(Location loc, boolean silent) { return WorldMock.this.strikeLightning(loc); }
++			@Override
++			public LightningStrike strikeLightningEffect(Location loc, boolean silent) { return WorldMock.this.strikeLightningEffect(loc); }
++		};
+ 	}
+ 
+ 	@Override
+@@ -2853,8 +2848,7 @@ public class WorldMock implements World
+ 	@Override
+ 	public int getSimulationDistance()
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return simulationDistance0 > 0 ? simulationDistance0 : server.getSimulationDistance();
+ 	}
+ 
+ 	@Override
+@@ -2916,36 +2910,31 @@ public class WorldMock implements World
+ 	@Override
+ 	public void playNote(@NotNull Location loc, @NotNull Instrument instrument, @NotNull Note note)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		playSound(loc, instrument.getSound(), SoundCategory.RECORDS, 3f, note.getPitch());
+ 	}
+ 
+ 	@Override
+ 	public void playSound(@NotNull Entity entity, @NotNull String sound, @NotNull SoundCategory category, float volume, float pitch, long seed)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		playSound(entity.getLocation(), sound, category, volume, pitch);
+ 	}
+ 
+ 	@Override
+ 	public void playSound(@NotNull Entity entity, @NotNull Sound sound, @NotNull SoundCategory category, float volume, float pitch, long seed)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		playSound(entity.getLocation(), sound, category, volume, pitch);
+ 	}
+ 
+ 	@Override
+ 	public void playSound(@NotNull Location location, @NotNull String sound, @NotNull SoundCategory category, float volume, float pitch, long seed)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		playSound(location, sound, category, volume, pitch);
+ 	}
+ 
+ 	@Override
+ 	public void playSound(@NotNull Location location, @NotNull Sound sound, @NotNull SoundCategory category, float volume, float pitch, long seed)
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		playSound(location, sound, category, volume, pitch);
+ 	}
+ 
+ 	@Override
+@@ -2968,7 +2957,7 @@ public class WorldMock implements World
  	/**
  	 * Helper method for game rule migration in v1.21.11.
  	 */
@@ -14568,7 +16176,7 @@ index 4131cfe..f957e97 100644
  	{
  		if (gameRule instanceof GameRuleMock.LegacyGameRuleWrapperMock<?, ?>)
  		{
-@@ -2980,7 +2980,7 @@ public class WorldMock implements World
+@@ -2980,7 +2969,7 @@ public class WorldMock implements World
  		return (M) value;
  	}
  
@@ -14577,3 +16185,14 @@ index 4131cfe..f957e97 100644
  	{
  		if (rule instanceof GameRuleMock.LegacyGameRuleWrapperMock<?, ?>)
  		{
+@@ -3036,4 +3025,10 @@ public class WorldMock implements World
+ 		throw new UnimplementedOperationException();
+ 	}
+ 
++
++	private final Map<Plugin, java.util.Set<ChunkCoordinate>> tickets = new java.util.concurrent.ConcurrentHashMap<>();
++	private final List<BlockPopulator> populators = new ArrayList<>();
++	private int viewDistance0;
++	private int simulationDistance0;
++
+ }

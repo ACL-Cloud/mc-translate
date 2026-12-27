@@ -14,15 +14,16 @@ import org.bukkit.plugin.PluginDescriptionFile;
 import org.bukkit.plugin.java.LibraryLoader;
 import org.yaml.snakeyaml.Yaml;
 
-/** Libraries a plugin declares ("libraries:" or a paper-plugin.yml loader), put in CAPTURED/jarname/ : Fetch CAPTURED JAR... */
+/** Libraries a plugin declares ("libraries:" or a paper-plugin.yml loader), put in CAPTURED/key/ : Fetch CAPTURED JAR... */
 public final class Fetch {
     public static void main(String[] a) throws Exception {
         for (int i = 1; i < a.length; i++) {
             File jar = new File(a[i]);
-            Path to = Path.of(a[0], jar.getName());
-            if (Files.exists(to.resolve("fetched"))) continue;
             List<Path> found = new ArrayList<>();
+            Path to;
             try (ZipFile z = new ZipFile(jar)) {
+                to = Path.of(a[0], Prep.key(z, jar));
+                if (Files.exists(to.resolve("fetched"))) continue;
                 ZipEntry paper = z.getEntry("paper-plugin.yml"), yml = z.getEntry("plugin.yml");
                 if (paper != null) {
                     Map<String, Object> y = new Yaml().load(z.getInputStream(paper));
