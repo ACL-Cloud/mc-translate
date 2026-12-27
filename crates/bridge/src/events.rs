@@ -339,10 +339,11 @@ pub fn handle(event_id: u32, e: &Event) -> Result<(), ()> {
         }
         18 => {
             let mut d = e.get_player_death()?;
-            if let Some(r) = ask("death", vec![id(&d.player), d.death_message.to_json().into(), d.dropped_exp.into(), d.keep_inventory.into()]) {
+            let said = d.death_message.to_json();
+            if let Some(r) = ask("death", vec![id(&d.player), said.as_str().into(), d.dropped_exp.into(), d.keep_inventory.into()]) {
                 d.cancelled |= r.at(0).bool();
-                // False: unchanged.
-                if *r.at(1) != V::Bool(false) { d.death_message = if r.at(1).is_null() { text("\"\"") } else { text(r.at(1).str()) }; }
+                // False: unchanged, given again since the server does not take back the text it handed out.
+                d.death_message = match r.at(1) { V::Bool(false) => text(&said), V::Null => text("\"\""), t => text(t.str()) };
                 d.dropped_exp = r.at(2).int() as i32;
                 d.keep_inventory = r.at(3).bool();
             }

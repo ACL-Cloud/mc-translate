@@ -51,7 +51,7 @@ public final class Main {
         NOffline.open(pluginsDir);
         Net.open();
         Builtin.register(server);
-                for (int n = 2; n < a.length; n++) PluginLoading.UNITS.add(new PluginLoading.Unit(server, new File(a[n]), pluginsDir));
+        for (int n = 2; n < a.length; n++) PluginLoading.UNITS.add(new PluginLoading.Unit(server, new File(a[n]), pluginsDir));
         List<PluginLoading.Unit> order = PluginLoading.order(PluginLoading.UNITS);
         Set<PluginLoading.Unit> failed = new HashSet<>();
         for (PluginLoading.Unit u : order) {
@@ -64,11 +64,23 @@ public final class Main {
                 Host.cast("failed", u.description.getName(), String.valueOf(t));
             }
         }
+        // Every plugin exists before the first is loaded: some reach another one from their constructor.
+        java.util.Map<PluginLoading.Unit, JavaPlugin> made = new java.util.LinkedHashMap<>();
         for (PluginLoading.Unit u : order) {
             if (failed.contains(u)) continue;
             try {
+                made.put(u, u.create());
+            } catch (Throwable t) {
+                failed.add(u);
+                log.log(Level.SEVERE, "Could not load plugin '" + u.jar.getName() + "'", t);
+                Host.cast("failed", u.description.getName(), String.valueOf(t));
+            }
+        }
+        for (var m : made.entrySet()) {
+            PluginLoading.Unit u = m.getKey();
+            JavaPlugin p = m.getValue();
+            try {
                 Logger.getLogger(u.description.getName()).info("Loading server plugin " + u.description.getFullName());
-                JavaPlugin p = u.create();
                 for (Permission perm : u.description.getPermissions()) if (server.getPluginManager().getPermission(perm.getName()) == null) server.getPluginManager().addPermission(perm);
                 server.getPluginManagerMock().registerLoadedPlugin(p);
                 PLUGINS.add(p);
@@ -226,7 +238,7 @@ public final class Main {
             for (var e : Host.server.getCommandMap().getKnownCommands().entrySet()) {
                 Command c = e.getValue();
                 String owner = c instanceof PluginCommand pc ? pc.getPlugin().getName() : "";
-                if (owner.isEmpty() && (c.getClass().getName().startsWith("org.bukkit.command.defaults") || c.getClass().getName().startsWith("org.mockbukkit"))) continue;
+                if (owner.isEmpty() && (c.getClass().getName().startsWith("org.bukkit.command.defaults") || c.getClass().getName().startsWith("org.mockbukkit") && !(c instanceof org.bukkit.command.PluginIdentifiableCommand))) continue;
                 out.add(java.util.Arrays.asList(e.getKey(), c.getDescription(), c.getPermission() == null ? "" : c.getPermission()));
             }
             Host.cast("commands", out);

@@ -827,6 +827,24 @@ index 754071f..fb1e99b 100644
  			return this;
  		}
  
+diff --git a/src/main/java/net/minecraft/commands/CommandSourceStack.java b/src/main/java/net/minecraft/commands/CommandSourceStack.java
+new file mode 100644
+index 0000000..79377a3
+--- /dev/null
++++ b/src/main/java/net/minecraft/commands/CommandSourceStack.java
+@@ -0,0 +1,12 @@
++package net.minecraft.commands;
++
++import org.bukkit.command.CommandSender;
++
++/** Command libraries take the sender from this type. */
++public abstract class CommandSourceStack implements io.papermc.paper.command.brigadier.CommandSourceStack
++{
++	public CommandSender getBukkitSender()
++	{
++		return getSender();
++	}
++}
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/MobGoalsMock.java b/src/main/java/org/mockbukkit/mockbukkit/MobGoalsMock.java
 new file mode 100644
 index 0000000..ee51d99
@@ -4516,17 +4534,20 @@ index 896d204..ea4cd45 100644
 -
  }
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/command/CommandSourceStackMock.java b/src/main/java/org/mockbukkit/mockbukkit/command/CommandSourceStackMock.java
-index d2ded52..1176ce9 100644
+index d2ded52..3f49526 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/command/CommandSourceStackMock.java
 +++ b/src/main/java/org/mockbukkit/mockbukkit/command/CommandSourceStackMock.java
-@@ -10,7 +10,6 @@ import org.bukkit.entity.Entity;
+@@ -10,9 +10,8 @@ import org.bukkit.entity.Entity;
  import org.bukkit.entity.Player;
  import org.jetbrains.annotations.NotNull;
  import org.jspecify.annotations.Nullable;
 -import org.mockbukkit.mockbukkit.exception.UnimplementedOperationException;
  
- public class CommandSourceStackMock implements CommandSourceStack
+-public class CommandSourceStackMock implements CommandSourceStack
++public class CommandSourceStackMock extends net.minecraft.commands.CommandSourceStack
  {
+ 
+ 	private final Location location;
 @@ -57,15 +56,15 @@ public class CommandSourceStackMock implements CommandSourceStack
  	@Override
  	public Player getPlayerOrThrow() throws CommandSyntaxException
@@ -17256,6 +17277,19 @@ index 0000000..5687c7a
 +		}
 +	}
 +}
+diff --git a/src/main/java/org/mockbukkit/mockbukkit/util/BungeeComponentUtils.java b/src/main/java/org/mockbukkit/mockbukkit/util/BungeeComponentUtils.java
+index 0cda158..172fdad 100644
+--- a/src/main/java/org/mockbukkit/mockbukkit/util/BungeeComponentUtils.java
++++ b/src/main/java/org/mockbukkit/mockbukkit/util/BungeeComponentUtils.java
+@@ -33,7 +33,7 @@ public final class BungeeComponentUtils
+ 	 */
+ 	public static @NotNull Component deserialize(@NotNull BaseComponent @NotNull ... components)
+ 	{
+-		return GsonComponentSerializer.gson().deserialize(ComponentSerializer.toString(components));
++		System.err.println("BCU " + ComponentSerializer.toString(components)); return GsonComponentSerializer.gson().deserialize(ComponentSerializer.toString(components));
+ 	}
+ 
+ 	/**
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/util/EntitySnapshotMock.java b/src/main/java/org/mockbukkit/mockbukkit/util/EntitySnapshotMock.java
 new file mode 100644
 index 0000000..436bfb6

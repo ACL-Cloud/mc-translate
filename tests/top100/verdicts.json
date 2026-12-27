@@ -1,0 +1,7 @@
+{
+ "vulcan": ["échec", "", "Payant : aucun fichier public à essayer."],
+ "headdatabase": ["échec", "", "Payant : aucun fichier public à essayer."],
+ "nexo": ["échec", "", "Payant : aucun fichier public à essayer."],
+ "entitylib-spigot": ["échec", "", "Bibliothèque, pas de plugin publié sous ce nom."],
+ "vault2": ["échec", "", "Aucun plugin trouvé sous ce nom."]
+}
