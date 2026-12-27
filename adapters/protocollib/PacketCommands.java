@@ -11,6 +11,7 @@ final class PacketCommands implements CommandExecutor {
     private final ProtocolLib plugin;
     private final NativeManager manager;
     private final Set<PacketType> watched=ConcurrentHashMap.newKeySet();
+    private final Set<PacketType> detailed=ConcurrentHashMap.newKeySet();
     private final Map<String,Filter> filters=new ConcurrentHashMap<>();
     private PacketListener monitor;
     private record Filter(Set<PacketType> types,String player) {
@@ -40,6 +41,11 @@ final class PacketCommands implements CommandExecutor {
         if (selected.isEmpty()) throw new IllegalArgumentException("No matching packet");
         return selected;
     }
+    static String range(String[] args,int start,int stop) {
+        if (start>=stop) return "*";
+        String joined=String.join(" ",Arrays.copyOfRange(args,start,stop)).trim().replaceAll("\\s*-\\s*","-");
+        return joined.replaceAll("\\s+",",");
+    }
     private void refresh() {
         if (monitor!=null) manager.removePacketListener(monitor);
         if (watched.isEmpty()) return;
@@ -51,8 +57,11 @@ final class PacketCommands implements CommandExecutor {
     }
     private void log(PacketEvent e) {
         if (!filters.isEmpty() && filters.values().stream().noneMatch(f->f.matches(e))) return;
+        String fields="";
+        if (detailed.contains(e.getPacketType())) fields=e.getPacket().getModifier().getFields().stream()
+            .map(f->f.getField().getName()+":"+f.getField().getType().getSimpleName()).collect(Collectors.joining(", "," [","]"));
         plugin.getLogger().info(e.getPacketType().getSender()+" "+e.getPacket().getId()+" "+e.getPacketType().name()+
-            (e.isCancelled()?" cancelled":""));
+            (e.isCancelled()?" cancelled":"")+fields);
     }
     private static String describe(Set<PacketType> packets) {
         return packets.stream().sorted(Comparator.comparingInt(t->Frame.format(t).id()))
@@ -78,19 +87,31 @@ final class PacketCommands implements CommandExecutor {
                 case "packet" -> {
                     if (action.equals("list")) { sender.sendMessage("Listening: "+describe(watched)); return true; }
                     if (args.length<2) return false;
-                    Set<PacketType> types=select(args[1],args.length<3 ? "*" : String.join("",Arrays.copyOfRange(args,2,args.length)));
+                    boolean detail=args[args.length-1].equalsIgnoreCase("detailed");
+                    Set<PacketType> types=select(args[1],range(args,2,args.length-(detail?1:0)));
                     switch (action) {
-                        case "add" -> { watched.addAll(types); refresh(); }
-                        case "remove" -> { watched.removeAll(types); refresh(); }
+                        case "add" -> { watched.addAll(types); if (detail) detailed.addAll(types); refresh(); }
+                        case "remove" -> { watched.removeAll(types); detailed.removeAll(types); refresh(); }
                         case "names" -> {}
                         default -> { return false; }
                     }
                     sender.sendMessage(describe(types));
                 }
                 case "filter" -> {
-                    if (action.equals("add") && args.length>=4)
-                        filters.put(args[1],new Filter(select(args[2],args[3]),args.length>4 ? args[4] : null));
-                    else if (action.equals("remove") && args.length==2) filters.remove(args[1]);
+                    if (action.equals("add") && args.length>=3) {
+                        if (args[2].matches("(?i)client|server|in|out")) {
+                            filters.put(args[1],new Filter(select(args[2],args.length>3 ? args[3] : "*"),args.length>4 ? args[4] : null));
+                        } else {
+                            String range=range(args,2,args.length);
+                            Set<PacketType> types=new LinkedHashSet<>();
+                            for (String side:List.of("client","server")) {
+                                try { types.addAll(select(side,range)); }
+                                catch (IllegalArgumentException ignored) {}
+                            }
+                            if (types.isEmpty()) throw new IllegalArgumentException("No matching packet");
+                            filters.put(args[1],new Filter(types,null));
+                        }
+                    } else if (action.equals("remove") && args.length==2) filters.remove(args[1]);
                     else if (!action.equals("list")) {
                         sender.sendMessage("/filter add <name> <client|server> <id[-id]|type> [player] | remove <name> | list");
                         return true;

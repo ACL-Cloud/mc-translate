@@ -35,6 +35,7 @@ public final class ListenerTest implements PacketListener {
     public static void run() throws Exception {
         if (!PacketCommands.select("server","125-126").contains(PacketType.Play.Server.SYSTEM_CHAT) ||
             !PacketCommands.select("client","USE_ITEM").contains(PacketType.Play.Client.USE_ITEM)) throw new AssertionError();
+        if (!PacketCommands.range(new String[]{"7","-","9","12"},0,4).equals("7-9,12")) throw new AssertionError();
         NativeManager manager=new NativeManager();
         ListenerTest listener=new ListenerTest(ListenerPriority.NORMAL),monitor=new ListenerTest(ListenerPriority.MONITOR);
         manager.addPacketListener(monitor); manager.addPacketListener(listener);

@@ -1,6 +1,5 @@
 package net.minecraft.network.protocol.game;
 
-
 import net.minecraft.network.chat.Component;
 import java.util.*;
 import com.comphenix.protocol.wrappers.WrappedMessageSignature;

@@ -47,7 +47,7 @@ final class NativeManager implements ProtocolManager,Listener {
         Map<PacketType,List<PacketListener>> next=new HashMap<>();
         for (PacketListener l:listeners) for (boolean out:new boolean[]{false,true}) {
             ListeningWhitelist w=whitelist(l,out);
-            if (!ListeningWhitelist.isEmpty(w)) for (PacketType t:w.getTypes())
+            if (!ListeningWhitelist.isEmpty(w)) for (PacketType t:w.getTypes()) if (t.isServer()==out)
                 next.computeIfAbsent(t,k->new ArrayList<>()).add(l);
         }
         next.forEach((t,list)->list.sort(Comparator.comparingInt(l->whitelist(l,t.isServer()).getPriority().getSlot())));
@@ -146,9 +146,11 @@ final class NativeManager implements ProtocolManager,Listener {
         return event.getPacket();
     }
     static byte[] encode(PacketContainer p) {
-        ByteBuf b=Unpooled.buffer();
-        try { Frame.id(b,p.getId(),false); Frame.encode(p.getHandle(),b); return ByteBufUtil.getBytes(b); }
-        finally { b.release(); }
+        return encode(WirePacket.fromPacket(p));
+    }
+    private static byte[] encode(WirePacket packet) {
+        ByteBuf b=packet.serialize();
+        try { return ByteBufUtil.getBytes(b); } finally { b.release(); }
     }
     final class Hook extends ChannelDuplexHandler {
         private final Player player;
@@ -222,15 +224,11 @@ final class NativeManager implements ProtocolManager,Listener {
     public void receiveClientPacket(Player p,PacketContainer packet) { receiveClientPacket(p,packet,true); }
     public void receiveClientPacket(Player p,PacketContainer packet,boolean filters) { receiveClientPacket(p,packet,null,filters); }
     public void receiveClientPacket(Player p,PacketContainer packet,NetworkMarker marker,boolean filters) { inject(p,packet,marker,filters,false); }
-    public void sendWirePacket(Player p,WirePacket packet) { sendWirePacket(p,packet.getId(),packet.getBytes()); }
-    public void sendWirePacket(Player p,int id,byte[] bytes) {
-        ByteBuf b=Unpooled.buffer();
-        try {
-            Frame.id(b,id,false); b.writeBytes(bytes);
-            byte[] data=ByteBufUtil.getBytes(b);
-            Packets.channel(p).eventLoop().execute(()->Packets.send(p,data));
-        } finally { b.release(); }
+    public void sendWirePacket(Player p,WirePacket packet) {
+        byte[] data=encode(packet);
+        Packets.channel(p).eventLoop().execute(()->Packets.send(p,data));
     }
+    public void sendWirePacket(Player p,int id,byte[] bytes) { sendWirePacket(p,new WirePacket(id,bytes)); }
     public void broadcastServerPacket(PacketContainer packet) { broadcastServerPacket(packet,Bukkit.getOnlinePlayers()); }
     public void broadcastServerPacket(PacketContainer packet,Collection<? extends Player> players) {
         for (Player p:players) sendServerPacket(p,packet.shallowClone());

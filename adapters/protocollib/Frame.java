@@ -44,7 +44,7 @@ public interface Frame extends Packet<Object> {
         new Format(67,Client.USE_ITEM,ServerboundUseItemPacket::new),
         new Format(41,Client.BLOCK_DIG,ServerboundPlayerActionPacket::new),
         new Format(66,Client.USE_ITEM_ON,ServerboundUseItemOnPacket::new),
-        new Format(46,Client.ARM_ANIMATION,ServerboundPunchPacket::new),
+        new Format(46,Client.ARM_ANIMATION,ServerboundSwingPacket::new),
         new Format(42,Client.ENTITY_ACTION,ServerboundPlayerCommandPacket::new),
         new Format(30,Client.POSITION,ServerboundMovePlayerPacket.Pos::new),
         new Format(31,Client.POSITION_LOOK,ServerboundMovePlayerPacket.PosRot::new),

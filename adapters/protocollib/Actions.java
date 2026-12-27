@@ -60,7 +60,7 @@ class ServerboundPlayerActionPacket implements Frame {
         direction=Direction.values()[w.u(direction.ordinal())]; sequence=w.v(sequence);
     }
 }
-class ServerboundPunchPacket implements Frame {
+class ServerboundSwingPacket implements Frame {
     public void transfer(Wire w) {}
 }
 class ServerboundPlayerCommandPacket implements Frame {

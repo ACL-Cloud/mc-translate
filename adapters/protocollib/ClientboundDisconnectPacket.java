@@ -1,6 +1,5 @@
 package net.minecraft.network.protocol.common;
 
-
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.*;
 

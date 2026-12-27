@@ -49,7 +49,9 @@ public class PacketContainer extends AbstractStructure implements Serializable {
     public StructureModifier<BlockPosition> getBlockPositionModifier() { return structureModifier.withType(BlockPosition.class); }
     public StructureModifier<WrappedBlockData> getBlockData() { return structureModifier.withType(WrappedBlockData.class); }
 
-    public StructureModifier<EnumWrappers.Hand> getHands() { return structureModifier.withType(EnumWrappers.Hand.class); }
+    public StructureModifier<EnumWrappers.Hand> getHands() {
+        return type==PacketType.Play.Client.USE_ENTITY ? handForInteraction() : structureModifier.withType(EnumWrappers.Hand.class);
+    }
     public StructureModifier<EnumWrappers.Direction> getDirections() { return structureModifier.withType(EnumWrappers.Direction.class); }
     public StructureModifier<EnumWrappers.PlayerDigType> getPlayerDigTypes() { return structureModifier.withType(EnumWrappers.PlayerDigType.class); }
     public StructureModifier<EnumWrappers.PlayerAction> getPlayerActions() { return structureModifier.withType(EnumWrappers.PlayerAction.class); }
@@ -104,6 +106,13 @@ public class PacketContainer extends AbstractStructure implements Serializable {
         },o->((WrappedEnumEntityUseAction)o).getAction(),EnumWrappers.EntityUseAction.class));
     }
     public StructureModifier<WrappedMessageSignature> getMessageSignatures() { return getSpecificModifier(WrappedMessageSignature.class); }
+    private StructureModifier<EnumWrappers.Hand> handForInteraction() {
+        return structureModifier.withType(WrappedEnumEntityUseAction.class,Converters.handle(
+            hand->{
+                var current=getEnumEntityUseActions().read(0).deepClone();
+                current.setHand(hand); return current;
+            },o->((WrappedEnumEntityUseAction)o).getHand(),EnumWrappers.Hand.class));
+    }
     public int getId() { return Frame.wireId(type,handle); }
     public PacketType getType() { return type; }
     public PacketContainer shallowClone() {
