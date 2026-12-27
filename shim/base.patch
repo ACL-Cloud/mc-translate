@@ -17283,10 +17283,18 @@ index 42f3a9a..3919ba7 100644
  
  	@Override
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/inventory/meta/SkullMetaMock.java b/src/main/java/org/mockbukkit/mockbukkit/inventory/meta/SkullMetaMock.java
-index c02f961..4f3c5fd 100644
+index c02f961..e93d11d 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/inventory/meta/SkullMetaMock.java
 +++ b/src/main/java/org/mockbukkit/mockbukkit/inventory/meta/SkullMetaMock.java
-@@ -13,7 +13,6 @@ import org.codehaus.plexus.util.StringUtils;
+@@ -1,6 +1,7 @@
+ package org.mockbukkit.mockbukkit.inventory.meta;
+ 
+ import lombok.EqualsAndHashCode;
++import net.minecraft.world.item.component.ResolvableProfile;
+ import org.bukkit.Bukkit;
+ import org.bukkit.NamespacedKey;
+ import org.bukkit.OfflinePlayer;
+@@ -13,7 +14,6 @@ import org.codehaus.plexus.util.StringUtils;
  import org.jetbrains.annotations.NotNull;
  import org.jetbrains.annotations.Nullable;
  import org.mockbukkit.mockbukkit.entity.OfflinePlayerMock;
@@ -17294,7 +17302,7 @@ index c02f961..4f3c5fd 100644
  import org.mockbukkit.mockbukkit.inventory.SerializableMeta;
  import org.mockbukkit.mockbukkit.inventory.serializer.SerializationUtils;
  import org.mockbukkit.mockbukkit.profile.PlayerProfileMock;
-@@ -30,6 +29,7 @@ import java.util.UUID;
+@@ -30,11 +30,25 @@ import java.util.UUID;
  @DelegateDeserialization(SerializableMeta.class)
  public class SkullMetaMock extends ItemMetaMock implements SkullMeta
  {
@@ -17302,17 +17310,82 @@ index c02f961..4f3c5fd 100644
  
  	private static final int MAX_OWNER_LENGTH = 16;
  
-@@ -54,7 +54,8 @@ public class SkullMetaMock extends ItemMetaMock implements SkullMeta
+ 	private @Nullable com.destroystokyo.paper.profile.PlayerProfile playerProfile;
+ 
++	// Many plugins put the head's owner here themselves, with the names of CraftMetaSkull.
++	@EqualsAndHashCode.Exclude
++	private @Nullable ResolvableProfile profile;
++	@EqualsAndHashCode.Exclude
++	private @Nullable ResolvableProfile read;
++
++	void setProfile(@Nullable ResolvableProfile profile)
++	{
++		this.profile = profile;
++		this.read = profile;
++		this.playerProfile = profile == null ? null : profile.toPlayerProfile();
++	}
++
+ 	/**
+ 	 * Constructs a new {@link SkullMetaMock}.
+ 	 */
+@@ -54,7 +68,8 @@ public class SkullMetaMock extends ItemMetaMock implements SkullMeta
  
  		if (meta instanceof SkullMeta skullMeta)
  		{
 -			this.playerProfile = skullMeta.getPlayerProfile();
-+			this.playerProfile = skullMeta.getPlayerProfile() == null ? null : new PlayerProfileMock(skullMeta.getPlayerProfile());
++			setPlayerProfile(skullMeta.getPlayerProfile() == null ? null : new PlayerProfileMock(skullMeta.getPlayerProfile()));
 +			noteBlockSound = skullMeta.getNoteBlockSound();
  		}
  	}
  
-@@ -173,15 +174,13 @@ public class SkullMetaMock extends ItemMetaMock implements SkullMeta
+@@ -75,6 +90,7 @@ public class SkullMetaMock extends ItemMetaMock implements SkullMeta
+ 	@Override
+ 	public boolean hasOwner()
+ 	{
++		getPlayerProfile();
+ 		return playerProfile != null && !StringUtils.isEmpty(playerProfile.getName());
+ 	}
+ 
+@@ -111,11 +127,17 @@ public class SkullMetaMock extends ItemMetaMock implements SkullMeta
+ 	public void setPlayerProfile(com.destroystokyo.paper.profile.@Nullable PlayerProfile profile)
+ 	{
+ 		this.playerProfile = profile;
++		this.profile = ResolvableProfile.of(profile);
++		this.read = this.profile;
+ 	}
+ 
+ 	@Override
+ 	public com.destroystokyo.paper.profile.@Nullable PlayerProfile getPlayerProfile()
+ 	{
++		if (this.profile != this.read)
++		{
++			setProfile(this.profile);
++		}
+ 		return playerProfile;
+ 	}
+ 
+@@ -149,11 +171,7 @@ public class SkullMetaMock extends ItemMetaMock implements SkullMeta
+ 	@Deprecated(since = "1.18")
+ 	public PlayerProfile getOwnerProfile()
+ 	{
+-		if (!hasOwner())
+-		{
+-			return null;
+-		}
+-		return new PlayerProfileMock(playerProfile);
++		return getPlayerProfile() == null ? null : new PlayerProfileMock(playerProfile);
+ 	}
+ 
+ 	@Override
+@@ -166,22 +184,20 @@ public class SkullMetaMock extends ItemMetaMock implements SkullMeta
+ 		}
+ 		else
+ 		{
+-			setPlayerProfile(new PlayerProfileMock(profile.getName(), profile.getUniqueId()));
++			setPlayerProfile(profile instanceof com.destroystokyo.paper.profile.PlayerProfile paper ? new PlayerProfileMock(paper) : new PlayerProfileMock(profile.getName(), profile.getUniqueId()));
+ 		}
+ 	}
+ 
  	@Override
  	public void setNoteBlockSound(@Nullable NamespacedKey noteBlockSound)
  	{
@@ -17330,6 +17403,24 @@ index c02f961..4f3c5fd 100644
  	}
  
  	/**
+@@ -194,7 +210,7 @@ public class SkullMetaMock extends ItemMetaMock implements SkullMeta
+ 	{
+ 		SkullMetaMock serialMock = new SkullMetaMock();
+ 		serialMock.deserializeInternal(args);
+-		serialMock.playerProfile = PlayerProfileMock.deserialize((Map<String, Object>) args.get("player-profile"));
++		serialMock.setPlayerProfile(PlayerProfileMock.deserialize((Map<String, Object>) args.get("player-profile")));
+ 		return serialMock;
+ 	}
+ 
+@@ -208,7 +224,7 @@ public class SkullMetaMock extends ItemMetaMock implements SkullMeta
+ 	public @NotNull Map<String, Object> serialize()
+ 	{
+ 		final Map<String, Object> serialized = super.serialize();
+-		if (playerProfile != null)
++		if (getPlayerProfile() != null)
+ 		{
+ 			serialized.put("player-profile", SerializationUtils.serialize(playerProfile));
+ 		}
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/inventory/meta/SpawnEggMetaMock.java b/src/main/java/org/mockbukkit/mockbukkit/inventory/meta/SpawnEggMetaMock.java
 index 0c00c43..7cefb45 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/inventory/meta/SpawnEggMetaMock.java

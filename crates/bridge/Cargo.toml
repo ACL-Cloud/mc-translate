@@ -14,5 +14,5 @@ libc = "0.2"
 sha2 = "0.10"
 
 [features]
-# Runs an unconfined program given by PLUGIN_BRIDGE_DEV. Never in a released build.
+# Runs an unconfined program given by PLUGIN_BRIDGE_DEV, or a confined one given by PLUGIN_BRIDGE_PROGRAM. Never in a released build.
 dev = []

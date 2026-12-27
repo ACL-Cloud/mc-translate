@@ -48,7 +48,7 @@ pub fn prepare(plugins: &Path) -> Result<Ready, String> {
     jars.sort();
     if jars.is_empty() { return Ok(Ready { program: None, jars, refused: vec![], notes: vec![] }); }
     #[cfg(feature = "dev")]
-    if let Ok(p) = std::env::var("PLUGIN_BRIDGE_DEV") { return Ok(Ready { program: Some(p.into()), jars, refused: vec![], notes: vec![] }); }
+    if let Ok(p) = std::env::var("PLUGIN_BRIDGE_DEV").or_else(|_| std::env::var("PLUGIN_BRIDGE_PROGRAM")) { return Ok(Ready { program: Some(p.into()), jars, refused: vec![], notes: vec![] }); }
     let mut files = Vec::new();
     for j in &jars {
         if fs::metadata(j).map_err(|e| e.to_string())?.len() > MAX_JAR { return Err(format!("{} is too large", j.display())); }
