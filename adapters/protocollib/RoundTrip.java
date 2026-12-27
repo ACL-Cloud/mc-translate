@@ -1,6 +1,8 @@
 package net.minecraft.network.protocol.game;
 
 import com.comphenix.protocol.PacketType;
+import com.comphenix.protocol.PacketType.Play.*;
+import com.comphenix.protocol.injector.netty.WirePacket;
 import com.comphenix.protocol.events.PacketContainer;
 import com.comphenix.protocol.utility.*;
 import com.comphenix.protocol.wrappers.*;
@@ -10,17 +12,22 @@ import nativehost.Packets;
 import net.kyori.adventure.text.Component;
 
 public final class RoundTrip {
+    private static final Set<PacketType> tested=new HashSet<>();
     static byte[] encode(PacketContainer p) {
-        ByteBuf b=Unpooled.buffer();
-        try { Frame.id(b,p.getId(),false); Frame.encode(p.getHandle(),b); return ByteBufUtil.getBytes(b); }
-        finally { b.release(); }
+        ByteBuf b=WirePacket.fromPacket(p).serialize();
+        try { return ByteBufUtil.getBytes(b); } finally { b.release(); }
+    }
+    static void sample(PacketType type,String hex) {
+        check(type,HexFormat.of().parseHex(hex.replace(" ","")));
     }
     static PacketContainer check(PacketType type,byte[] data) {
         ByteBuf b=Unpooled.wrappedBuffer(data);
         try {
-            if (Frame.id(b,0,true)!=Frame.format(type).id()) throw new AssertionError(type.name());
+            int id=Frame.id(b,0,true);
             PacketContainer p=PacketContainer.fromPacket(PacketContainer.deserializeFromBuffer(type,b));
-            if (!type.equals(p.getType()) || !Arrays.equals(data,encode(p))) throw new AssertionError(type.name());
+            if (id!=p.getId() || !type.equals(p.getType()) || !Arrays.equals(data,encode(p)))
+                throw new AssertionError(type.name()+" "+HexFormat.of().formatHex(data));
+            tested.add(type);
             return p;
         } finally { b.release(); }
     }
@@ -35,6 +42,60 @@ public final class RoundTrip {
                 p.getSlotStackPairLists().write(0,List.of(new Pair<>(EnumWrappers.ItemSlot.HEAD,null)));
             check(f.type(),encode(p));
         }
+        tested.clear();
+        var location=new org.bukkit.Location(null,12.25,-2,50,45,90);
+        var speed=new org.bukkit.util.Vector(0.5,-1.25,4.75);
+        check(Server.SPAWN_ENTITY,Packets.add(329,UUID.randomUUID(),org.bukkit.entity.EntityType.PLAYER,location,180,4,speed));
+        check(Server.ENTITY_STATUS,Packets.event(300,25));
+        check(Server.ANIMATION,Packets.animate(400,4));
+        check(Server.ENTITY_HEAD_ROTATION,Packets.head(303,170));
+        check(Server.ENTITY_TELEPORT,Packets.teleport(409,location,speed,18,true));
+        check(Server.ENTITY_POSITION_SYNC,Packets.sync(24,location,180,false));
+        check(Server.REL_ENTITY_MOVE,Packets.move(134,(short)-42,(short)86,(short)125,null,true));
+        check(Server.REL_ENTITY_MOVE_LOOK,Packets.move(135,(short)-4,(short)0,(short)34,location,false));
+        check(Server.ENTITY_LOOK,Packets.rotate(200,45,90,true));
+        check(Server.GAME_STATE_CHANGE,Packets.gameEvent(3,1.0f));
+        check(Server.OPEN_SIGN_EDITOR,Packets.sign(location,true));
+        check(Server.WINDOW_ITEMS,Packets.content(5,150,Collections.nCopies(3,null),null));
+        check(Server.SYSTEM_CHAT,Packets.chat(Component.text("hello"),true));
+        sample(Server.ENTITY_EQUIPMENT,"69 8c02 80 00 05 00");
+        sample(Server.CLOSE_WINDOW,"12 8a01");
+        sample(Server.CLEAR_TITLES,"0f 01");
+        sample(Server.SET_ACTION_BAR_TEXT,"5a 0800026162");
+        sample(Server.SET_SUBTITLE_TEXT,"73 0800026162");
+        sample(Server.SET_TITLE_TEXT,"75 0800026162");
+        sample(Server.SET_TITLES_ANIMATION,"76 00000001 00000002 00000003");
+        sample(Server.PLAYER_LIST_HEADER_FOOTER,"7e 08000161 08000162");
+        sample(Server.KICK_DISCONNECT,"21 08000161");
+        sample(Server.DISGUISED_CHAT,"22 08000161 01 08000162 01 08000163");
+        sample(Server.CHAT,"43 03 "+"01".repeat(16)+" 02 00 026162 "+"00".repeat(16)+" 01 02 01 08000163 02 01 0000000000000001 03 08000164 00");
+        sample(Server.CUSTOM_PAYLOAD,"19 03613a62 00ff");
+        sample(Server.POSITION,"4a 8a01 "+"00".repeat(48)+" 3f800000 40000000 00000003");
+        sample(Server.UPDATE_HEALTH,"6b 41a00000 12 3f800000");
+        sample(Server.EXPERIENCE,"6a 3f000000 02 8301");
+        sample(Server.ABILITIES,"42 0b 3f800000 40000000");
+        sample(Server.MULTI_BLOCK_CHANGE,"57 ffffffff00000001 02 8020 8f40");
+        sample(Server.RESPAWN,"55 01 03613a62 02 01 01 01 03613a63 0000000000000000 05 40 02");
+        sample(Server.BOSS,"0a "+"01".repeat(16)+" 00 08000161 3f000000 03 04 05");
+        sample(Server.TAB_COMPLETE,"10 04 02 01 01 03616263 01 08000161");
+        sample(Server.WORLD_PARTICLES,"31 15 00123456 3f800000 0100 "+"00".repeat(48)+" 8501 00");
+        sample(PacketType.Status.Server.SERVER_INFO,"00 04 7b20207d");
+        sample(Client.CHAT_COMMAND,"07 026869");
+        sample(Client.CHAT,"09 026869 "+"00".repeat(16)+" 01 "+"33".repeat(256)+" 03 000001 2a");
+        sample(Client.USE_ENTITY,"01 8201");
+        sample(Client.USE_ITEM,"43 01 07 3f800000 40000000");
+        sample(Client.USE_ITEM_ON,"42 01 0000000000000000 03 3f000000 00000000 3f000000 01 00 02");
+        sample(Client.ARM_ANIMATION,"2e");
+        sample(Client.ENTITY_ACTION,"2a 03 02 04");
+        sample(Client.POSITION,"1e "+"01".repeat(24)+" 03");
+        sample(Client.LOOK,"20 3f800000 40000000 02");
+        sample(Client.CLOSE_WINDOW,"13 32");
+        sample(Client.HELD_ITEM_SLOT,"36 0004");
+        sample(Client.SETTINGS,"0e 05656e5f7573 10 01 01 7f 01 00 01 02");
+        sample(Client.TAB_COMPLETE,"0f 04 022f61");
+        sample(Client.CUSTOM_PAYLOAD,"16 03613a62 01ff");
+        sample(Client.SET_CREATIVE_SLOT,"39 0005 00");
+        sample(Client.CLIENT_COMMAND,"0c 01");
         check(PacketType.Play.Client.UPDATE_SIGN,new byte[]{62,0,0,0,0,0,0,0,0,1,65,0,0,0,1});
         check(PacketType.Play.Client.WINDOW_CLICK,new byte[]{18,2,1,0,4,0,0,1,0,4,1,3,2,1,4,1,2,3,4,0,0});
         check(PacketType.Play.Client.USE_ENTITY,new byte[]{26,24,1,0,1});
@@ -85,6 +146,7 @@ public final class RoundTrip {
         chat.getBooleans().write(0,true);
         if (!Arrays.equals(encode(chat),Packets.chat(Component.text("ok"),true))) throw new AssertionError();
         com.comphenix.protocol.ListenerTest.run();
-        System.out.println(Frame.FORMATS.size()+" round trips OK");
+        for (var f:Frame.FORMATS) if (!tested.contains(f.type())) throw new AssertionError("Missing sample "+f.type().name());
+        System.out.println(tested.size()+" independent samples and "+Frame.FORMATS.size()+" construction round trips OK");
     }
 }
