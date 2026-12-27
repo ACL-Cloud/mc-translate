@@ -142,11 +142,15 @@ public final class Main {
     /** Hides the commands a player has no right to, like the reference server. */
     static void allow(NPlayer p) {
         p.isOp();
+        // Some plugins look the world up for each of their hundreds of commands.
+        p.checking = p.getWorld();
         java.util.Map<String, Boolean> now = new java.util.HashMap<>();
-        for (var e : Host.server.getCommandMap().getKnownCommands().entrySet()) {
-            Command c = e.getValue();
-            if (c.getPermission() != null && !c.getPermission().isEmpty() && !c.testPermissionSilent(p)) now.put(e.getKey(), false);
-        }
+        try {
+            for (var e : Host.server.getCommandMap().getKnownCommands().entrySet()) {
+                Command c = e.getValue();
+                if (c.getPermission() != null && !c.getPermission().isEmpty() && !c.testPermissionSilent(p)) now.put(e.getKey(), false);
+            }
+        } finally { p.checking = null; }
         java.util.Map<String, Boolean> was = p.allowed == null ? java.util.Map.of() : p.allowed;
         if (now.equals(was) && p.allowed != null) return;
         List<Object> diff = new ArrayList<>();

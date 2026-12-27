@@ -157,7 +157,9 @@ public class NPlayer extends NView {
         return last == null ? super.getLocation() : last.clone();
     }
     @Override public Location getLocation(Location l) { Location n = getLocation(); if (l != null) { l.set(n.getX(), n.getY(), n.getZ()); l.setWorld(n.getWorld()); l.setYaw(n.getYaw()); l.setPitch(n.getPitch()); } return l; }
-    @Override public WorldMock getWorld() { return (WorldMock) getLocation().getWorld(); }
+    @Override public WorldMock getWorld() { WorldMock w = checking; return w != null ? w : (WorldMock) getLocation().getWorld(); }
+    /** The world, while the rights to the commands are looked at. */
+    volatile WorldMock checking;
     @Override public Location getEyeLocation() { return getLocation().add(0, 1.62, 0); }
     @Override public double getX() { return getLocation().getX(); }
     @Override public double getY() { return getLocation().getY(); }
@@ -251,7 +253,9 @@ public class NPlayer extends NView {
     @Override public void setOp(boolean v) { if (live) { put("op", v ? 1 : 0); op = v; recalculatePermissions(); } }
     @Override public GameMode getGameMode() { return live ? GameMode.valueOf((String) ask("p.mode")) : GameMode.SURVIVAL; }
     @Override public void setGameMode(GameMode m) { if (live) ask("p.setmode", m.name()); }
-    @Override public String getLocale() { return (String) ask("p.locale"); }
+    private volatile String locale = "en_us";
+    /** Asked in plugins' own threads too, some of which end after the player has left. */
+    @Override public String getLocale() { return ask("p.locale") instanceof String s ? locale = s : locale; }
     @Override public Locale locale() { String[] p = getLocale().split("_"); return p.length > 1 ? Locale.of(p[0], p[1]) : Locale.of(p[0]); }
     @Override public InetSocketAddress getAddress() { return address; }
     /** The address typed by the player. */

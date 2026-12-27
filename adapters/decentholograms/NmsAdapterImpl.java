@@ -76,7 +76,7 @@ public final class NmsAdapterImpl implements NmsAdapter, NmsHologramRendererFact
         }
         byte[] content(ItemStack value) { return new Packets.Meta(item).item(8,value).build(); }
         public int[] getEntityIds() { return new int[]{id,item}; }
-        public void hide(Player player) { Packets.send(player,Packets.passengers(id,-1),Packets.remove(id,item)); }
+        public void hide(Player player) { Packets.bundle(player,java.util.List.of(Packets.passengers(id,-1),Packets.remove(id,item))); }
         public double getHeight(NmsHologramPartData<ItemStack> d) { return .5; }
     }
     private static final class Head extends Line<ItemStack> implements NmsSmallHeadHologramRenderer {
