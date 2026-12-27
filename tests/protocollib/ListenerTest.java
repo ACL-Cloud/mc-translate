@@ -109,14 +109,26 @@ public class ListenerTest implements PacketListener {
             }
         }
     }
+    private static java.util.Set<PacketType> select(String side,String token) {
+        var input=new java.util.ArrayDeque<>(java.util.List.of("play",side,token));
+        var selected=new PacketTypeParser().parseTypes(input,PacketTypeParser.DEFAULT_MAX_RANGE);
+        if (!input.isEmpty()) throw new AssertionError(input);
+        return selected;
+    }
     public static void run() throws Exception {
+        var jar=ProtocolLibrary.class.getProtectionDomain().getCodeSource();
+        for (Class<?> type:java.util.List.of(ProtocolLib.class,CommandProtocol.class,CommandPacket.class,
+                CommandFilter.class,CommandBase.class,PacketTypeParser.class,RangeParser.class,PacketLogging.class))
+            if (!jar.equals(type.getProtectionDomain().getCodeSource())) throw new AssertionError(type);
         testAsync();
         testInjection();
-        if (!PacketCommands.select("client","BLOCK_PLACE").contains(PacketType.Play.Client.USE_ITEM_ON) ||
-            !PacketCommands.select("client","1").contains(PacketType.Play.Client.USE_ENTITY)) throw new AssertionError();
-        if (!PacketCommands.select("server","125-126").contains(PacketType.Play.Server.SYSTEM_CHAT) ||
-            !PacketCommands.select("client","USE_ITEM").contains(PacketType.Play.Client.USE_ITEM)) throw new AssertionError();
-        if (!PacketCommands.range(new String[]{"7","-","9","12"},0,4).equals("7-9,12")) throw new AssertionError();
+        if (!select("client","BLOCK_PLACE").contains(PacketType.Play.Client.USE_ITEM_ON) ||
+            !select("client","1").contains(PacketType.Play.Client.USE_ENTITY)) throw new AssertionError();
+        if (!select("server","125-126").contains(PacketType.Play.Server.SYSTEM_CHAT) ||
+            !select("client","USE_ITEM").contains(PacketType.Play.Client.USE_ITEM)) throw new AssertionError();
+        var ranges=RangeParser.getRanges(new java.util.ArrayDeque<>(java.util.List.of("7","-","9","12")),PacketTypeParser.DEFAULT_MAX_RANGE);
+        if (!ranges.equals(java.util.List.of(com.google.common.collect.Range.closed(7,9),com.google.common.collect.Range.closed(12,12))))
+            throw new AssertionError(ranges);
         NativeManager manager=new NativeManager();
         ListenerTest listener=new ListenerTest(ListenerPriority.NORMAL),monitor=new ListenerTest(ListenerPriority.MONITOR);
         manager.addPacketListener(monitor); manager.addPacketListener(listener);

@@ -2,6 +2,9 @@ package com.comphenix.protocol;
 
 import com.comphenix.protocol.events.*;
 import com.comphenix.protocol.injector.PacketConstructor;
+import com.comphenix.protocol.injector.InternalManager;
+import com.comphenix.protocol.injector.ListenerManager;
+import com.comphenix.protocol.timing.*;
 import com.comphenix.protocol.injector.netty.WirePacket;
 import com.comphenix.protocol.utility.MinecraftVersion;
 import com.google.common.collect.ImmutableSet;
@@ -24,26 +27,27 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.server.PluginDisableEvent;
 import org.bukkit.plugin.Plugin;
 
-final class NativeManager implements ProtocolManager,Listener {
+public class NativeManager implements InternalManager,ListenerManager,Listener {
     private static final String KEY="protocollib";
     private static final Key INIT=Key.key("protocollib","status");
     private final Set<PacketListener> listeners=new CopyOnWriteArraySet<>();
-    private final Map<Integer,PacketType> types=new HashMap<>();
     private final Map<PacketType,List<PacketListener>> routes=new ConcurrentHashMap<>();
     private final Set<PacketType> warned=ConcurrentHashMap.newKeySet();
     private final Set<Channel> channels=ConcurrentHashMap.newKeySet();
     private volatile NativeAsync async;
-    private com.comphenix.protocol.scheduler.Task flushTask;
-    private int tick;
+    private volatile boolean debug;
     private volatile boolean closed;
 
     private final Function<Player,Channel> channel;
     private final BiConsumer<Player,byte[]> send;
+    protected NativeManager(com.comphenix.protocol.error.ErrorReporter reporter,com.comphenix.protocol.scheduler.ProtocolScheduler scheduler) {
+        this();
+        async=new NativeAsync(reporter,scheduler);
+        async.setManager(this);
+    }
     NativeManager() { this(Packets::channel,Packets::send); }
     NativeManager(Function<Player,Channel> channel,BiConsumer<Player,byte[]> send) {
         this.channel=channel; this.send=send;
-        for (var f:Frame.FORMATS) types.put(f.type().isServer()?f.id():~f.id(),f.type());
-        types.put(~1,PacketType.Play.Client.USE_ENTITY);
     }
     static ListeningWhitelist whitelist(PacketListener l,boolean out) {
         return out ? l.getSendingWhitelist() : l.getReceivingWhitelist();
@@ -79,6 +83,22 @@ final class NativeManager implements ProtocolManager,Listener {
     @EventHandler public void quit(PlayerQuitEvent e) {
         if (async!=null && !closed) async.removePlayer(e.getPlayer());
     }
+    public boolean isDebug() { return debug; }
+    public void setDebug(boolean enabled) { debug=enabled; }
+    public void registerEvents(org.bukkit.plugin.PluginManager plugins,Plugin owner) {
+        start();
+        plugins.registerEvents(this,owner);
+        owner.getServer().getOnlinePlayers().forEach(this::attach);
+    }
+    public boolean hasInboundListener(PacketType t) { return !t.isServer() && routes.containsKey(t); }
+    public boolean hasOutboundListener(PacketType t) { return t.isServer() && routes.containsKey(t); }
+    public boolean hasMainThreadListener(PacketType t) {
+        for (var listener:routes.getOrDefault(t,List.of())) {
+            var options=whitelist(listener,t.isServer()).getOptions();
+            if (t.isServer() ? !options.contains(ListenerOptions.ASYNC) : options.contains(ListenerOptions.SYNC)) return true;
+        }
+        return false;
+    }
     void start() {
         ChannelInitializeListenerHolder.addListener(INIT,c->{
             c.pipeline().addBefore("decoder",KEY+"-handshake",new ChannelInboundHandlerAdapter() {
@@ -109,23 +129,33 @@ final class NativeManager implements ProtocolManager,Listener {
         c.closeFuture().addListener(f->channels.remove(c));
         c.pipeline().addBefore("decoder",KEY,new Hook(p));
     }
-    void close() {
+    public void close() {
         closed=true;
         ChannelInitializeListenerHolder.removeListener(INIT);
         for (Channel c:channels) if (c.pipeline().get(KEY)!=null) c.pipeline().remove(KEY);
         channels.clear(); listeners.clear(); routes.clear();
-        if (flushTask!=null) flushTask.cancel();
         if (async!=null) async.cleanupAll();
     }
     public boolean isClosed() { return closed; }
-    public synchronized AsynchronousManager getAsynchronousManager() {
-        if (async==null) {
-            var a=new NativeAsync(ProtocolLibrary.getErrorReporter(),ProtocolLibrary.getScheduler());
-            a.setManager(this);
-            flushTask=ProtocolLibrary.getScheduler().scheduleSyncRepeatingTask(()->a.sendProcessedPackets(++tick,true),1,1);
-            async=a;
+    public AsynchronousManager getAsynchronousManager() { return async; }
+    public void invokeInboundPacketListeners(PacketEvent event) { notifyListeners(event,false); }
+    public void invokeOutboundPacketListeners(PacketEvent event) { notifyListeners(event,true); }
+    private void notifyListeners(PacketEvent event,boolean out) {
+        PacketType t=event.getPacketType();
+        var timing=out ? TimingListenerType.SYNC_OUTBOUND : TimingListenerType.SYNC_INBOUND;
+        for (PacketListener l:routes.getOrDefault(t,List.of())) {
+            boolean monitor=whitelist(l,out).getPriority()==ListenerPriority.MONITOR;
+            if (!event.isFiltered() && !monitor) continue;
+            event.setReadOnly(monitor);
+            try {
+                TimingTrackerManager.get(l,timing).track(t,()->{
+                    if (out) l.onPacketSending(event); else l.onPacketReceiving(event);
+                });
+            } catch (RuntimeException | LinkageError e) {
+                l.getPlugin().getLogger().log(Level.WARNING,"Listener failed for "+t.name(),e);
+            }
         }
-        return async;
+        event.setReadOnly(false);
     }
     PacketContainer dispatch(Player p,PacketContainer packet,NetworkMarker marker,boolean filters) {
         PacketType t=packet.getType();
@@ -133,17 +163,7 @@ final class NativeManager implements ProtocolManager,Listener {
         PacketEvent event=out ? PacketEvent.fromServer(this,packet,marker,p,filters)
                               : PacketEvent.fromClient(this,packet,marker,p,filters);
         if (filters && p!=null && async!=null && async.hasAsynchronousListeners(event)) event.setAsyncMarker(async.createAsyncMarker());
-        for (PacketListener l:routes.getOrDefault(t,List.of())) {
-            boolean monitor=whitelist(l,out).getPriority()==ListenerPriority.MONITOR;
-            if (!filters && !monitor) continue;
-            event.setReadOnly(monitor);
-            try {
-                if (out) l.onPacketSending(event); else l.onPacketReceiving(event);
-            } catch (RuntimeException | LinkageError e) {
-                l.getPlugin().getLogger().log(Level.WARNING,"Listener failed for "+t.name(),e);
-            }
-        }
-        event.setReadOnly(false);
+        notifyListeners(event,out);
         if (event.isCancelled()) return null;
         if (event.getAsyncMarker()!=null && async!=null && !event.getAsyncMarker().isAsyncCancelled()) {
             if (!out) return async.receive(event);
@@ -172,7 +192,7 @@ final class NativeManager implements ProtocolManager,Listener {
             try {
                 int id=Frame.id(b,0,true);
                 if (status ? !out || id!=0 : out && id==0) return msg;
-                t=types.get(out?id:~id);
+                t=PacketTypeLookup.wire(out,id);
                 if (t==null || !routes.containsKey(t)) return msg;
                 PacketContainer packet=new PacketContainer(t,Frame.decode(t,b));
                 if (packet.getId()!=id) return msg;
