@@ -153,7 +153,7 @@ pub fn exec(op: &str, a: &[V]) -> R {
             }
             (has() == (op == "mount")).into()
         }
-        "item" => item(e.get_item_stack()),
+        "item" => try_item(e.get_item_stack())?,
         "setitem" => stack(x, e.get_item_stack())?
             .is_some_and(|s| e.set_item_stack(s))
             .into(),
@@ -199,7 +199,7 @@ pub fn exec(op: &str, a: &[V]) -> R {
             );
             V::Null
         }
-        "equipment" => item(living()?.get_equipment(equipment(x.str()).ok_or("unknown slot")?)),
+        "equipment" => try_item(living()?.get_equipment(equipment(x.str()).ok_or("unknown slot")?))?,
         "setequipment" => {
             let l = living()?;
             let slot = equipment(x.str()).ok_or("unknown slot")?;

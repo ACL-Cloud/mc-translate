@@ -88,26 +88,42 @@ mod nbt;
 mod packets;
 
 pub fn item(s: Option<ItemStack>) -> V {
-    let Some(s) = s else { return V::Null };
+    try_item(s).unwrap_or_else(|e| {
+        crate::log(2, &format!("Event item conversion failed: {e}"));
+        V::Null
+    })
+}
+
+fn try_item(s: Option<ItemStack>) -> R {
+    let Some(s) = s else { return Ok(V::Null) };
     let n = s.get_count();
     let key = full(&s.get_registry_key());
-    if n == 0 || key == "minecraft:air" { return V::Null; }
-    match s.to_nbt().and_then(|tree| {
-        let tree = tree.ok_or("missing item NBT")?;
-        if nbt::components(&tree).is_empty() { return Ok(V::List(vals![key, i32::from(n)])); }
-        nbt::encode(&tree).map(V::Bytes)
-    }) {
-        Ok(v) => v,
-        Err(e) => { crate::log(2, &format!("Item conversion failed: {e}")); V::Null }
-    }
+    if n == 0 || key == "minecraft:air" { return Ok(V::Null); }
+    let tree = packets::saved(&s)?;
+    if nbt::components(&tree).is_empty() { return Ok(V::List(vals![key, i32::from(n)])); }
+    nbt::encode(&tree).map(V::Bytes)
 }
 
 fn stack(v: &V, now: Option<ItemStack>) -> Result<Option<ItemStack>, String> {
     let next = match v {
         V::Null => return Ok(None),
-        V::Bytes(bytes) => ItemStack::from_nbt(&nbt::decode(bytes)?).ok_or("invalid item NBT")?,
+        V::Bytes(bytes) => {
+            let tree = nbt::decode(bytes)?;
+            if let Some(old) = &now && let Some(n) = nbt::count(&tree)
+                && old.get_count() != 0
+                && nbt::same_saved_data(&tree, &packets::saved(&old.with_count(n))?)? {
+                return Ok(Some(old.with_count(n)));
+            }
+            packets::restore(&tree)?
+        }
         V::List(pair) if pair.len()==2 => {
-            let item = ItemStack::new(pair[0].str().trim_start_matches("minecraft:"),pair[1].int().clamp(1,99) as u8);
+            let count = pair[1].int().clamp(1,99) as u8;
+            let name = pair[0].str().trim_start_matches("minecraft:");
+            if let Some(old) = &now && old.get_registry_key()==name
+                && old.get_count() != 0 && nbt::components(&packets::saved(old)?).is_empty() {
+                return Ok(Some(old.with_count(count)));
+            }
+            let item = ItemStack::new(name, count);
             if item.get_registry_key() == "air" { return Err("invalid item key".into()); }
             item
         }
@@ -268,8 +284,8 @@ pub fn exec(op: &str, a: &[V]) -> R {
         },
         "p.closegui" => { state().menus.lock().unwrap().remove(id); player(id)?.close_inventory(); }
 
-        "i.get" => return Ok(item(player(id)?.get_inventory_item(slot(arg(1))?))),
-        "i.all" => { let p = player(id)?; return Ok(V::List((0..41).map(|s| item(p.get_inventory_item(s))).collect())); }
+        "i.get" => return try_item(player(id)?.get_inventory_item(slot(arg(1))?)),
+        "i.all" => { let p = player(id)?; return Ok(V::List((0..41).map(|s| try_item(p.get_inventory_item(s))).collect::<Result<_,_>>()?)); }
         "i.set" => { let (p, s) = (player(id)?, slot(arg(1))?); let v = stack(arg(2), p.get_inventory_item(s))?; p.set_inventory_item(s, v); p.get_inventory().sync(); }
         "i.held" => return Ok(i32::from(player(id)?.get_selected_slot()).into()),
         "i.sethold" => player(id)?.get_inventory().set_selected_slot(arg(1).int() as u8),

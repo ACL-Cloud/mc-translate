@@ -286,21 +286,21 @@ pub fn exec(op: &str, a: &[V]) -> R {
                     c.get_inventory()
                         .get_all_items()
                         .into_iter()
-                        .map(item)
-                        .collect(),
+                        .map(try_item)
+                        .collect::<Result<_,_>>()?,
                 ),
                 "setcontents" => {
                     for (i, v) in arg(4).list().iter().take(c.get_size() as usize).enumerate() {
                         let i = i as u32;
                         let s = c.get_stack(i);
-                        if item(s.as_ref().map(|s| s.clone())) != *v {
+                        if try_item(s.as_ref().map(|s| s.clone()))? != *v {
                             c.set_stack(i, stack(v, s)?)
                         }
                     }
                     V::Null
                 }
                 _ if slot >= c.get_size() => V::Null,
-                "slot" => item(c.get_stack(slot)),
+                "slot" => try_item(c.get_stack(slot))?,
                 _ => {
                     c.set_stack(slot, stack(arg(5), c.get_stack(slot))?);
                     V::Null
