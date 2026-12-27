@@ -222,7 +222,6 @@ record NEvents(List<Object> a) {
             case "player-unleash-entity": return new PlayerUnleashEntityEvent(entity(1),player(0));
             case "player-register-channel": return new PlayerRegisterChannelEvent(player(0),str(1));
             case "player-unregister-channel": return new PlayerUnregisterChannelEvent(player(0),str(1));
-            case "player-portal": return new PlayerPortalEvent(player(0),at(player(0),1),v(2)==null?null:at(player(0),2));
             case "player-egg-throw": return byUuid(1) instanceof Egg egg?new PlayerEggThrowEvent(player(0),egg,flag(2),(byte)num(3),kind(4,EntityType.CHICKEN)):null;
             case "player-advancement-done": return new PlayerAdvancementDoneEvent(player(0),new Earned(NamespacedKey.fromString(str(1))));
             case "player-login": {

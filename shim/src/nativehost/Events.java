@@ -425,6 +425,17 @@ public final class Events {
                 fire(e);
                 return Arrays.asList(e.isCancelled(), e.getTo().equals(to) ? null : place(e.getTo()));
             }
+            case "player-portal" -> {
+                Location from = place(a.get(1)), to = place(a.get(2));
+                boolean nether = "NETHER_PORTAL".equals(a.get(3)), up = to.getWorld().getEnvironment() != org.bukkit.World.Environment.NETHER;
+                PlayerPortalEvent e = new PlayerPortalEvent(s.player(a.get(0)), from, to, PlayerTeleportEvent.TeleportCause.valueOf((String) a.get(3)), up ? 128 : 16, nether, 16);
+                fire(e);
+                Location chosen = e.getTo();
+                if (e.isCancelled() || chosen == null || chosen.getWorld() == null) return Arrays.asList(true, null);
+                if (chosen.equals(to)) return Arrays.asList(false, null);
+                if (nether) chosen = Portals.exit(chosen, e.getCanCreatePortal());
+                return chosen == null ? Arrays.asList(true, null) : Arrays.asList(false, place(chosen));
+            }
             case "interact" -> {
                 NPlayer p = s.player(a.get(0));
                 Block at = a.get(3) == null ? null : block(a, 2);

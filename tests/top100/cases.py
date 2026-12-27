@@ -475,7 +475,7 @@ a say /npc move_here guard @2
 a say /npc remove guard @2
 a say /npc list
 a say /fancynpcs version @3''',
-'bluemap': '''c bluemap @5
+'bluemap': '''c bluemap @150
 c bluemap version
 c bluemap maps
 c bluemap render world @3

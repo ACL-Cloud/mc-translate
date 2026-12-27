@@ -151,7 +151,7 @@ pub const TABLE: &[(&str, u32, EventType)] = &[
     ("player-unregister-channel", 145, EventType::PlayerUnregisterChannel),
     ("vehicle-block-collision", 146, EventType::VehicleBlockCollision),
     ("vehicle-entity-collision", 147, EventType::VehicleEntityCollision),
-    ("player-portal", 148, EventType::PlayerPortal),
+    ("player-portal", 148, EventType::PlayerChangeWorld),
     ("player-login", 150, EventType::PlayerLogin),
     ("server-load", 151, EventType::ServerLoad),
     ("spawn-change", 152, EventType::SpawnChange),
@@ -1212,10 +1212,21 @@ pub fn handle(event_id: u32, e: &Event) -> Result<(), ()> {
             }
         }
         148 => {
-            let mut d = e.get_player_portal()?;
-            if let Some(r) = ask("player-portal", vals![id(&d.player), block(d.from_pos), d.to_pos.map(block)]).filter(|r| !r.list().is_empty()) {
+            // The server has no event of its own when a player leaves by a portal: a change of world from inside one.
+            let mut d = e.get_player_change_world()?;
+            let at = d.player.get_position();
+            let inside = d.previous_world.get_block_state(BlockPos { x: at.0.floor() as i32, y: at.1.floor() as i32, z: at.2.floor() as i32 }).block_name;
+            let cause = match inside.trim_start_matches("minecraft:") { "nether_portal" => "NETHER_PORTAL", "end_portal" => "END_PORTAL", _ => return Ok(()) };
+            let args = vals![id(&d.player), place(&d.previous_world, at, d.player.get_yaw(), d.player.get_pitch()), place(&d.new_world, d.position, d.yaw, d.pitch), cause];
+            if let Some(r) = ask("player-portal", args).filter(|r| !r.list().is_empty()) {
                 d.cancelled |= r.at(0).bool();
-                e.set_player_portal(d)?;
+                if !r.at(1).is_null() {
+                    if let Ok(w) = ops::new_world(r.at(1).at(0).str()) { d.new_world = w; }
+                    d.position = pos(r.at(1));
+                    d.yaw = r.at(1).at(4).num() as f32;
+                    d.pitch = r.at(1).at(5).num() as f32;
+                }
+                e.set_player_change_world(d)?;
             }
         }
         150 => {
