@@ -30,6 +30,14 @@ public final class RoundTrip {
         var root=MinecraftReflection.class.getDeclaredField("MINECRAFT_FULL_PACKAGE");
         root.setAccessible(true); root.set(null,"net.minecraft");
         for (var f:Frame.FORMATS) check(f.type(),encode(new PacketContainer(f.type())));
+        UUID id=UUID.randomUUID();
+        var profile=new Packets.Profile(id,"Alex",List.of(new Packets.Skin("textures","value","signature")),2,true,400,Component.text("A"),7,true);
+        var info=check(PacketType.Play.Server.PLAYER_INFO,Packets.info(255,List.of(profile)));
+        if (info.getPlayerInfoDataLists().read(1).get(0).getLatency()!=400) throw new AssertionError();
+        check(PacketType.Play.Server.PLAYER_INFO_REMOVE,Packets.forget(List.of(id)));
+        check(PacketType.Play.Server.ENTITY_DESTROY,Packets.remove(1,151,35));
+        check(PacketType.Play.Server.MOUNT,Packets.passengers(501,12,23));
+        check(PacketType.Play.Server.ENTITY_VELOCITY,Packets.velocity(256,new org.bukkit.util.Vector(1.25,-2,7)));
         var chat=check(PacketType.Play.Server.SYSTEM_CHAT,Packets.chat(Component.text("été"),false));
         chat.getChatComponents().write(0,WrappedChatComponent.fromText("ok"));
         chat.getBooleans().write(0,true);

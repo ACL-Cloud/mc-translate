@@ -15,6 +15,21 @@ public interface Frame extends Packet<Object> {
     }
 
     List<Format> FORMATS=List.of(
+        new Format(71,Server.PLAYER_INFO_REMOVE,ClientboundPlayerInfoRemovePacket::new),
+        new Format(72,Server.PLAYER_INFO,ClientboundPlayerInfoUpdatePacket::new),
+        new Format(1,Server.SPAWN_ENTITY,ClientboundAddEntityPacket::new),
+        new Format(79,Server.ENTITY_DESTROY,ClientboundRemoveEntitiesPacket::new),
+        new Format(110,Server.MOUNT,ClientboundSetPassengersPacket::new),
+        new Format(104,Server.ENTITY_VELOCITY,ClientboundSetEntityMotionPacket::new),
+        new Format(129,Server.ENTITY_TELEPORT,ClientboundTeleportEntityPacket::new),
+        new Format(74,Server.POSITION,ClientboundPlayerPositionPacket::new),
+        new Format(86,Server.ENTITY_HEAD_ROTATION,ClientboundRotateHeadPacket::new),
+        new Format(3,Server.ANIMATION,ClientboundAnimatePacket::new),
+        new Format(35,Server.ENTITY_STATUS,ClientboundEntityEventPacket::new),
+        new Format(55,Server.REL_ENTITY_MOVE,ClientboundMoveEntityPacket.Pos::new),
+        new Format(56,Server.REL_ENTITY_MOVE_LOOK,ClientboundMoveEntityPacket.PosRot::new),
+        new Format(58,Server.ENTITY_LOOK,ClientboundMoveEntityPacket.Rot::new),
+        new Format(36,Server.ENTITY_POSITION_SYNC,ClientboundEntityPositionSyncPacket::new),
         new Format(125,Server.SYSTEM_CHAT,ClientboundSystemChatPacket::new),
         new Format(67,Server.CHAT,ClientboundPlayerChatPacket::new),
         new Format(34,Server.DISGUISED_CHAT,ClientboundDisguisedChatPacket::new),
