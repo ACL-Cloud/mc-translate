@@ -199,7 +199,16 @@ a hash 95 100 95 98 110 98''',
 'floodgate': '''a say /version floodgate
 c plugins
 a say /linkaccount
-a say hello''',
+a say hello
+g join @8
+g say hello from a phone @2
+g pos
+c give .bedrock diamond 3 @2
+g inv
+g say /linkaccount @2
+c list
+c kick .bedrock bye @2
+c fwhitelist add bedrock @4''',
 'worldguard': '''a say //pos1 94,99,94
 a say //pos2 106,108,106
 a say /rg define zone
@@ -269,7 +278,6 @@ g join @8
 g say hello from a phone @2
 g pos
 g chunks
-c give .bedrock diamond 3 @2
 c give bedrock diamond 3 @2
 g inv
 a say hello you @2

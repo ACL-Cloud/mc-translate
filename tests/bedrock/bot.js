@@ -1,10 +1,11 @@
 // bot.js PORT NAME: a Bedrock Edition player without an account, to see what Geyser gives such players.
+// Its RakNet part has a build for "linux-5-x64" only: link node_modules/raknet-native/prebuilds/linux-$(uname -r | cut -d. -f1)-x64 to it.
 // Commands on standard input: say TEXT, pos, chunks, inv, quit. Needs: npm i bedrock-protocol@3.62.0 (NODE_PATH).
 const bedrock = require('bedrock-protocol')
 const [port, name] = process.argv.slice(2)
 const say = (...a) => console.log(a.join(' ').replace(/\n/g, '\\n'))
 let at = null, chunks = 0, slots = {}, shown = false
-const c = bedrock.createClient({ host: '127.0.0.1', port: +port, username: name, offline: true, raknetBackend: 'jsp-raknet', connectTimeout: 20000 })
+const c = bedrock.createClient({ host: '127.0.0.1', port: +port, username: name, offline: true, skipPing: true, useRaknetWorkers: false, connectTimeout: 40000 })
 const text = t => { try { return flat(JSON.parse(t)) } catch { return t } }
 const flat = t => typeof t === 'string' ? t : Array.isArray(t) ? t.map(flat).join('') : (t.text || '') + (t.translate || '') + (t.rawtext || t.extra || []).map(flat).join('')
 c.on('error', e => say('DISCONNECT error', e.message))
