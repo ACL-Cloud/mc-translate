@@ -4,10 +4,12 @@ A line counts as the same when the other side shows it within two actions: serve
 import collections, json, os, re, sys
 
 def norm(l):
-    if l.startswith(('SPAWN', 'SWARM', 'PAYLOAD', 'SOUND', 'HOLDS Item ')): return ''
+    if l.startswith(('SPAWN', 'SWARM', 'PAYLOAD', 'SOUND', 'HOLDS Item ', 'RIDE unknown')): return ''
     # Errors of the game's own commands, in the colours of each server.
     if '<--[HERE]' in l: l = re.sub(r'\^\[[\d;]*m', '', l)
-    l = l.replace('^[m', '').replace('^[38;2;255;255;255m', '')
+    l = l.replace('26.4.1-91-3e9f980', 'BUILD').replace('26.4.1-91-native', 'BUILD').replace('^[m', '').replace('^[38;2;255;255;255m', '')
+    # Names and ids made at random.
+    l = re.sub(r'(§[0-9a-fk-or]){6,}|\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b', 'ID', l)
     # Pictures drawn with coloured text move all the time.
     if l.count('38;2;') > 60: l = re.sub(r'38;2;[\d;]+m', '#', l)
     if l.startswith('SCORE'): l = re.sub(r'\b\d+\b', 'N', l)

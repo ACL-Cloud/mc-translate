@@ -1,10 +1,25 @@
 use super::*;
+use std::sync::atomic::{AtomicBool, Ordering};
 use crate::api::pumpkin::plugin::{
     attributes::{AttributeModifier, ModifierOperation},
     common::{NbtTag, NbtTree},
     status_effect::StatusEffectInstance,
     world::{Entity, EquipmentSlot},
 };
+
+/// Set while a plugin takes the last health away.
+pub static KILLING: AtomicBool = AtomicBool::new(false);
+
+/// Death without a damage event, whatever protects the entity, as when a plugin takes its health away.
+pub fn kill(e: &Entity) {
+    let Some(l) = e.as_living() else { return };
+    if l.get_health() <= 0.0 { return; }
+    KILLING.store(true, Ordering::Relaxed);
+    l.set_no_damage_ticks(0);
+    l.damage(f32::MAX, DamageType::Generic);
+    if l.get_health() > 0.0 { l.damage(f32::MAX, DamageType::GenericKill); }
+    KILLING.store(false, Ordering::Relaxed);
+}
 
 pub fn key(v: impl std::fmt::Debug) -> String {
     crate::snake(&format!("{v:?}"))
@@ -417,7 +432,8 @@ pub fn exec(op: &str, a: &[V]) -> R {
         }
         "health" => living()?.get_health().into(),
         "sethealth" => {
-            living()?.set_health(f);
+            if f <= 0.0 { kill(&e); }
+            if f > 0.0 || living()?.get_health() > 0.0 { living()?.set_health(f); }
             V::Null
         }
         "max" => living()?.get_max_health().into(),

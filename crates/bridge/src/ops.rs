@@ -234,7 +234,8 @@ pub fn exec(op: &str, a: &[V]) -> R {
             return Ok(true.into());
         }
 
-        "p.msg" => player(id)?.send_system_message(text(arg(1).str()), arg(2).bool()),
+        "p.msg" if arg(2).bool() => player(id)?.show_actionbar(text(arg(1).str())),
+        "p.msg" => player(id)?.send_system_message(text(arg(1).str()), false),
         "p.payload" => player(id)?.as_java().ok_or("not a Java client")?.send_custom_payload(arg(1).str(), arg(2).bytes()),
         "p.title" => {
             let p = player(id)?;
@@ -408,7 +409,7 @@ fn set(p: &Player, what: &str, v: &V) -> Result<(), String> {
     let (n, f) = (v.int() as i32, v.num() as f32);
     match what {
         // As in Bukkit, no health left is a death like any other, with its message.
-        "health" => { if f <= 0.0 { p.damage(f32::MAX, DamageType::Generic); } if f > 0.0 || p.get_health() > 0.0 { p.set_health(f); } }
+        "health" => { if f <= 0.0 { entities::kill(&p.as_entity()); } if f > 0.0 || p.get_health() > 0.0 { p.set_health(f); } }
         "food" => {
             // Food given by a plugin raises no event, else a plugin which sets it in that event never ends.
             FOOD_SET.store(true, std::sync::atomic::Ordering::Relaxed);

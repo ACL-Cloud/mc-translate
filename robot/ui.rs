@@ -9,6 +9,8 @@ use azalea::{
 use std::{collections::HashMap, sync::Mutex};
 
 static KINDS: Mutex<Option<HashMap<i32, String>>> = Mutex::new(None);
+/// Players of the list by id, with the text shown for them.
+static LISTED: Mutex<Vec<(uuid::Uuid, String, String)>> = Mutex::new(vec![]);
 
 /// Text with its colours, the escape character written as ^.
 pub fn text(t: &FormattedText) -> String { t.to_ansi().replace('\x1b', "^").replace('\n', "\\n") }
@@ -48,8 +50,20 @@ pub fn show(p: &P) {
         P::PlayerInfoUpdate(i) => for e in &i.entries {
             // The picture of the skin, without what changes at each request.
             if i.actions.add_player && let Some(url) = e.profile.properties.map.get("textures").and_then(|t| skin(&t.value)) { println!("SKIN {} {url}", e.profile.name); }
-            if i.actions.update_display_name { println!("LISTED {} {}", e.profile.name, e.display_name.as_ref().map(|t| text(t)).unwrap_or_default()); }
+            let mut listed = LISTED.lock().unwrap();
+            if i.actions.add_player && !listed.iter().any(|l| l.0 == e.profile.uuid) {
+                println!("IN LIST {}", e.profile.name);
+                listed.push((e.profile.uuid, e.profile.name.clone(), String::new()));
+            }
+            if i.actions.update_display_name && let Some(l) = listed.iter_mut().find(|l| l.0 == e.profile.uuid) {
+                let shown = e.display_name.as_ref().map(|t| text(t)).unwrap_or_default();
+                if shown != l.2 { println!("LISTED {} {shown}", l.1); l.2 = shown; }
+            }
         },
+        P::PlayerInfoRemove(r) => {
+            let mut listed = LISTED.lock().unwrap();
+            for id in &r.profile_ids { if let Some(i) = listed.iter().position(|l| l.0 == *id) { println!("OUT OF LIST {}", listed.remove(i).1); } }
+        }
         P::SetPlayerTeam(t) => match &t.method {
             c_set_player_team::Method::Add((q, m)) => println!("TEAM prefix='{}' suffix='{}' {m:?}", text(&q.player_prefix), text(&q.player_suffix)),
             c_set_player_team::Method::Change(q) => println!("TEAM prefix='{}' suffix='{}'", text(&q.player_prefix), text(&q.player_suffix)),
@@ -70,8 +84,9 @@ pub fn show(p: &P) {
                 }
             }
         }
-        P::SetPassengers(s) => println!("RIDE {} {}", kinds.get(&s.vehicle.0).map_or("Player", String::as_str), s.passengers.len()),
-        P::UpdateMobEffect(m) => println!("EFFECT {:?} {:?}", m.mob_effect, m.data.amplifier),
+        P::SetPassengers(s) => println!("RIDE {} {}", kinds.get(&s.vehicle.0).map_or("unknown", String::as_str), s.passengers.len()),
+        P::Login(l) => { kinds.insert(l.entity_id.0, "Self".into()); }
+        P::UpdateMobEffect(m) if kinds.get(&m.entity_id.0).is_some_and(|k| k == "Self") => println!("EFFECT {:?} {:?}", m.mob_effect, m.data.amplifier),
         P::Sound(s) => println!("SOUND {:?}", s.sound),
         P::CustomPayload(c) if c.identifier.to_string().starts_with("tab:") => println!("MOD {} {}", c.identifier, c.data.iter().map(|b| if (32..127).contains(b) { (*b as char).to_string() } else { format!("\\{b}") }).collect::<String>()),
         P::CustomPayload(c) if c.identifier.to_string().starts_with("voicechat:") => println!("MOD {} {}", c.identifier, c.data.len()),

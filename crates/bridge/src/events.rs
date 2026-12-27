@@ -316,6 +316,7 @@ pub fn handle(event_id: u32, e: &Event) -> Result<(), ()> {
             e.set_player_interact(d)?;
         }
         17 => {
+            if crate::ops::entities::KILLING.load(std::sync::atomic::Ordering::Relaxed) { return Ok(()); }
             let mut d = e.get_entity_damage()?;
             let victim=row(Some(&d.target_world),d.entity_id);
             if victim.is_null(){return Ok(())}
