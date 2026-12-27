@@ -250,7 +250,7 @@ record NEvents(List<Object> a) {
             case "world-unload": return world(0) == null ? null : new WorldUnloadEvent(world(0));
             case "world-init": return world(0) == null ? null : new WorldInitEvent(world(0));
             case "world-save": return new WorldSaveEvent(world(0));
-            case "chunk-load": return new ChunkLoadEvent(world(0).getChunkAt(num(1),num(2)),false);
+            case "chunk-load": return new ChunkLoadEvent(world(0).getChunkAt(num(1),num(2)),Generation.loaded((NWorld)world(0),num(1),num(2)));
             case "chunk-populate": return new ChunkPopulateEvent(primary().getChunkAt(num(0),num(1)));
             case "chunk-unload": return new ChunkUnloadEvent(primary().getChunkAt(num(0),num(1)));
             case "entities-load","entities-unload": {

@@ -44,6 +44,11 @@ public class NWorld extends WorldMock {
     org.bukkit.WorldType type = org.bukkit.WorldType.NORMAL;
     boolean structures = true;
     org.bukkit.generator.ChunkGenerator generator;
+    void installGenerator(int id) { Host.call("w.generator",name,id); }
+    org.bukkit.generator.BiomeProvider provider;
+    private final List<org.bukkit.generator.BlockPopulator> populators = new java.util.concurrent.CopyOnWriteArrayList<>();
+    @Override public List<org.bukkit.generator.BlockPopulator> getPopulators() { return populators; }
+    @Override public org.bukkit.generator.BiomeProvider getBiomeProvider() { return provider; }
     private final long seed;
 
     /** name, uuid, dimension, min y, max y, seed. */
@@ -87,7 +92,7 @@ public class NWorld extends WorldMock {
     }
     @Override public boolean setSpawnLocation(Location l) { Host.call("w.setspawn", name, l.getBlockX(), l.getBlockY(), l.getBlockZ(), l.getYaw(), l.getPitch()); return true; }
     @Override public boolean setSpawnLocation(int x, int y, int z) { return setSpawnLocation(new Location(this, x, y, z)); }
-    @Override public int getHighestBlockYAt(int x, int z) { return i(Host.call("w.top", name, x, z)); }
+    @Override public int getHighestBlockYAt(int x, int z) { return generator==null ? i(Host.call("w.top", name, x, z)) : getHighestBlockYAt(x,z,HeightMap.MOTION_BLOCKING); }
     @Override public int getHighestBlockYAt(Location l) { return getHighestBlockYAt(l.getBlockX(), l.getBlockZ()); }
     @Override public Block getHighestBlockAt(int x, int z) { return getBlockAt(x, getHighestBlockYAt(x, z), z); }
     @Override public Block getHighestBlockAt(Location l) { return getHighestBlockAt(l.getBlockX(), l.getBlockZ()); }
@@ -189,7 +194,13 @@ public class NWorld extends WorldMock {
         Host.cast("w.particles",name,place(new Location(this,x,y,z)),particle.getKey().getKey(),List.of(ox,oy,oz),sx,count,force);
     }
 
-    @Override public int getHighestBlockYAt(int x,int z,HeightMap map) { return i(Host.call("w.topmap",name,x,z,map.name())); }
+    @Override public int getHighestBlockYAt(int x,int z,HeightMap map) {
+        if(generator!=null && !isChunkLoaded(x>>4,z>>4)) {
+            try { return generator.getBaseHeight(this,Generation.random(x>>4,z>>4),x,z,map)-1; }
+            catch(UnsupportedOperationException ignored) {}
+        }
+        return i(Host.call("w.topmap",name,x,z,map.name()));
+    }
     @Override public int getHighestBlockYAt(Location l,HeightMap map) { return getHighestBlockYAt(l.getBlockX(),l.getBlockZ(),map); }
     @Override public Block getHighestBlockAt(int x,int z,HeightMap map) { return getBlockAt(x,getHighestBlockYAt(x,z,map),z); }
     @Override public Block getHighestBlockAt(Location l,HeightMap map) { return getHighestBlockAt(l.getBlockX(),l.getBlockZ(),map); }

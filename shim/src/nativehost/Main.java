@@ -104,6 +104,7 @@ public final class Main {
             }
             Host.cast("enabled", p.getName(), p.getPluginMeta().getVersion(), p.isEnabled(), (System.nanoTime() - t) / 1000);
         }
+        server.configuredGenerators(new File(server.getWorldContainer(),"bukkit.yml"));
         NScoreboard.start();
         collectCommands(ReloadableRegistrarEvent.Cause.INITIAL);
         for (Object p : list(Host.call("players"))) if (server.getPlayer(UUID.fromString((String) list(p).get(0))) == null) arrive(list(p));
@@ -130,6 +131,7 @@ public final class Main {
         NEntityLink.flush();
         ++ticks;
         Host.runLater();
+        Generation.tick();
         Host.server.getScheduler().performOneTick();
         // Permissions can change at any time (operators, permission plugins).
         if (ticks % 20 == 0) Net.check();
