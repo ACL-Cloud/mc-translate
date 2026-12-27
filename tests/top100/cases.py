@@ -512,8 +512,8 @@ a say /register secret456 secret456 @4
 b say hello
 b say /logout @2
 b say hello
-b say /login wrong @3
-b say /login secret123 @4
+b say /login wrong @8
+b say /login secret123 @8
 b say hi again
 a say /authme version
 a say /authme accounts bob0 @2
@@ -528,8 +528,8 @@ a say /register secret456 secret456 @4
 b say hello
 b say /logout @2
 b say hello
-b say /login wrong @3
-b say /login secret123 @4
+b say /login wrong @8
+b say /login secret123 @8
 b say hi again
 a say /authme version
 a say /authme accounts bob0 @2
