@@ -364,7 +364,8 @@ public final class Prep {
             for (Adapter x : adapters) x.apply(p, a[0] + ":" + a[i], c, properties, a);
             p.properties = properties.toString();
             // The original server looks in its own classes first.
-            p.classes.keySet().removeIf(platform::containsKey);
+            // A class written inside one of those has nobody left to use it.
+            p.classes.keySet().removeIf(n -> platform.containsKey(n) || n.indexOf('$') > 0 && platform.containsKey(n.substring(0, n.indexOf('$'))));
             // Same names with other content: rename whole packages, and what refers to them among the shared ones.
             Set<String> packages = new HashSet<>();
             List<String> same = new ArrayList<>();
