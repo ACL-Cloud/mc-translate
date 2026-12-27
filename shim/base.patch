@@ -17792,6 +17792,70 @@ index 83a8b5b..c739951 100644
  	}
  
  }
+diff --git a/src/main/java/org/mockbukkit/mockbukkit/services/ServerBuildInfoMock.java b/src/main/java/org/mockbukkit/mockbukkit/services/ServerBuildInfoMock.java
+index 3679a53..df4f4aa 100644
+--- a/src/main/java/org/mockbukkit/mockbukkit/services/ServerBuildInfoMock.java
++++ b/src/main/java/org/mockbukkit/mockbukkit/services/ServerBuildInfoMock.java
+@@ -18,10 +18,17 @@ public class ServerBuildInfoMock implements ServerBuildInfo
+ 	private static final Key BRAND_MOCKBUKKIT_ID = Key.key("mockbukkit:mockbukkit");
+ 	private static final String BUILD_DEV = "DEV";
+ 
++	// The version of the server reads GAME-BUILD-COMMIT.
++	private static String version(int part)
++	{
++		String[] parts = org.bukkit.Bukkit.getVersion().split(" ")[0].split("-");
++		return part < parts.length ? parts[part] : "";
++	}
++
+ 	@Override
+ 	public @NotNull Key brandId()
+ 	{
+-		return BRAND_MOCKBUKKIT_ID;
++		return BRAND_PAPER_ID;
+ 	}
+ 
+ 	@Override
+@@ -33,7 +40,7 @@ public class ServerBuildInfoMock implements ServerBuildInfo
+ 	@Override
+ 	public @NotNull String brandName()
+ 	{
+-		return "MockBukkit";
++		return "Paper";
+ 	}
+ 
+ 	@Override
+@@ -45,13 +52,13 @@ public class ServerBuildInfoMock implements ServerBuildInfo
+ 	@Override
+ 	public @NotNull String minecraftVersionName()
+ 	{
+-		return BuildParameters.PAPER_API_VERSION;
++		return org.bukkit.Bukkit.getMinecraftVersion();
+ 	}
+ 
+ 	@Override
+ 	public @NotNull OptionalInt buildNumber()
+ 	{
+-		return BuildParameters.BUILD_NUMBER_STRING.isEmpty() ? OptionalInt.empty() : OptionalInt.of(Integer.parseInt(BuildParameters.BUILD_NUMBER_STRING));
++		return version(1).matches("\\d+") ? OptionalInt.of(Integer.parseInt(version(1))) : OptionalInt.empty();
+ 	}
+ 
+ 	@Override
+@@ -63,13 +70,13 @@ public class ServerBuildInfoMock implements ServerBuildInfo
+ 	@Override
+ 	public @NotNull Optional<String> gitBranch()
+ 	{
+-		return Optional.of(BuildParameters.BRANCH);
++		return Optional.of("main");
+ 	}
+ 
+ 	@Override
+ 	public @NotNull Optional<String> gitCommit()
+ 	{
+-		return Optional.of(BuildParameters.COMMIT);
++		return Optional.of(version(2));
+ 	}
+ 
+ 	@Override
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/sound/JukeboxSongMock.java b/src/main/java/org/mockbukkit/mockbukkit/sound/JukeboxSongMock.java
 index f9b6735..6daae92 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/sound/JukeboxSongMock.java
