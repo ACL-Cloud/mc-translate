@@ -121,9 +121,13 @@ fn show(event_id: u32, e: &Event) -> Result<bool, ()> {
             let r = look("pkt.all", &[(j.get_connection_id() as i64).into(), uuid(d.player.get_id()).into(), V::List(packets), d.player.get_name().into()]);
             let Some(V::List(answers)) = r else { return Ok(true) };
             d.replaced = answers.iter().map(|a| match a {
-                V::Bool(_) => None,
-                V::List(l) => Some(l.iter().filter_map(|b| split(b.bytes())).map(|(packet_id, b)| RawPacket { packet_id, payload: b.to_vec() }).collect()),
-                _ => Some(Vec::new()),
+                V::Bool(_) => -1,
+                V::List(l) => {
+                    let before = d.replacements.len();
+                    d.replacements.extend(l.iter().filter_map(|b| split(b.bytes())).map(|(packet_id, b)| RawPacket { packet_id, payload: b.to_vec() }));
+                    (d.replacements.len() - before) as i32
+                }
+                _ => 0,
             }).collect();
             e.set_packets_sent(d)?;
         }

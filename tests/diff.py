@@ -103,6 +103,7 @@ def lines(d):
             if 'libsdisguises' in d: got = [re.sub(r'^CHAT (?=.*Currently disguised)', 'ACTIONBAR ', re.sub(r'(§L§D|\\u00a7L\\u00a7D)(?:(?:§|\\u00a7)\w)+', r'\1ID', l)) for l in got] # the same, and hidden names drawn at random
             if 'viabackwards' in d or 'viarewind' in d: # entity number; place of the first entry, drawn at random; the same sentence sent whole or in parts
                 got = [re.sub(r"^CHAT chat\.type\.text\['(\w+)', '(.*)'\]$", r"CHAT %s['<\1> \2']", re.sub(r'^(JOIN) \d+', r'\1', re.sub(r'^POS \[-?\d\.\d, .*', 'POS at the start', l))) for l in got]
+                if x['act'] == 'join': got = [l for l in got if l != 'PLAYER seen'] # it joins at a random place 130 to 160 blocks from the others, at the limit of sight
             if 'clickvillagers' in d: got = [re.sub(r'^CHAT (?=.*picked up a villager)', 'ACTIONBAR ', l) for l in got] # the same
             if 'auraskills' in d: got = [re.sub(r'^CHAT (?=.*❤.* Mana)', 'ACTIONBAR ', l) for l in got] # above the hotbar for the player: the original server may send it as a chat message marked so, which the robot does not tell apart
             if 'tab-reborn' in d: got = [re.sub(r'(Time|Date) [^\\]*', 'CLOCK', re.sub(r'>> (\^\[[\d;]*m)*\w*_?', '>> TYPED', l)) if l.startswith('TABLIST') else l for l in got] # typed letter by letter, and time and date in turn, without end

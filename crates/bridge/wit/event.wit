@@ -784,16 +784,6 @@ interface event {
         cancelled: bool
     }
 
-    /// Play packets on their way to one player, shown together: asking once per packet costs a wait
-    /// per packet, which a busy connection cannot afford.
-    record packets-sent-event {
-        player: player,
-        packets: list<raw-packet>,
-        /// For each packet what goes in its place, in the client's format: nothing at all to drop it.
-        /// Packets without an entry go as they are.
-        replaced: list<option<list<raw-packet>>>
-    }
-
     /// A Java packet from a client below `CURRENT_MC_VERSION` before play, in the client's format.
     record java-connection-packet-received-event {
         connection-id: u64,
@@ -3096,6 +3086,18 @@ interface event {
         /// Whether this strike was spawned by an effect.
         is-effect: bool,
         cancelled: bool
+    }
+
+    /// Play packets on their way to one player, shown together: asking once per packet costs a wait
+    /// per packet, which a busy connection cannot afford.
+    record packets-sent-event {
+        player: player,
+        packets: list<raw-packet>,
+        /// For each packet how many of `replacements` go in its place, 0 to drop it. A packet with a
+        /// negative number or none goes as it is.
+        replaced: list<s32>,
+        /// What goes in place of the replaced packets, in the client's format and in their order.
+        replacements: list<raw-packet>
     }
 
     enum event-type {
