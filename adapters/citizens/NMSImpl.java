@@ -117,7 +117,8 @@ public final class NMSImpl implements NMSBridge, Listener {
 
         private void configure(NPC npc, Entity e) {
             if (e.isInvulnerable() != npc.isProtected()) e.setInvulnerable(npc.isProtected());
-            if (e instanceof LivingEntity l) l.setCollidable(npc.data().get(NPC.Metadata.COLLIDABLE, false));
+            if (e instanceof LivingEntity l) l.setCollidable(!npc.data().get(NPC.Metadata.NO_PHYSICS, false)
+                && npc.data().get(NPC.Metadata.COLLIDABLE, false));
         }
 
         private void detach() {
@@ -322,7 +323,25 @@ public final class NMSImpl implements NMSBridge, Listener {
     }
     public BlockBreaker getBlockBreaker(Entity e, Block b, BlockBreaker.BlockBreakerConfiguration config) { return null; }
     public List<EntityMetadataValue> getMetadata(Entity e) { return List.of(); }
-    public void sendTeamPacket(Player p, Team team, int mode) {}
+    public void sendTeamPacket(Player p, Team team, int mode) {
+        Packets.Team data = null;
+        if (mode == 0 || mode == 2) {
+            var color = team.getColor();
+            int index = color == null ? -1 : Character.digit(color.getChar(), 16);
+            data = new Packets.Team(team.displayName(), team.prefix(), team.suffix(),
+                option(team.getOption(Team.Option.NAME_TAG_VISIBILITY)), option(team.getOption(Team.Option.COLLISION_RULE)),
+                index, (team.allowFriendlyFire() ? 1 : 0) | (team.canSeeFriendlyInvisibles() ? 2 : 0));
+        }
+        Packets.send(p, Packets.team(team.getName(), mode, data, mode == 1 || mode == 2 ? List.of() : team.getEntries()));
+    }
+    private static int option(Team.OptionStatus status) {
+        return switch (status) {
+            case ALWAYS -> 0;
+            case NEVER -> 1;
+            case FOR_OWN_TEAM -> 2;
+            case FOR_OTHER_TEAMS -> 3;
+        };
+    }
     public void replaceTrackerEntry(Entity e) {}
     public void addOrRemoveFromPlayerList(Entity e, boolean remove) {}
     public void removeFromServerPlayerList(Player p) {}
@@ -331,7 +350,9 @@ public final class NMSImpl implements NMSBridge, Listener {
     public void setBoundingBox(Entity e, BoundingBox box) {}
     public void setDimensions(Entity e, EntityDim dim) {}
     public void setNavigationType(Entity e, NMS.MinecraftNavigationType type) {}
-    public void setNoPhysics(Entity e, boolean value) {}
+    public void setNoPhysics(Entity e, boolean value) {
+        if (value && e instanceof LivingEntity living) living.setCollidable(false);
+    }
     public void setStepHeight(Entity e, float height) {}
     public void updateNavigationWorld(Entity e, World world) { cancelMoveDestination(e); }
     public void updatePathfindingRange(NPC npc, float range) {}
