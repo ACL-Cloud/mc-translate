@@ -9,11 +9,29 @@ import org.bukkit.entity.*;
 public final class Effects implements VolatileParticleHandler,VolatilePacketHandler {
     public void sendParticle(Collection<? extends Player> players,Particle type,Object data,double x,double y,double z,
             int count,float dx,float dy,float dz,float speed,boolean force) {
-        if (players.isEmpty()) return;
+        if (players.isEmpty() || type==null) return;
         byte[] raw=MythicWire.particle(type,data,x,y,z,count,dx,dy,dz,speed,force);
         if (raw!=null) for (Player p : players) if (VolatileParticleHandler.shouldDispatchTo(p)) Packets.send(p,raw);
     }
-    public ParticleBundle openBundle(Collection<? extends Player> players,int size) { return ParticleBundle.direct(this,players); }
+    public ParticleBundle openBundle(Collection<? extends Player> players,int size) {
+        if (size==1) return ParticleBundle.direct(this,players);
+        return new ParticleBundle() {
+            private final List<byte[]> batch=new ArrayList<>(Math.clamp(size,0,512));
+            public void add(Particle type,Object data,double x,double y,double z,int count,float dx,float dy,float dz,float speed,boolean force) {
+                if (players.isEmpty() || type==null) return;
+                byte[] raw=MythicWire.particle(type,data,x,y,z,count,dx,dy,dz,speed,force);
+                if (raw!=null) batch.add(raw);
+                if (batch.size()==512) flush();
+            }
+            private void flush() {
+                if (batch.isEmpty()) return;
+                var packets=List.copyOf(batch);
+                batch.clear();
+                for (Player p : players) if (VolatileParticleHandler.shouldDispatchTo(p)) Packets.bundle(p,packets);
+            }
+            public void close() { flush(); }
+        };
+    }
     private volatile boolean actions;
     public void enablePlayerActionEvent() { actions=true; }
     public void injectPlayer(Player p) { MythicChannel.attach(p,() -> actions); }

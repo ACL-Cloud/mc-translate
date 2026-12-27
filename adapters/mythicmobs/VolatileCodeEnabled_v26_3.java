@@ -35,7 +35,7 @@ public final class VolatileCodeEnabled_v26_3 implements VolatileCodeHandler {
     public double getAbsorptionHearts(LivingEntity e) { return e.getAbsorptionAmount(); }
     public float getItemRecharge(Player player) { return gear.getItemRecharge(player); }
     public boolean getItemRecharging(Player player) { return gear.getItemRecharging(player); }
-    public void doEffectArmSwing(AbstractEntity e) { if (adapt(e) instanceof LivingEntity living) living.swingMainHand(); }
+    public void doEffectArmSwing(AbstractEntity e) { actors.playEntityAnimation(e,(byte)0,actors.getTrackedPlayers(e)); }
     public void lookAt(AbstractEntity e,float yaw,float pitch) { actors.setEntityRotation(e,pitch,yaw); }
     public void setHeadYaw(AbstractEntity e,float yaw) { lookAt(e,yaw,adapt(e).getLocation().getPitch()); }
     public void lookAtLocation(AbstractEntity e,AbstractLocation dest,boolean headOnly,boolean immediate) {

@@ -27,6 +27,7 @@ public final class Terrain implements VolatileWorldHandler,VolatileBlockHandler,
             String key=b.getKey().toString();
             biomes.put(key,new AbstractBiome(key) { public String getType() { return key; } });
         }
+        if (Registry.STRUCTURE==null) return;
         for (var s : Registry.STRUCTURE) {
             String key=Registry.STRUCTURE.getKeyOrThrow(s).toString();
             structures.put(key,new AbstractStructure(key) {});
@@ -37,7 +38,7 @@ public final class Terrain implements VolatileWorldHandler,VolatileBlockHandler,
         return id.contains(":") ? id : "minecraft:"+id;
     }
     public Optional<AbstractBiome> getBiome(String name) { return Optional.ofNullable(biomes.get(key(name))); }
-    public AbstractBiome getBiome(AbstractLocation pos) { return biomes.get(adapt(pos).getBlock().getBiome().getKey().toString()); }
+    public AbstractBiome getBiome(AbstractLocation pos) { var l=adapt(pos); return biomes.get(l.getWorld().getBiome(l).getKey().toString()); }
     public Collection<AbstractBiome> getBiomes() { return biomes.values(); }
     public Optional<AbstractStructure> getStructure(String name) { return Optional.ofNullable(structures.get(key(name))); }
     public Collection<AbstractStructure> getStructures() { return structures.values(); }

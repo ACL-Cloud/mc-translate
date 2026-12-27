@@ -97,7 +97,7 @@ public final class MythicWire {
                 varint(b,vibration.getArrivalTime());
             }
         }
-        b.writeBoolean(force).writeBoolean(false).writeDouble(x).writeDouble(y).writeDouble(z);
+        b.writeBoolean(force).writeBoolean(force).writeDouble(x).writeDouble(y).writeDouble(z);
         b.writeFloat(dx).writeFloat(dy).writeFloat(dz).writeFloat(speed).writeFloat(speed).writeFloat(speed);
         return bytes(varint(varint(b,count),0));
     }

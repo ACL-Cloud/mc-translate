@@ -116,6 +116,6 @@ public final class Goals implements VolatileAIHandler {
     }
     public void setPathfindingMalus(AbstractEntity e,String name,float value) { unsupported(name); }
     public void setNavigationController(AbstractEntity e,String name) {
-        if (!Set.of("default","vanilla","none","").contains(name.toLowerCase(Locale.ROOT))) unsupported(name);
+        if (name!=null && !Set.of("default","vanilla","none","").contains(name.toLowerCase(Locale.ROOT))) unsupported(name);
     }
 }

@@ -113,7 +113,29 @@ public final class Actors implements VolatileEntityHandler {
     public float getEntityAbsorptionHearts(AbstractEntity e) { return adapt(e) instanceof Damageable d ? (float)d.getAbsorptionAmount() : 0; }
     public void setEntityAbsorptionHearts(AbstractEntity e,float amount) { if (adapt(e) instanceof Damageable d) d.setAbsorptionAmount(Math.max(0,amount)); }
     public void setEntitySpawnReason(AbstractEntity e,SpawnReason reason) { if (adapt(e) instanceof EntityMock m) m.setSpawnReason(reason); }
+    public void setHitBox(AbstractEntity target,double width,double height) {
+        if (!(adapt(target) instanceof Interaction i) || !(width>=0 && width<=Float.MAX_VALUE && height>=0 && height<=Float.MAX_VALUE)) return;
+        i.setInteractionWidth((float)width);
+        i.setInteractionHeight((float)height);
+        broadcast(i,new Packets.Meta(i.getEntityId()).decimal(8,(float)width).decimal(9,(float)height).build());
+    }
+    public boolean shootFrogTongue(AbstractEntity source,AbstractEntity target) {
+        if (!(adapt(source) instanceof Frog frog) || target==null) return false;
+        Entity prey=adapt(target);
+        if (prey==null || prey.getWorld()!=frog.getWorld() || frog.getTongueTarget()!=null) return false;
+        frog.setTongueTarget(prey);
+        int id=frog.getEntityId();
+        broadcast(frog,new Packets.Meta(id).pose(6,Pose.USING_TONGUE.ordinal()).number(19,19,prey.getEntityId()+1).build());
+        Bukkit.getScheduler().runTaskLater(VolatileCodeHandler.getPlugin(),() -> {
+            if (frog.getTongueTarget()!=prey) return;
+            frog.setTongueTarget(null);
+            if (frog.isValid()) broadcast(frog,new Packets.Meta(id).pose(6,frog.getPose().ordinal()).number(19,19,0).build());
+        },10);
+        return true;
+    }
     public void setEntityPose(AbstractEntity target,String id) {
+        if (id==null) return;
+        if ("crouching".equalsIgnoreCase(id)) id="sneaking";
         try {
             var pose=Pose.valueOf(id.toUpperCase(Locale.ROOT));
             var e=adapt(target);
