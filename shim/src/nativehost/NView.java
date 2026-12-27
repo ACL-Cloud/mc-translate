@@ -30,7 +30,7 @@ abstract class NView extends CraftHumanEntity {
 
     protected abstract void tell(String op, Object... a);
     private void send(byte[] packet) { Packets.send(this, packet); }
-    private static Component old(String s) { return LegacyComponentSerializer.legacySection().deserialize(s == null ? "" : s); }
+    private static Component old(String s) { return OldText.read(s == null ? "" : s); }
 
     // Titles
     private int in = 10, stay = 70, out = 20;

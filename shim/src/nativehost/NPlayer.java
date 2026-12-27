@@ -79,8 +79,9 @@ public class NPlayer extends NView {
         if (m == null) return;
         String codes = "";
         for (String line : m.split("\n", -1)) {
-            line = codes + line;
-            sendMessage(LegacyComponentSerializer.legacySection().deserialize(line));
+            // A colour of its own puts an end to what the line above left.
+            if (!line.matches("(?i)§[0-9a-frx].*")) line = codes + line;
+            sendMessage(OldText.read(line));
             codes = org.bukkit.ChatColor.getLastColors(line);
         }
     }
@@ -90,10 +91,10 @@ public class NPlayer extends NView {
     @Override public void sendMessage(UUID s, String m) { sendMessage(m); }
     @Override public void sendMessage(UUID s, String... m) { sendMessage(m); }
     @Override public void sendActionBar(Component m) { tell("p.msg", json(m), true); }
-    @Override public void sendActionBar(String m) { sendActionBar(LegacyComponentSerializer.legacySection().deserialize(m)); }
+    @Override public void sendActionBar(String m) { sendActionBar(OldText.read(m)); }
     @Override public void sendTitle(String t, String s) { sendTitle(t, s, 10, 70, 20); }
     @Override public void sendTitle(String t, String s, int in, int stay, int out) {
-        tell("p.title", json(LegacyComponentSerializer.legacySection().deserialize(t == null ? "" : t)), json(LegacyComponentSerializer.legacySection().deserialize(s == null ? "" : s)), in, stay, out);
+        tell("p.title", json(OldText.read(t == null ? "" : t)), json(OldText.read(s == null ? "" : s)), in, stay, out);
     }
     @Override public void showTitle(Title t) {
         Title.Times x = t.times() == null ? Title.DEFAULT_TIMES : t.times();
@@ -243,7 +244,7 @@ public class NPlayer extends NView {
     @Override public InetSocketAddress getAddress() { return address; }
     @Override public java.net.SocketAddress getSocketAddress() { return address; }
     @Override public void damage(double v) { put("damage", v); }
-    @Override public void kickPlayer(String m) { kick(LegacyComponentSerializer.legacySection().deserialize(m == null ? "" : m)); }
+    @Override public void kickPlayer(String m) { kick(OldText.read(m == null ? "" : m)); }
     @Override public void kick() { kick(Component.translatable("multiplayer.disconnect.kicked")); }
     @Override public void kick(Component m) { ask("p.kick", json(m == null ? Component.empty() : m)); }
     @Override public void kick(Component m, PlayerKickEvent.Cause c) { kick(m); }

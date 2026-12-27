@@ -490,7 +490,7 @@ public final class Events {
             message = e.getMessage();
             if (!e.getFormat().equals(format)) {
                 custom = true;
-                Component c = LegacyComponentSerializer.legacySection().deserialize(String.format(e.getFormat(), p.getDisplayName(), message));
+                Component c = OldText.read(String.format(e.getFormat(), p.getDisplayName(), message));
                 renderer = (src, name, msg, viewer) -> c;
             }
         }

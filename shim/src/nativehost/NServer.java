@@ -80,7 +80,7 @@ public class NServer extends ServerMock {
 
     static final class Console extends ConsoleCommandSenderMock {
         @Override public void sendMessage(Component m) { Host.cast("log", 1, "", json(m)); }
-        @Override public void sendRawMessage(String m) { sendMessage(LegacyComponentSerializer.legacySection().deserialize(m)); }
+        @Override public void sendRawMessage(String m) { sendMessage(OldText.read(m)); }
         @Override public void sendRawMessage(UUID s, String m) { sendRawMessage(m); }
         @Override public void sendMessage(String m) { sendRawMessage(m); }
         @Override public String getName() { return "CONSOLE"; }
@@ -141,7 +141,7 @@ public class NServer extends ServerMock {
         getConsoleSender().sendMessage(m);
         return n + 1;
     }
-    @Override public int broadcastMessage(String m) { return broadcast(LegacyComponentSerializer.legacySection().deserialize(m)); }
+    @Override public int broadcastMessage(String m) { return broadcast(OldText.read(m)); }
     @Override public void sendMessage(Component m) { for (Player p : getOnlinePlayers()) p.sendMessage(m); getConsoleSender().sendMessage(m); }
 
     @Override public OfflinePlayer getOfflinePlayer(String n) { Player p = getPlayerExact(n); return p != null ? p : NOffline.named(n, online); }
