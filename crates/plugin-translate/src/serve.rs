@@ -56,9 +56,16 @@ impl Service {
             // Same plugins, same translation: one build serves every server which supplies these files.
             let key = keep.iter().fold(self.kit.clone(), |k, j| k + &j.sum);
             let cached = self.work.join("cache").join(build::sum(key.as_bytes()));
-            if let Ok(m) = fs::metadata(&cached) { Some(build::Built { program: cached, seconds: 0.0, size: m.len() }) } else {
+            if let Ok(m) = fs::metadata(cached.join("program")) { Some(build::Built { program: cached.join("program"), seconds: 0.0, size: m.len() }) } else {
                 let b = build::build(&keep, &self.home, work, progress)?;
-                fs::create_dir_all(self.work.join("cache")).and_then(|()| fs::copy(&b.program, cached.with_extension("part"))).and_then(|_| fs::rename(cached.with_extension("part"), &cached)).map_err(|e| e.to_string())?;
+                let part = cached.with_extension("part");
+                let _ = fs::remove_dir_all(&part);
+                let keep = || -> std::io::Result<()> {
+                    fs::create_dir_all(&part)?;
+                    for f in build::libraries(&b.program).iter().chain([&b.program]) { fs::copy(f, part.join(f.file_name().unwrap()))?; }
+                    fs::rename(&part, &cached)
+                };
+                keep().map_err(|e| e.to_string())?;
                 Some(b)
             }
         };
@@ -101,9 +108,11 @@ impl Service {
                 for (f, why) in &o.refused { writeln!(out, "refused\t{f}\t{why}").map_err(io)?; }
                 if let Some(b) = o.built {
                     println!("job {n}: {} plugin(s) in {:.0} s, {} MiB", o.accepted.len(), b.seconds, b.size >> 20);
-                    let data = fs::read(&b.program).map_err(io)?;
-                    writeln!(out, "program\t{}\t{}", data.len(), build::sum(&data)).map_err(io)?;
-                    out.write_all(&data).map_err(io)?;
+                    for f in build::libraries(&b.program).iter().chain([&b.program]) {
+                        let data = fs::read(f).map_err(io)?;
+                        writeln!(out, "file\t{}\t{}\t{}", f.file_name().unwrap().to_string_lossy(), data.len(), build::sum(&data)).map_err(io)?;
+                        out.write_all(&data).map_err(io)?;
+                    }
                 }
                 writeln!(out, "end").map_err(io)?;
             }

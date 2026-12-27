@@ -109,7 +109,7 @@ pub fn exec(op: &str, a: &[V]) -> R {
     let pos = || (at.at(1).num(), at.at(2).num(), at.at(3).num());
     let chunk = || {
         w.get_chunk(x, y)
-            .or_else(|| w.load_chunk(x, y, true))
+            .or_else(|| crate::held::load(&w, x, y, true).then(|| w.get_chunk(x, y)).flatten())
             .ok_or("missing chunk")
     };
     Ok(match op {
@@ -250,9 +250,9 @@ pub fn exec(op: &str, a: &[V]) -> R {
             V::Null
         }
         "generated" => w.is_chunk_generated(x, y).into(),
-        "forced" => w.is_chunk_force_loaded(x, y).into(),
+        "forced" => crate::held::forced(&w, x, y).into(),
         "setforced" => {
-            w.set_chunk_force_loaded(x, y, arg(3).bool());
+            crate::held::force(&w, x, y, arg(3).bool());
             V::Null
         }
         "chunks" => V::List(
@@ -264,6 +264,7 @@ pub fn exec(op: &str, a: &[V]) -> R {
         "forcedchunks" => V::List(
             w.get_force_loaded_chunks()
                 .iter()
+                .filter(|&&(x, z)| crate::held::forced(&w, x, z))
                 .map(|&(x, z)| V::List(vals![x, z]))
                 .collect(),
         ),

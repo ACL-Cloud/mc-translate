@@ -5,5 +5,5 @@ j=$(python3 -c 'import json,sys
 d=json.load(open("repo/tests/top100/deps.json")); print(*dict.fromkeys(f"/opt/mc-translate/top/jars/{x}.jar" for k in sys.argv[1:] for x in d.get(k, [])+[k]))' "$@")
 PLUGIN_TRANSLATE_HOME=$T/home PLUGIN_TRANSLATE_CPUS=4-11 PLUGIN_TRANSLATE_JOBS=8 PLUGIN_TRANSLATE_OPT=${OPT:-b} bin/plugin-translate build $G $j > $G.txt 2>&1
 s=$?; tail -3 $G.txt; [ $s = 0 ] || { cp $G/build/build.log $G.log 2>/dev/null; exit 1; }
-mv $G/build/out/program $G/program; cp $G/build/build.log $G.log; rm -rf $G/build $G/cache
+rm -f $G/*.so; for f in $G/build/out/*.so; do case $f in */libawt_xawt.so|*/\*.so) ;; *) mv $f $G/;; esac; done; mv $G/build/out/program $G/program; cp $G/build/build.log $G.log; rm -rf $G/build $G/cache
 for k in "$@"; do ln -sfn $G/program work/programs/$k; done

@@ -1,6 +1,7 @@
 //! Runs Bukkit plugins, translated ahead of time to a native program, on a Pumpkin server.
 mod api;
 mod events;
+mod held;
 mod link;
 mod ops;
 mod blocks;
@@ -137,7 +138,9 @@ fn tick() {
     let s = state();
     s.tick_ns.fetch_add(ns, Ordering::Relaxed);
     s.tick_max.fetch_max(ns, Ordering::Relaxed);
-    if s.ticks.fetch_add(1, Ordering::Relaxed) % 200 == 199 && std::env::var_os("PLUGIN_BRIDGE_STATS").is_some() {
+    let n = s.ticks.fetch_add(1, Ordering::Relaxed);
+    if n % 20 == 19 { held::tick() }
+    if n % 200 == 199 && std::env::var_os("PLUGIN_BRIDGE_STATS").is_some() {
         log(1, &format!("plugin tick: mean {} us, max {} us", s.tick_ns.swap(0, Ordering::Relaxed) / 200_000, s.tick_max.swap(0, Ordering::Relaxed) / 1000));
     }
 }
@@ -250,6 +253,7 @@ fn run(program: &Path, dir: &Path, jars: &[PathBuf]) -> Result<(), String> {
     let aliases = server.join("commands.yml");
     if !aliases.exists() { std::fs::write(&aliases, "command-block-overrides: []\nignore-vanilla-permissions: false\naliases:\n  icanhasbukkit:\n  - version $1-\n").map_err(s)?; }
     let mut cmd = Process::new(program);
+    if let Some(d) = sandbox::libraries(program).first().and_then(|l| l.parent()) { cmd.arg(format!("-Djava.library.path={}", d.display())); }
     cmd.arg(format!("-Xmx{memory}m")).arg(format!("-Djava.io.tmpdir={}", tmp.display())).arg(short).arg(dir).args(jars).current_dir(&server).env_clear()
         .env("PATH", "").env("HOME", dir).env("LANG", "C.UTF-8").env("TZ", std::env::var("TZ").unwrap_or_default())
         .stdin(Stdio::null()).stdout(Stdio::inherit()).stderr(Stdio::inherit());
@@ -310,6 +314,7 @@ impl Guest for Bridge {
     fn on_unload(_: Context) -> Result<(), String> {
         let s = state();
         s.stopping.store(true, Ordering::Release);
+        held::release();
         if let Some(l) = link() { l.call("stop", &[], Duration::from_secs(30)); }
         if let Some(mut c) = s.child.lock().unwrap().take() {
             let end = Instant::now() + Duration::from_secs(3);

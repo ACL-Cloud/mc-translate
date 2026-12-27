@@ -409,7 +409,7 @@ pub fn exec(op: &str, a: &[V]) -> R {
                 _ => b.set_damage_amount(v),
             }
         }
-        "w.load" | "w.make" => return Ok(world(id)?.load_chunk(arg(1).int() as i32, arg(2).int() as i32, arg(3).bool()).is_some().into()),
+        "w.load" | "w.make" => return Ok(crate::held::load(&*world(id)?, arg(1).int() as i32, arg(2).int() as i32, arg(3).bool()).into()),
         "w.sound" => {
             let at = arg(0);
             world(at.at(0).str())?.play_custom_sound(arg(1).str(), category(arg(2).str()), (at.at(1).num(), at.at(2).num(), at.at(3).num()), arg(3).num() as f32, arg(4).num() as f32);

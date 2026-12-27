@@ -83,7 +83,7 @@ pub fn prepare(plugins: &Path) -> Result<Ready, String> {
     Ok(r)
 }
 
-/// Sends the jars, then reads `accepted`, `refused`, `progress` lines and the program.
+/// Sends the jars, then reads `accepted`, `refused`, `progress` lines, the program and the libraries it opens.
 fn fetch(address: &str, jars: &[PathBuf], files: &[Vec<u8>], dir: &Path) -> Result<(), String> {
     let s = |e: std::io::Error| e.to_string();
     // The service may be restarting.
@@ -114,14 +114,17 @@ fn fetch(address: &str, jars: &[PathBuf], files: &[Vec<u8>], dir: &Path) -> Resu
             "accepted" | "refused" | "note" => { done += l; done.push('\n'); }
             "progress" => crate::log(1, rest),
             "error" => return Err(rest.into()),
-            "program" => {
-                let (size, sum) = rest.split_once('\t').ok_or("bad answer")?;
+            "file" => {
+                let mut l = rest.splitn(3, '\t');
+                let (Some(name), Some(size), Some(sum)) = (l.next(), l.next(), l.next()) else { return Err("bad answer".into()) };
+                let library = name.strip_prefix("lib").and_then(|n| n.strip_suffix(".so")).is_some_and(|n| n.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_'));
+                if name != "program" && !library { return Err("bad answer".into()); }
                 let size: u64 = size.parse().map_err(|_| "bad size")?;
                 if size > MAX_PROGRAM { return Err("program too large".into()); }
                 let mut b = Vec::with_capacity(size as usize);
                 r.by_ref().take(size).read_to_end(&mut b).map_err(s)?;
                 if b.len() as u64 != size || hex(&Sha256::digest(&b)) != sum { return Err("damaged program".into()); }
-                let p = dir.join("program");
+                let p = dir.join(name);
                 fs::write(&p, &b).map_err(s)?;
                 fs::set_permissions(&p, fs::Permissions::from_mode(0o500)).map_err(s)?;
             }

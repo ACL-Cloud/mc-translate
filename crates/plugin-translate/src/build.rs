@@ -9,6 +9,7 @@ use std::{
     time::Instant,
 };
 
+/// `program` is alone in its folder with the libraries of the runtime it opens (pictures, fonts).
 pub struct Built { pub program: PathBuf, pub seconds: f32, pub size: u64 }
 
 /// Files that define a build, in the installation folder: our classes, libraries, tools, adapters, what rehearsals recorded.
@@ -83,6 +84,14 @@ pub fn build(jars: &[&Jar], home: &Path, work: &Path, progress: &mut dyn FnMut(&
     let program = out.join("program");
     if !status.success() || !program.exists() { return Err(first("the compiler stopped")); }
     Ok(Built { size: fs::metadata(&program).map_err(io)?.len(), program, seconds: t.elapsed().as_secs_f32() })
+}
+
+/// The runtime's libraries beside a program, the desktop one excepted: there is no screen.
+pub fn libraries(program: &Path) -> Vec<PathBuf> {
+    let mut l: Vec<_> = program.parent().and_then(|d| fs::read_dir(d).ok()).into_iter().flatten().flatten().map(|e| e.path())
+        .filter(|p| p.extension().is_some_and(|x| x == "so") && !p.ends_with("libawt_xawt.so")).collect();
+    l.sort();
+    l
 }
 
 pub fn sum(b: &[u8]) -> String { Sha256::digest(b).iter().map(|x| format!("{x:02x}")).collect() }

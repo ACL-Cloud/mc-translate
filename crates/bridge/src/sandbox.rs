@@ -1,5 +1,5 @@
 //! Limits of the plugin program: it may write in `plugins/` only, start no program, and use bounded memory and time.
-use std::{ffi::CString, io, os::fd::RawFd, os::unix::ffi::OsStrExt, os::unix::process::CommandExt, path::Path, process::Command};
+use std::{ffi::CString, io, os::fd::RawFd, os::unix::ffi::OsStrExt, os::unix::process::CommandExt, path::{Path, PathBuf}, process::Command};
 
 const FS_EXECUTE: u64 = 1;
 const FS_WRITE_FILE: u64 = 1 << 1;
@@ -29,6 +29,12 @@ fn allow(r: &Rules, path: &Path, access: u64) {
     }
 }
 
+/// The runtime's libraries that came with the program.
+pub fn libraries(program: &Path) -> Vec<PathBuf> {
+    let dir = program.canonicalize().ok().and_then(|p| Some(p.parent()?.to_path_buf()));
+    dir.and_then(|d| d.read_dir().ok()).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "so")).collect()
+}
+
 /// Prepares the rules in the server and applies them in the child, between fork and exec.
 /// Returns whether file access is confined.
 pub fn confine(cmd: &mut Command, program: &Path, plugins: &Path, server: &Path) -> bool {
@@ -50,6 +56,7 @@ pub fn confine(cmd: &mut Command, program: &Path, plugins: &Path, server: &Path)
         allow(&r, &server.join("world"), r.1 & !FS_EXECUTE);
         allow(&r, &server.join("commands.yml"), read | FS_WRITE_FILE | 1 << 14);
         allow(&r, program, read | FS_EXECUTE);
+        for lib in libraries(program) { allow(&r, &lib, read | FS_EXECUTE); }
         for lib in ["/lib64", "/lib", "/usr/lib", "/usr/lib64"] { allow(&r, Path::new(lib), read | FS_EXECUTE); }
         for f in ["/etc/ld.so.cache", "/etc/resolv.conf", "/etc/hosts", "/etc/nsswitch.conf", "/etc/localtime", "/etc/passwd", "/usr/share/zoneinfo", "/proc", "/sys/fs/cgroup", "/dev/urandom", "/dev/random", "/dev/null"] {
             allow(&r, Path::new(f), read | FS_WRITE_FILE * u64::from(f == "/dev/null"));

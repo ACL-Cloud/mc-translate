@@ -43,7 +43,7 @@ pub fn table() -> V {
 /// State numbers of a box, x fastest, then z, then y.
 pub fn read(w: &World, x: i32, y: i32, z: i32, (dx, dy, dz): (i32, i32, i32)) -> V {
     // As in Bukkit, reading a block brings its chunk.
-    for cx in x >> 4..=(x + dx - 1) >> 4 { for cz in z >> 4..=(z + dz - 1) >> 4 { if !w.is_chunk_loaded(cx, cz) { w.load_chunk(cx, cz, true); } } }
+    for cx in x >> 4..=(x + dx - 1) >> 4 { for cz in z >> 4..=(z + dz - 1) >> 4 { if !w.is_chunk_loaded(cx, cz) { crate::held::load(w, cx, cz, true); } } }
     let mut out = Vec::with_capacity((dx * dy * dz * 2).max(0) as usize);
     for y in y..y + dy { for z in z..z + dz { for x in x..x + dx { out.extend(w.get_block_state_id(BlockPos { x, y, z }).to_be_bytes()); } } }
     V::Bytes(out)
