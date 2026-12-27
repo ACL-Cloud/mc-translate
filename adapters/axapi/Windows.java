@@ -1,52 +1,81 @@
-package ROOT.nms.v26_4;
+package ROOT.axapi.nms.v26_4;
 
-import ROOT.AxPlugin;
+import ROOT.axapi.AxPlugin;
+import ROOT.axapi.config.Config;
 import java.util.*;
 import nativehost.Packets;
 import org.bukkit.entity.Player;
 import org.bukkit.event.*;
 import org.bukkit.event.inventory.*;
 import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.ItemStack;
 
 final class Windows implements Listener {
-    private final Map<Inventory,Map<UUID,Packets.Menu>> open = new IdentityHashMap<>();
+    private record Window(Inventory top,Packets.Menu menu,BitSet tradeSlots) {}
+    private final Map<UUID,Window> open = new HashMap<>();
+    private final Map<InventoryClickEvent,ItemStack> masked = new IdentityHashMap<>();
     private final AxPlugin plugin;
     Windows(AxPlugin plugin) {
         this.plugin = plugin;
         plugin.getServer().getPluginManager().registerEvents(this,plugin);
     }
-    private boolean handles(Inventory inv) {
-        var holder = inv.getHolder();
-        if (holder != null) return holder.getClass().getName().equals("com.artillexstudios.axtrade.libs.gui.guis.StorageGui");
-        if (!plugin.getName().equalsIgnoreCase("AxGraves")) return false;
-        // The common adapter is compiled against just one of the two plugin jars.
-        try {
-            var graves = (Iterable<?>)Class.forName("com.artillexstudios.axgraves.grave.SpawnedGraves").getMethod("getGraves").invoke(null);
-            for (var grave : graves) if (grave.getClass().getMethod("getGui").invoke(grave) == inv) return true;
-        } catch (ReflectiveOperationException e) { plugin.getLogger().warning(e.toString()); }
+
+    // Only one plugin's classes are available when compiling the shared adapter.
+    private boolean grave(Inventory inv) throws ReflectiveOperationException {
+        if (inv.getHolder()!=null || !plugin.getName().equalsIgnoreCase("AxGraves")) return false;
+        var graves = (Iterable<?>)Class.forName("com.artillexstudios.axgraves.grave.SpawnedGraves").getMethod("getGraves").invoke(null);
+        for (var grave : graves) if (grave.getClass().getMethod("getGui").invoke(grave)==inv) return true;
         return false;
     }
-    @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
-    public void opened(InventoryOpenEvent e) {
-        if (e.getPlayer() instanceof Player p && handles(e.getInventory()))
-            open.computeIfAbsent(e.getInventory(),x -> new HashMap<>()).put(p.getUniqueId(),new Packets.Menu(plugin,p,e.getInventory()));
+    private BitSet slots(Inventory inv) throws ReflectiveOperationException {
+        if (!plugin.getName().equalsIgnoreCase("AxTrade") || inv.getHolder()==null
+            || !inv.getHolder().getClass().getName().equals("com.artillexstudios.axtrade.libs.gui.guis.StorageGui")) return null;
+        var config = (Config)plugin.getClass().getField("GUIS").get(null);
+        BitSet allowed = new BitSet(inv.getSize());
+        var ranges = config.getStringList("own-slots");
+        if (ranges.isEmpty()) allowed.set(config.getInt("own-slots"));
+        for (Object range : ranges) {
+            String[] ends = range.toString().trim().split("\\s*-\\s*",2);
+            int start = Integer.parseInt(ends[0]), end = Integer.parseInt(ends[ends.length-1]);
+            if (start>=0 && start<=end && end<inv.getSize()) allowed.set(start,end+1);
+        }
+        return allowed;
     }
-    @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
+    @EventHandler(priority=EventPriority.HIGH,ignoreCancelled=true)
+    public void opened(InventoryOpenEvent e) {
+        if (!(e.getPlayer() instanceof Player p)) return;
+        Inventory top = e.getInventory();
+        try {
+            BitSet allowed = slots(top);
+            if (allowed!=null || grave(top)) open.put(p.getUniqueId(),new Window(top,new Packets.Menu(plugin,p,top),allowed));
+        } catch (ReflectiveOperationException | IllegalArgumentException ex) {
+            plugin.getLogger().warning(ex.toString());
+        }
+    }
+    @EventHandler(priority=EventPriority.LOWEST)
+    public void prepare(InventoryClickEvent e) {
+        var window = open.get(e.getWhoClicked().getUniqueId());
+        int raw = e.getRawSlot();
+        if (window==null || window.top!=e.getInventory() || window.tradeSlots==null || raw<0 || raw>=window.top.getSize()
+            || window.tradeSlots.get(raw) || e.getCursor()==null || e.getCursor().isEmpty()) return;
+        // The trade GUI returns a live cursor on control clicks. Bukkit here exposes a copy.
+        masked.put(e,e.getCursor().clone());
+        e.getWhoClicked().setItemOnCursor(null);
+    }
+    @EventHandler(priority=EventPriority.HIGHEST)
     public void clicked(InventoryClickEvent e) {
-        var viewers = open.get(e.getInventory());
-        if (viewers == null) return;
-        var menu = viewers.get(e.getWhoClicked().getUniqueId());
-        if (menu == null) return;
-        boolean trade = e.getInventory().getHolder()!=null;
-        // Only the first empty slot has been checked by the trade GUI on shift-click.
-        int first = e.getInventory().firstEmpty();
-        menu.click(e,(slot,item) -> !trade || !e.isShiftClick() || item==null || slot==first);
+        ItemStack cursor = masked.remove(e);
+        var window = open.get(e.getWhoClicked().getUniqueId());
+        if (window==null || window.top!=e.getInventory()) return;
+        if (cursor!=null) e.getWhoClicked().setItemOnCursor(cursor);
+        window.menu.click(e,(slot,item) -> window.tradeSlots==null || window.tradeSlots.get(slot));
     }
     @EventHandler public void closed(InventoryCloseEvent e) {
-        var viewers = open.get(e.getInventory());
-        if (viewers == null) return;
-        var menu = viewers.remove(e.getPlayer().getUniqueId());
-        if (menu != null) menu.close();
-        if (viewers.isEmpty()) open.remove(e.getInventory());
+        UUID id = e.getPlayer().getUniqueId();
+        var window = open.get(id);
+        if (window!=null && window.top==e.getInventory()) {
+            open.remove(id);
+            window.menu.close();
+        }
     }
 }

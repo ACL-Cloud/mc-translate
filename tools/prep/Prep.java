@@ -244,13 +244,13 @@ public final class Prep {
                 String suffix = "/" + r[1];
                 for (String name : p.classes.keySet()) if (name.endsWith(suffix)) {
                     if (root != null) throw new IOException(p.name + ": ambiguous adapter root " + r[1]);
-                    root = name.substring(0, name.length() - suffix.length()) + "/" + r[1].split("/")[0];
+                    root = name.substring(0, name.length() - suffix.length());
                 }
                 if (root == null) return;
                 if (!root.matches("[a-zA-Z_$][a-zA-Z0-9_$]*(/[a-zA-Z_$][a-zA-Z0-9_$]*)*"))
                     throw new IOException(p.name + ": invalid adapter package");
                 for (String[] rule : rules) if (Set.of("needs", "unless", "drop").contains(rule[0]))
-                    rule[1] = rule[1].replace("ROOT/", root + "/");
+                    rule[1] = rule[1].replaceAll("\\bROOT\\b", java.util.regex.Matcher.quoteReplacement(root));
             }
             for (String[] r : rules) if (r[0].equals("needs") && !p.classes.containsKey(r[1]) || r[0].equals("unless") && p.classes.containsKey(r[1])) return;
             if (Files.isDirectory(captured)) try (var s = Files.walk(captured)) { for (Path f : (Iterable<Path>) s.filter(x -> x.toString().endsWith(".jar"))::iterator) path += ":" + f; }

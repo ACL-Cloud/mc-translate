@@ -1,14 +1,14 @@
-package ROOT.nms.v26_4.entity;
+package ROOT.axapi.nms.v26_4.entity;
 
-import ROOT.AxPlugin;
-import ROOT.events.PacketEntityInteractEvent;
-import ROOT.items.WrappedItemStack;
-import ROOT.packetentity.meta.*;
-import ROOT.packetentity.meta.entity.*;
-import ROOT.packetentity.tracker.EntityTracker;
-import ROOT.utils.EquipmentSlot;
-import ROOT.utils.Quaternion;
-import ROOT.utils.Vector3f;
+import ROOT.axapi.AxPlugin;
+import ROOT.axapi.events.PacketEntityInteractEvent;
+import ROOT.axapi.items.WrappedItemStack;
+import ROOT.axapi.packetentity.meta.*;
+import ROOT.axapi.packetentity.meta.entity.*;
+import ROOT.axapi.packetentity.tracker.EntityTracker;
+import ROOT.axapi.utils.EquipmentSlot;
+import ROOT.axapi.utils.Quaternion;
+import ROOT.axapi.utils.Vector3f;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
@@ -21,7 +21,7 @@ import org.bukkit.entity.*;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.EulerAngle;
 
-public final class PacketEntity implements ROOT.packetentity.PacketEntity {
+public final class PacketEntity implements ROOT.axapi.packetentity.PacketEntity {
     // EntityTracker installs this field by name.
     private volatile EntityTracker.TrackedEntity tracker;
     private final int id = Packets.nextId();

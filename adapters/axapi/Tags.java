@@ -1,10 +1,23 @@
-package ROOT.nms.v26_4;
+package ROOT.axapi.nms.v26_4;
 
-import ROOT.items.nbt.*;
+import ROOT.axapi.items.nbt.*;
 import java.util.*;
 
 final class Tags implements CompoundTag {
     final Map<String,Object> data = new LinkedHashMap<>();
+    static Tag wrap(Object value) {
+        if (value instanceof Map<?,?> map) {
+            var t = new Tags();
+            map.forEach((k,v) -> t.data.put(k.toString(),v instanceof Map || v instanceof List ? wrap(v) : v));
+            return t;
+        }
+        if (value instanceof List<?> list) {
+            var t = new Sequence();
+            list.forEach(v -> t.add(wrap(v)));
+            return t;
+        }
+        return () -> value;
+    }
     static final class Sequence implements ListTag {
         final List<Tag> values = new ArrayList<>();
         public Object getParent() { return values; }

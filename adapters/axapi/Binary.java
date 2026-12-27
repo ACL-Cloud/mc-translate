@@ -1,6 +1,6 @@
-package ROOT.nms.v26_4;
+package ROOT.axapi.nms.v26_4;
 
-import ROOT.items.nbt.*;
+import ROOT.axapi.items.nbt.*;
 import com.google.gson.Gson;
 import io.netty.buffer.*;
 import java.io.*;
@@ -104,7 +104,7 @@ final class Binary {
             default -> throw new IOException("Unknown tag "+id);
         };
     }
-    private static Object plain(Object raw) {
+    static Object plain(Object raw) {
         return switch (unwrap(raw)) {
             case Tags t -> {
                 var map = new HashMap<String,Object>();

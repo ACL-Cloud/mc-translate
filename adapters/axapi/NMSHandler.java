@@ -1,21 +1,21 @@
-package ROOT.nms.v26_4;
+package ROOT.axapi.nms.v26_4;
 
-import ROOT.AxPlugin;
-import ROOT.gui.*;
-import ROOT.items.HashGenerator;
-import ROOT.items.component.DataComponentImpl;
-import ROOT.items.components.DataComponent;
-import ROOT.items.nbt.*;
-import ROOT.items.nbt.Tag;
-import ROOT.loot.LootContextParams;
-import ROOT.loot.LootTable;
-import ROOT.nms.v26_4.entity.PacketEntity;
-import ROOT.nms.wrapper.*;
-import ROOT.packet.*;
-import ROOT.packet.wrapper.PacketWrapper;
-import ROOT.selection.*;
-import ROOT.serializers.Serializer;
-import ROOT.utils.PlayerTextures;
+import ROOT.axapi.AxPlugin;
+import ROOT.axapi.gui.*;
+import ROOT.axapi.items.HashGenerator;
+import ROOT.axapi.items.component.DataComponentImpl;
+import ROOT.axapi.items.components.DataComponent;
+import ROOT.axapi.items.nbt.*;
+import ROOT.axapi.items.nbt.Tag;
+import ROOT.axapi.loot.LootContextParams;
+import ROOT.axapi.loot.LootTable;
+import ROOT.axapi.nms.v26_4.entity.PacketEntity;
+import ROOT.axapi.nms.wrapper.*;
+import ROOT.axapi.packet.*;
+import ROOT.axapi.packet.wrapper.PacketWrapper;
+import ROOT.axapi.selection.*;
+import ROOT.axapi.serializers.Serializer;
+import ROOT.axapi.utils.PlayerTextures;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.*;
 import java.util.*;
@@ -31,7 +31,7 @@ import org.bukkit.entity.*;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.loot.LootContext;
 
-public final class NMSHandler implements ROOT.nms.NMSHandler {
+public final class NMSHandler implements ROOT.axapi.nms.NMSHandler {
     private static final Map<UUID,int[]> screens = new ConcurrentHashMap<>();
     private final Components components = new Components();
     public NMSHandler() { new Windows(AxPlugin.getPlugin(AxPlugin.class)); }
@@ -53,11 +53,11 @@ public final class NMSHandler implements ROOT.nms.NMSHandler {
         var p = input.getPlayer();
         var l = input.getLocation();
         Packets.send(p,Packets.block(l,Blocks.id("minecraft:oak_sign")));
-        p.sendSignChange(l,Arrays.asList(input.getLines()));
+        Packets.send(p,Packets.signText(l,input.getLines()));
         Packets.send(p,Packets.sign(l,true));
     }
     public void openAnvilInput(AnvilInput input) {
-        var inv = Bukkit.createInventory(null,org.bukkit.event.inventory.InventoryType.ANVIL,input.title());
+        var inv = Bukkit.createInventory(null,9,input.title());
         inv.setItem(0,input.itemStack().toBukkit());
         input.player().openInventory(inv);
     }

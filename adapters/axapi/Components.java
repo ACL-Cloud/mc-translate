@@ -1,15 +1,15 @@
-package ROOT.nms.v26_4;
+package ROOT.axapi.nms.v26_4;
 
-import ROOT.items.WrappedItemStack;
-import ROOT.items.component.DataComponentImpl;
-import ROOT.items.component.type.*;
-import ROOT.items.components.DataComponent;
-import ROOT.items.components.data.PotionContents;
-import ROOT.items.components.data.TooltipDisplay;
-import ROOT.items.nbt.CompoundTag;
-import ROOT.utils.GameProfile;
-import ROOT.utils.PlayerSkin;
-import ROOT.utils.ResolvableProfile;
+import ROOT.axapi.items.WrappedItemStack;
+import ROOT.axapi.items.component.DataComponentImpl;
+import ROOT.axapi.items.component.type.*;
+import ROOT.axapi.items.components.DataComponent;
+import ROOT.axapi.items.components.data.PotionContents;
+import ROOT.axapi.items.components.data.TooltipDisplay;
+import ROOT.axapi.items.nbt.CompoundTag;
+import ROOT.axapi.utils.GameProfile;
+import ROOT.axapi.utils.PlayerSkin;
+import ROOT.axapi.utils.ResolvableProfile;
 import com.destroystokyo.paper.profile.ProfileProperty;
 import io.netty.buffer.Unpooled;
 import it.unimi.dsi.fastutil.objects.Object2IntArrayMap;
@@ -25,7 +25,7 @@ final class Components implements DataComponentImpl {
     private static final NamespacedKey DATA = new NamespacedKey("axapi","custom");
     private final Map<String,DataComponent<?>> types = new HashMap<>();
     DataComponent<?> lookup(String name) { return types.computeIfAbsent(name,k -> new Field<>(k,false)); }
-    private record Field<T>(String getId,boolean legacy) implements DataComponent<T>, ROOT.items.component.DataComponent<T> {
+    private record Field<T>(String getId,boolean legacy) implements DataComponent<T>, ROOT.axapi.items.component.DataComponent<T> {
         public void apply(Object stack,T value) { apply(stack instanceof WrappedItemStack w ? w : new Stack(stack),value); }
         public T get(Object stack) { return getData(stack instanceof WrappedItemStack w ? w : new Stack(stack)); }
         @SuppressWarnings("unchecked")
@@ -49,21 +49,21 @@ final class Components implements DataComponentImpl {
                 case "enchantment_glint_override" -> m.hasEnchantmentGlintOverride() ? m.getEnchantmentGlintOverride() : null;
                 case "lore" -> {
                     List<Component> lines = m.hasLore() ? m.lore() : List.of();
-                    yield legacy ? new ItemLore(lines) : ROOT.items.components.data.ItemLore.create(lines);
+                    yield legacy ? new ItemLore(lines) : ROOT.axapi.items.components.data.ItemLore.create(lines);
                 }
                 case "dyed_color" -> m instanceof LeatherArmorMeta l ? legacy ? new DyedColor(l.getColor(),true)
-                    : new ROOT.items.components.data.DyedItemColor(l.getColor().asRGB()) : null;
+                    : new ROOT.axapi.items.components.data.DyedItemColor(l.getColor().asRGB()) : null;
                 case "custom_model_data" -> {
                     if (!m.hasCustomModelDataComponent()) yield null;
                     var d = m.getCustomModelDataComponent();
                     var colors = d.getColors().stream().map(Color::asARGB).toList();
                     yield legacy ? new CustomModelData(d.getStrings(),d.getFlags(),d.getFloats(),colors)
-                        : new ROOT.items.components.data.CustomModelData(d.getFloats(),d.getFlags(),d.getStrings(),colors);
+                        : new ROOT.axapi.items.components.data.CustomModelData(d.getFloats(),d.getFlags(),d.getStrings(),colors);
                 }
                 case "enchantments","stored_enchantments" -> {
                     var ench = getId.startsWith("stored") && m instanceof EnchantmentStorageMeta book ? book.getStoredEnchants() : m.getEnchants();
                     yield legacy ? new ItemEnchantments(new HashMap<>(ench),true)
-                        : new ROOT.items.components.data.ItemEnchantments(new Object2IntArrayMap<>(ench));
+                        : new ROOT.axapi.items.components.data.ItemEnchantments(new Object2IntArrayMap<>(ench));
                 }
                 case "profile" -> {
                     if (!(m instanceof SkullMeta skull) || skull.getPlayerProfile()==null) yield null;
@@ -81,7 +81,7 @@ final class Components implements DataComponentImpl {
                 case "potion_contents" -> m instanceof PotionMeta p ? new PotionContents(Optional.ofNullable(p.getBasePotionType()),
                     p.hasColor() ? Optional.of(p.getColor().asRGB()) : Optional.empty(),p.getCustomEffects(),Optional.empty()) : null;
                 case "rarity" -> !m.hasRarity() ? null : legacy ? Rarity.valueOf(m.getRarity().name())
-                    : ROOT.items.components.data.Rarity.valueOf(m.getRarity().name());
+                    : ROOT.axapi.items.components.data.Rarity.valueOf(m.getRarity().name());
                 default -> null;
             };
             return (T)result;
@@ -104,17 +104,17 @@ final class Components implements DataComponentImpl {
                 case "hide_tooltip" -> m.setHideTooltip(value!=null);
                 case "tooltip_display" -> m.setHideTooltip(value instanceof TooltipDisplay d && d.hideTooltip());
                 case "enchantment_glint_override" -> m.setEnchantmentGlintOverride((Boolean)value);
-                case "lore" -> m.lore(value == null ? null : value instanceof ItemLore l ? l.lines() : ((ROOT.items.components.data.ItemLore)value).lines());
+                case "lore" -> m.lore(value == null ? null : value instanceof ItemLore l ? l.lines() : ((ROOT.axapi.items.components.data.ItemLore)value).lines());
                 case "dyed_color" -> {
                     if (m instanceof LeatherArmorMeta l) l.setColor(value == null ? null : value instanceof DyedColor c ? c.color()
-                        : Color.fromRGB(((ROOT.items.components.data.DyedItemColor)value).rgb()));
+                        : Color.fromRGB(((ROOT.axapi.items.components.data.DyedItemColor)value).rgb()));
                 }
                 case "custom_model_data" -> {
                     if (value == null) m.setCustomModelDataComponent(null);
                     else {
                         var d = m.getCustomModelDataComponent();
-                        var model = value instanceof CustomModelData x ? new ROOT.items.components.data.CustomModelData(x.floats(),x.flags(),x.strings(),x.colors())
-                            : (ROOT.items.components.data.CustomModelData)value;
+                        var model = value instanceof CustomModelData x ? new ROOT.axapi.items.components.data.CustomModelData(x.floats(),x.flags(),x.strings(),x.colors())
+                            : (ROOT.axapi.items.components.data.CustomModelData)value;
                         d.setFloats(model.floats()); d.setFlags(model.flags()); d.setStrings(model.strings());
                         d.setColors(model.colors().stream().map(Color::fromARGB).toList());
                         m.setCustomModelDataComponent(d);
@@ -126,7 +126,7 @@ final class Components implements DataComponentImpl {
                     else m.removeEnchantments();
                     if (value != null) {
                         var entries = value instanceof ItemEnchantments e ? e.entrySet()
-                            : ((ROOT.items.components.data.ItemEnchantments)value).enchantments().entrySet();
+                            : ((ROOT.axapi.items.components.data.ItemEnchantments)value).enchantments().entrySet();
                         for (var entry : entries) {
                             if (book != null) book.addStoredEnchant(entry.getKey(),entry.getValue(),true);
                             else m.addEnchant(entry.getKey(),entry.getValue(),true);
@@ -169,28 +169,28 @@ final class Components implements DataComponentImpl {
         }
         private NamespacedKey key(Object v) { return v == null ? null : NamespacedKey.fromString(((Key)v).asString()); }
     }
-    public ROOT.items.component.DataComponent<CompoundTag> customData() { return new Field<>("custom_data",true); }
-    public ROOT.items.component.DataComponent<Integer> maxStackSize() { return new Field<>("max_stack_size",true); }
-    public ROOT.items.component.DataComponent<Integer> maxDamage() { return new Field<>("max_damage",true); }
-    public ROOT.items.component.DataComponent<Integer> damage() { return new Field<>("damage",true); }
-    public ROOT.items.component.DataComponent<Unbreakable> unbreakable() { return new Field<>("unbreakable",true); }
-    public ROOT.items.component.DataComponent<Component> customName() { return new Field<>("custom_name",true); }
-    public ROOT.items.component.DataComponent<Component> itemName() { return new Field<>("item_name",true); }
-    public ROOT.items.component.DataComponent<Key> itemModel() { return new Field<>("item_model",true); }
-    public ROOT.items.component.DataComponent<ItemLore> lore() { return new Field<>("lore",true); }
-    public ROOT.items.component.DataComponent<Rarity> rarity() { return new Field<>("rarity",true); }
-    public ROOT.items.component.DataComponent<ItemEnchantments> enchantments() { return new Field<>("enchantments",true); }
-    public ROOT.items.component.DataComponent<CustomModelData> customModelData() { return new Field<>("custom_model_data",true); }
-    public ROOT.items.component.DataComponent<Unit> hideAdditionalTooltip() { return new Field<>("hide_additional_tooltip",true); }
-    public ROOT.items.component.DataComponent<Unit> hideTooltip() { return new Field<>("hide_tooltip",true); }
-    public ROOT.items.component.DataComponent<Integer> repairCost() { return new Field<>("repair_cost",true); }
-    public ROOT.items.component.DataComponent<Unit> creativeSlotLock() { return new Field<>("creative_slot_lock",true); }
-    public ROOT.items.component.DataComponent<Boolean> enchantmentGlintOverride() { return new Field<>("enchantment_glint_override",true); }
-    public ROOT.items.component.DataComponent<Unit> intangibleProjectile() { return new Field<>("intangible_projectile",true); }
-    public ROOT.items.component.DataComponent<ItemEnchantments> storedEnchantments() { return new Field<>("stored_enchantments",true); }
-    public ROOT.items.component.DataComponent<ProfileProperties> profile() { return new Field<>("profile",true); }
-    public ROOT.items.component.DataComponent<Material> material() { return new Field<>("material",true); }
-    public ROOT.items.component.DataComponent<DyedColor> dyedColor() { return new Field<>("dyed_color",true); }
-    public ROOT.items.component.DataComponent<PotionType> potionType() { return new Field<>("potion_type",true); }
-    public ROOT.items.component.DataComponent<Key> tooltipStyle() { return new Field<>("tooltip_style",true); }
+    public ROOT.axapi.items.component.DataComponent<CompoundTag> customData() { return new Field<>("custom_data",true); }
+    public ROOT.axapi.items.component.DataComponent<Integer> maxStackSize() { return new Field<>("max_stack_size",true); }
+    public ROOT.axapi.items.component.DataComponent<Integer> maxDamage() { return new Field<>("max_damage",true); }
+    public ROOT.axapi.items.component.DataComponent<Integer> damage() { return new Field<>("damage",true); }
+    public ROOT.axapi.items.component.DataComponent<Unbreakable> unbreakable() { return new Field<>("unbreakable",true); }
+    public ROOT.axapi.items.component.DataComponent<Component> customName() { return new Field<>("custom_name",true); }
+    public ROOT.axapi.items.component.DataComponent<Component> itemName() { return new Field<>("item_name",true); }
+    public ROOT.axapi.items.component.DataComponent<Key> itemModel() { return new Field<>("item_model",true); }
+    public ROOT.axapi.items.component.DataComponent<ItemLore> lore() { return new Field<>("lore",true); }
+    public ROOT.axapi.items.component.DataComponent<Rarity> rarity() { return new Field<>("rarity",true); }
+    public ROOT.axapi.items.component.DataComponent<ItemEnchantments> enchantments() { return new Field<>("enchantments",true); }
+    public ROOT.axapi.items.component.DataComponent<CustomModelData> customModelData() { return new Field<>("custom_model_data",true); }
+    public ROOT.axapi.items.component.DataComponent<Unit> hideAdditionalTooltip() { return new Field<>("hide_additional_tooltip",true); }
+    public ROOT.axapi.items.component.DataComponent<Unit> hideTooltip() { return new Field<>("hide_tooltip",true); }
+    public ROOT.axapi.items.component.DataComponent<Integer> repairCost() { return new Field<>("repair_cost",true); }
+    public ROOT.axapi.items.component.DataComponent<Unit> creativeSlotLock() { return new Field<>("creative_slot_lock",true); }
+    public ROOT.axapi.items.component.DataComponent<Boolean> enchantmentGlintOverride() { return new Field<>("enchantment_glint_override",true); }
+    public ROOT.axapi.items.component.DataComponent<Unit> intangibleProjectile() { return new Field<>("intangible_projectile",true); }
+    public ROOT.axapi.items.component.DataComponent<ItemEnchantments> storedEnchantments() { return new Field<>("stored_enchantments",true); }
+    public ROOT.axapi.items.component.DataComponent<ProfileProperties> profile() { return new Field<>("profile",true); }
+    public ROOT.axapi.items.component.DataComponent<Material> material() { return new Field<>("material",true); }
+    public ROOT.axapi.items.component.DataComponent<DyedColor> dyedColor() { return new Field<>("dyed_color",true); }
+    public ROOT.axapi.items.component.DataComponent<PotionType> potionType() { return new Field<>("potion_type",true); }
+    public ROOT.axapi.items.component.DataComponent<Key> tooltipStyle() { return new Field<>("tooltip_style",true); }
 }
