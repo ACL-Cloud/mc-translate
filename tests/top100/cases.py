@@ -323,9 +323,9 @@ a say /voicechat join x
 c plugins
 a send voicechat:request_secret 00000014 @2
 b send voicechat:request_secret 00000014 @2
-c voice alice bob
+c voice alice bob @16
 c voice bob alice
-c tp bob0 100 200 100 @2
+c tp bob0 100 200 100 @16
 c voice alice bob''',
 'fastasyncworldedit': '''a say /version FastAsyncWorldEdit
 a say //pos1 95,100,95

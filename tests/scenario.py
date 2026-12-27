@@ -69,7 +69,7 @@ class Bot:
         b.name = name; b.lines = []
         # The client adds a number to the name.
         # old47, old340: a client of an older version, by protocol number.
-        old = ['python3', os.path.dirname(os.path.abspath(__file__)) + '/oldclient.py', str(PORT), name[3:], name] if re.fullmatch(r'old\d+', name) else [f"{T}/tools-js/node-v22.12.0-linux-x64/bin/node", os.path.dirname(os.path.abspath(__file__)) + '/bedrock/bot.js', '29132', name] if name == 'bedrock' else [T + '/bin/robot']
+        old = ['python3', os.path.dirname(os.path.abspath(__file__)) + '/oldclient.py', str(PORT), name[3:], name] if re.fullmatch(r'old\d+', name) else [f"{T}/tools-js/node-v22.12.0-linux-x64/bin/node", os.path.dirname(os.path.abspath(__file__)) + '/bedrock/bot.js', re.search(r'^  port: (\d+)', open(out + '/server/plugins/Geyser-Spigot/config.yml').read(), re.M)[1], name] if name == 'bedrock' else [T + '/bin/robot']
         b.p = subprocess.Popen(['taskset', '-c', '4-11', *old], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
                                env=dict(os.environ, BOTS='1', MODE='ctl', NAME=name, SERVER=f'127.0.0.1:{PORT}', RUST_LOG='error', NODE_PATH=T + '/tools-js/node_modules'))
         threading.Thread(target=lambda: [b.lines.append(l.rstrip('\n')) for l in b.p.stdout], daemon=True).start()

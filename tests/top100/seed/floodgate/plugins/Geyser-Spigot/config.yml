@@ -1,8 +1,8 @@
 bedrock:
   address: 127.0.0.1
-  port: 29132
+  port: 29134
   transport: both
-  webrtc-port: 29133
+  webrtc-port: 29135
 java:
   auth-type: floodgate
 advanced:
