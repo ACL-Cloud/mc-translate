@@ -1,0 +1,5 @@
+needs com/fastasyncworldedit/bukkit/FaweBukkit
+needs com/sk89q/worldedit/bukkit/adapter/BukkitImplAdapter
+drop com/sk89q/worldedit/bukkit/adapter/ext/fawe/
+drop com/sk89q/worldedit/bukkit/adapter/impl/
+property worldedit.bukkit.adapter=nativehost.Fawe
