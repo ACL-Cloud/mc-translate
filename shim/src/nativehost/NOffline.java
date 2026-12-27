@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.mockbukkit.mockbukkit.entity.OfflinePlayerMock;
 
@@ -93,6 +94,24 @@ final class NOffline extends OfflinePlayerMock {
             }
         }
         return new NOffline(UUID.nameUUIDFromBytes(("OfflinePlayer:" + name).getBytes(StandardCharsets.UTF_8)), name);
+    }
+
+    private Location position(boolean respawn) {
+        Player player = getPlayer();
+        if (player!=null) return respawn ? player.getRespawnLocation() : player.getLocation();
+        try {
+            PlayerFile data = PlayerFile.load(id);
+            return respawn ? data.respawnLocation() : data.location();
+        } catch (IOException e) {
+            Main.log.warning("Cannot read player position for " + id + ": " + e);
+            return null;
+        }
+    }
+    @Override public Location getLocation() { return position(false); }
+    @Override public Location getRespawnLocation() { return position(true); }
+    @Override public Location getRespawnLocation(boolean validate) {
+        Player player = getPlayer();
+        return player==null ? position(true) : player.getRespawnLocation(validate);
     }
 
     @Override public String getName() { return name; }

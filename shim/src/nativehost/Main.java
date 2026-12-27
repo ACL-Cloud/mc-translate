@@ -49,6 +49,7 @@ public final class Main {
         route();
         for (Object w : list(hello.get(1))) server.addWorld(new org.bukkit.craftbukkit.CraftWorld(list(w)));
         NOffline.open(pluginsDir);
+        PlayerFile.open(server.getWorldContainer());
         Net.open();
         org.bukkit.util.permissions.DefaultPermissions.registerCorePermissions();
         Builtin.register(server);
