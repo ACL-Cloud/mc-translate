@@ -1,0 +1,5 @@
+needs com/janboerman/invsee/spigot/Impl_Paper_26_4
+drop com/janboerman/invsee/spigot/impl_
+drop com/janboerman/invsee/paper/impl_
+drop com/janboerman/invsee/spigot/Impl_
+drop com/janboerman/invsee/spigot/SetupImpl

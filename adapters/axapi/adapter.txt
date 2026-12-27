@@ -1,0 +1,3 @@
+root axapi/nms/NMSHandler
+needs ROOT/axapi/nms/NMSHandler
+drop ROOT/axapi/nms/v26_4/
