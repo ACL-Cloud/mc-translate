@@ -92,7 +92,8 @@ public class Wire {
         return x;
     }
     byte[] tail(byte[] x) { return bytes(x,read ? b.readableBytes() : x.length); }
-    String str(String x) {
+    public boolean reading() { return read; }
+    public String str(String x) {
         if (read) return new String(bytes(null,v(0)),StandardCharsets.UTF_8);
         byte[] text=x.getBytes(StandardCharsets.UTF_8); v(text.length); b.writeBytes(text); return x;
     }

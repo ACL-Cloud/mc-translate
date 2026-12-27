@@ -74,6 +74,7 @@ public interface Frame extends Packet<Object> {
         new Format(7,Server.TILE_ENTITY_DATA,ClientboundBlockEntityDataPacket::new),
         new Format(120,Server.NAMED_SOUND_EFFECT,ClientboundSoundPacket::new),
         new Format(49,Server.WORLD_PARTICLES,ClientboundLevelParticlesPacket::new),
+        new Format(0,PacketType.Status.Server.SERVER_INFO,net.minecraft.network.protocol.status.ClientboundStatusResponsePacket::new),
         new Format(125,Server.SYSTEM_CHAT,ClientboundSystemChatPacket::new),
         new Format(67,Server.CHAT,ClientboundPlayerChatPacket::new),
         new Format(34,Server.DISGUISED_CHAT,ClientboundDisguisedChatPacket::new),

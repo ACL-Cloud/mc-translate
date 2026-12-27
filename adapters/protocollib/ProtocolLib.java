@@ -30,6 +30,7 @@ public class ProtocolLib extends JavaPlugin {
         ProtocolLibrary.disableUpdates();
     }
     public void onEnable() {
+        manager.start();
         getServer().getPluginManager().registerEvents(manager,this);
         getServer().getOnlinePlayers().forEach(manager::attach);
     }

@@ -7,6 +7,8 @@ import com.comphenix.protocol.injector.netty.WirePacket;
 import com.comphenix.protocol.utility.MinecraftVersion;
 import com.google.common.collect.ImmutableSet;
 import io.netty.buffer.*;
+import io.papermc.paper.network.ChannelInitializeListenerHolder;
+import net.kyori.adventure.key.Key;
 import io.netty.channel.*;
 import java.util.*;
 import java.util.concurrent.*;
@@ -22,6 +24,7 @@ import org.bukkit.plugin.Plugin;
 
 final class NativeManager implements ProtocolManager,Listener {
     private static final String KEY="protocollib";
+    private static final Key INIT=Key.key("protocollib","status");
     private final Set<PacketListener> listeners=new CopyOnWriteArraySet<>();
     private final Map<Integer,PacketType> types=new HashMap<>();
     private final Map<PacketType,List<PacketListener>> routes=new ConcurrentHashMap<>();
@@ -62,6 +65,30 @@ final class NativeManager implements ProtocolManager,Listener {
     @EventHandler(priority=EventPriority.LOWEST)
     public void join(PlayerJoinEvent e) { attach(e.getPlayer()); }
     @EventHandler public void disable(PluginDisableEvent e) { removePacketListeners(e.getPlugin()); }
+    void start() {
+        ChannelInitializeListenerHolder.addListener(INIT,c->{
+            c.pipeline().addBefore("decoder",KEY+"-handshake",new ChannelInboundHandlerAdapter() {
+                public void channelRead(ChannelHandlerContext ctx,Object msg) {
+                    ctx.pipeline().remove(this);
+                    if (msg instanceof ByteBuf bytes && statusHandshake(bytes.duplicate())) {
+                        channels.add(c); c.closeFuture().addListener(f->channels.remove(c));
+                        ctx.pipeline().addBefore("decoder",KEY,new Hook(null,true));
+                    }
+                    ctx.fireChannelRead(msg);
+                }
+            });
+        });
+    }
+    private static boolean statusHandshake(ByteBuf b) {
+        try {
+            if (Frame.id(b,0,true)!=0) return false;
+            Frame.id(b,0,true);
+            int length=Frame.id(b,0,true);
+            if (length<0 || length>1024) return false;
+            b.skipBytes(length+2);
+            return Frame.id(b,0,true)==1;
+        } catch (IllegalArgumentException | IndexOutOfBoundsException ignored) { return false; }
+    }
     void attach(Player p) {
         Channel c=Packets.channel(p);
         if (!channels.add(c)) return;
@@ -70,6 +97,7 @@ final class NativeManager implements ProtocolManager,Listener {
     }
     void close() {
         closed=true;
+        ChannelInitializeListenerHolder.removeListener(INIT);
         for (Channel c:channels) if (c.pipeline().get(KEY)!=null) c.pipeline().remove(KEY);
         channels.clear(); listeners.clear(); routes.clear();
         if (async!=null) async.cleanupAll();
@@ -113,13 +141,16 @@ final class NativeManager implements ProtocolManager,Listener {
     final class Hook extends ChannelDuplexHandler {
         private final Player player;
         private boolean bypass;
-        Hook(Player player) { this.player=player; }
+        private final boolean status;
+        Hook(Player player) { this(player,false); }
+        Hook(Player player,boolean status) { this.player=player; this.status=status; }
         Object process(Object msg,boolean out) {
             if (bypass || !(msg instanceof ByteBuf original) || routes.isEmpty()) return msg;
             ByteBuf b=original.duplicate();
             PacketType t=null;
             try {
                 int id=Frame.id(b,0,true);
+                if (status ? !out || id!=0 : out && id==0) return msg;
                 t=types.get(out?id:~id);
                 if (t==null || !routes.containsKey(t)) return msg;
                 PacketContainer packet=new PacketContainer(t,Frame.decode(t,b));
