@@ -212,6 +212,10 @@ public final class Prep {
                         } else absent(o, self, p);
                         super.visitMethodInsn(op, o, n, d, itf);
                         int which = p.presents == null || !d.equals("()Ljava/lang/String;") || !o.equals("org/bukkit/Bukkit") && !o.equals("org/bukkit/Server") ? -1 : VERSIONS.indexOf(n);
+                        if (p.presents != null && o.equals("io/papermc/paper/ServerBuildInfo") && n.equals("buildInfo")) {
+                            super.visitInsn(Opcodes.POP); super.visitLdcInsn(p.presents[2]);
+                            super.visitMethodInsn(Opcodes.INVOKESTATIC, "nativehost/Legacy", "build", "(Ljava/lang/String;)Lio/papermc/paper/ServerBuildInfo;", false);
+                        }
                         if (which >= 0) { super.visitInsn(Opcodes.POP); super.visitLdcInsn(which == 2 ? p.presents[1] + " (MC: " + p.presents[0] + ")" : p.presents[which]); }
                     }
                 };

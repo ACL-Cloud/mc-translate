@@ -24,5 +24,8 @@ public final class Legacy {
     }
     private Legacy() {}
 
+    /** The version announced to a plugin that refuses this one. */
+    public static io.papermc.paper.ServerBuildInfo build(String version) { return new org.mockbukkit.mockbukkit.services.ServerBuildInfoMock(version); }
+
     public static String constant(String name, String owner) { return name == null ? null : NAMES.getOrDefault(owner, Map.of()).getOrDefault(name, name); }
 }
