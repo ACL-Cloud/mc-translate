@@ -1,4 +1,4 @@
-package de.tr7zw.nbtapi;
+package ROOT;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.storage.*;

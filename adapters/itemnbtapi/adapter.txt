@@ -1,1 +1,1 @@
-needs de/tr7zw/nbtapi/NBTReflectionUtil
+root NBTReflectionUtil

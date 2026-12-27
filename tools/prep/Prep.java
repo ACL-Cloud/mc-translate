@@ -22,7 +22,7 @@ public final class Prep {
     static final Map<String, Set<String>> missing = new TreeMap<>();
     static final String L = "nativehost/Loading";
 
-    static final class Plugin { String name, key, properties; String[] presents; Set<String> made = new HashSet<>(); Map<String, String> sums = new TreeMap<>(); Map<String, byte[]> classes = new TreeMap<>(); Map<String, byte[]> services = new TreeMap<>(); Map<String, String> renamed = new HashMap<>(); }
+    static final class Plugin { String name, key, properties; ByteArrayOutputStream files = new ByteArrayOutputStream(); String[] presents; Set<String> made = new HashSet<>(); Map<String, String> sums = new TreeMap<>(); Map<String, byte[]> classes = new TreeMap<>(); Map<String, byte[]> services = new TreeMap<>(); Map<String, String> renamed = new HashMap<>(); }
 
     static Info info(byte[] raw) {
         byte[] b = patch(raw);
@@ -292,6 +292,26 @@ public final class Prep {
         }
     }
 
+    /** What the declared libraries hold besides classes, without what is made for other machines. */
+    static void files(Plugin p, Path captured) throws IOException {
+        List<Path> jars = new ArrayList<>();
+        if (Files.isDirectory(captured)) try (var s = Files.list(captured)) { s.filter(x -> x.getFileName().toString().matches("lib-.*\\.jar")).sorted().forEach(jars::add); }
+        Set<String> names = new HashSet<>();
+        ZipOutputStream out = null;
+        for (Path jar : jars) try (ZipFile z = new ZipFile(jar.toFile())) {
+            for (ZipEntry e : (Iterable<ZipEntry>) z.stream().map(x -> (ZipEntry) x)::iterator) {
+                String n = e.getName(), l = n.toLowerCase(Locale.ROOT);
+                if (e.isDirectory() || n.endsWith(".class") || n.startsWith("META-INF/services/") || n.startsWith("META-INF/maven/") || n.equals("META-INF/MANIFEST.MF") || l.matches("META-INF/.*\\.(sf|rsa|dsa)")) continue;
+                if (l.matches(".*(osx|darwin|macos|windows|freebsd|aarch64|arm64|armv\\d|ppc64|s390x|riscv|musl).*") && l.matches(".*(\\.(so|dll|dylib|jnilib)|lib)[^/]*")) continue;
+                if (!names.add(n)) continue;
+                if (out == null) out = new ZipOutputStream(p.files);
+                out.putNextEntry(new ZipEntry(n));
+                try (InputStream in = z.getInputStream(e)) { in.transferTo(out); }
+            }
+        }
+        if (out != null) out.close();
+    }
+
     public static void main(String[] a) throws Exception {
         for (String s : a[0].split(":")) if (!s.isEmpty()) index(Path.of(s));
         for (String l : Files.readAllLines(Path.of(a[1]))) {
@@ -315,6 +335,7 @@ public final class Prep {
             }
             add(p, new FileInputStream(a[i]));
             Path c = cap.resolve(p.key);
+            files(p, c);
             if (Files.isDirectory(c)) try (var s = Files.walk(c)) {
                 for (Path f : (Iterable<Path>) s.filter(Files::isRegularFile).sorted()::iterator) {
                     if (f.toString().endsWith(".jar")) add(p, Files.newInputStream(f));
@@ -369,6 +390,7 @@ public final class Prep {
                     z.putNextEntry(new ZipEntry("META-INF/services/" + p.renamed.getOrDefault(s.replace('.', '/'), s).replace('/', '.'))); z.write(t.toString().getBytes());
                 }
                 for (var e : p.sums.entrySet()) { z.putNextEntry(new ZipEntry("nativehost-made/" + e.getKey())); z.write(p.renamed.getOrDefault(e.getValue(), e.getValue()).replace('/', '.').getBytes()); }
+                if (p.files.size() > 0) { z.putNextEntry(new ZipEntry("nativehost-files/" + p.key)); z.write(p.files.toByteArray()); }
                 if (!p.properties.isEmpty()) { z.putNextEntry(new ZipEntry("nativehost-properties/" + p.key)); z.write(p.properties.getBytes()); }
                 // Which plugin each class belongs to, read by nativehost.Loading.
                 z.putNextEntry(new ZipEntry("nativehost-classes/" + p.key)); z.write(names.toString().getBytes());
@@ -390,7 +412,7 @@ public final class Prep {
                 w.print(sep + "\n{\"type\":\"" + c + "\",\"allDeclaredConstructors\":true,\"allDeclaredMethods\":true,\"allDeclaredFields\":true,\"allPublicMethods\":true}");
                 sep = ",";
             }
-            w.print("],\"resources\":[{\"glob\":\"nativehost-classes/*\"},{\"glob\":\"nativehost-made/*\"},{\"glob\":\"nativehost-properties/*\"}]}");
+            w.print("],\"resources\":[{\"glob\":\"nativehost-classes/*\"},{\"glob\":\"nativehost-made/*\"},{\"glob\":\"nativehost-files/*\"},{\"glob\":\"nativehost-properties/*\"}]}");
         }
     }
 }

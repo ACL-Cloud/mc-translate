@@ -66,7 +66,7 @@ class Bot:
         # The client adds a number to the name.
         # old47, old340: a client of an older version, by protocol number.
         old = ['python3', os.path.dirname(os.path.abspath(__file__)) + '/oldclient.py', str(PORT), name[3:], name] if re.fullmatch(r'old\d+', name) else [T + '/bin/robot']
-        b.p = subprocess.Popen(['nice', '-n', '19', 'taskset', '-c', '4-11', *old], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+        b.p = subprocess.Popen(['taskset', '-c', '4-11', *old], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
                                env=dict(os.environ, BOTS='1', MODE='ctl', NAME=name, SERVER=f'127.0.0.1:{PORT}', RUST_LOG='error'))
         threading.Thread(target=lambda: [b.lines.append(l.rstrip('\n')) for l in b.p.stdout], daemon=True).start()
         t = time.time()

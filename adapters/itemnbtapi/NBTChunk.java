@@ -1,4 +1,4 @@
-package de.tr7zw.nbtapi;
+package ROOT;
 
 import nativehost.Nbt;
 import net.minecraft.nbt.CompoundTag;

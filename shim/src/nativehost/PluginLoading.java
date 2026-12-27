@@ -63,6 +63,14 @@ public final class PluginLoading {
             }
             this.dataFolder = new File(pluginsDir, description.getName());
             key = Long.toHexString(yml.getCrc()) + "-" + jar.length();
+            // What the libraries it declares hold besides classes.
+            try (InputStream in = PluginLoading.class.getResourceAsStream("/nativehost-files/" + key)) {
+                if (in != null) {
+                    java.nio.file.Path files = java.nio.file.Files.createDirectories(pluginsDir.toPath().resolve(".translated/files")).resolve(key + ".jar");
+                    java.nio.file.Files.copy(in, files, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                    super.addURL(files.toUri().toURL());
+                }
+            }
             try (InputStream in = PluginLoading.class.getResourceAsStream("/nativehost-properties/" + key)) {
                 if (in != null) for (String l : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\n")) System.setProperty(l.substring(0, l.indexOf('=')), l.substring(l.indexOf('=') + 1));
             }

@@ -46,7 +46,7 @@ public class Loader extends URLClassLoader {
             Path dir = Path.of(CAPTURE, unit.key);
             if (u.getProtocol().equals("file")) {
                 Path from = Path.of(u.toURI());
-                if (!Files.isRegularFile(from)) return;
+                if (!Files.isRegularFile(from) || from.toString().contains("/.translated/files/")) return;
             }
             byte[] b;
             try (InputStream in = u.openStream()) { b = in.readAllBytes(); }

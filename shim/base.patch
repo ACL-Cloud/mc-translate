@@ -5842,6 +5842,32 @@ index 0000000..2270da5
 +				&& (bounds[1].isEmpty() || number <= Double.parseDouble(bounds[1]));
 +	}
 +}
+diff --git a/src/main/java/org/mockbukkit/mockbukkit/command/brigadier/PaperCommandsMock.java b/src/main/java/org/mockbukkit/mockbukkit/command/brigadier/PaperCommandsMock.java
+index ec1404f..ed3d491 100644
+--- a/src/main/java/org/mockbukkit/mockbukkit/command/brigadier/PaperCommandsMock.java
++++ b/src/main/java/org/mockbukkit/mockbukkit/command/brigadier/PaperCommandsMock.java
+@@ -61,6 +61,21 @@ public class PaperCommandsMock implements Commands, PaperRegistrarMock<Lifecycle
+ 		this.dispatcher = new CommandDispatcher<>(new RootCommandNode<>());
+ 	}
+ 
++	/**
++	 * Forgets the commands registered through this registrar and opens it again. Commands of the command map stay.
++	 */
++	public void reset()
++	{
++		this.invalid = false;
++		for (CommandNode<CommandSourceStack> child : List.copyOf(this.getDispatcherInternal().getRoot().getChildren()))
++		{
++			if (child instanceof WrappedLiteralCommandNode node && node.getCommandMeta() != null)
++			{
++				BrigadierUtils.removeChildFromRoot(node.getLiteral(), this.getDispatcherInternal());
++			}
++		}
++	}
++
+ 	// use this method internally as it bypasses the valid check
+ 	public CommandDispatcher<CommandSourceStack> getDispatcherInternal()
+ 	{
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/enchantments/EnchantmentMock.java b/src/main/java/org/mockbukkit/mockbukkit/enchantments/EnchantmentMock.java
 index f366b2a..704bfc5 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/enchantments/EnchantmentMock.java

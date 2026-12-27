@@ -1,9 +1,9 @@
-package de.tr7zw.nbtapi;
+package ROOT;
 
 import com.mojang.authlib.GameProfile;
-import de.tr7zw.nbtapi.iface.*;
-import de.tr7zw.nbtapi.utils.nmsmappings.*;
-import de.tr7zw.nbtapi.wrapper.*;
+import ROOT.iface.*;
+import ROOT.utils.nmsmappings.*;
+import ROOT.wrapper.*;
 import java.io.*;
 import java.util.function.*;
 import org.bukkit.Chunk;

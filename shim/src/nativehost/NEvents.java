@@ -302,7 +302,7 @@ record NEvents(List<Object> a) {
         if(name.equals("entity-damage-by-block")) return v(1)==null?null:new EntityDamageByBlockEvent(block(0,2),entity(1),cause(4),d(v(3)));
         if(name.equals("entity-explode")) return v(1)==null?null:new EntityExplodeEvent(entity(1),at(world(0),2),blocks(4),f(v(3)),ExplosionResult.DESTROY);
         Entity e=entity(0);
-        if(e==null) return null;
+        if(e==null || name.startsWith("vehicle-") && !(e instanceof Vehicle)) return null;
         switch(name) {
             case "entity-death": return e instanceof LivingEntity l && !(l instanceof Player)?new EntityDeathEvent(l,source(),new ArrayList<>(),num(1)):null;
             case "entity-spawn": return new EntitySpawnEvent(e);
