@@ -164,6 +164,7 @@ pub const TABLE: &[(&str, u32, EventType)] = &[
     ("entities-load", 155, EventType::EntitiesLoad),
     ("entities-unload", 156, EventType::EntitiesUnload),
     ("block-fertilize", 157, EventType::BlockFertilize),
+    ("trade-select", 158, EventType::TradeSelect),
 ];
 
 fn ask(name: &str, args: Vec<V>) -> Option<V> { crate::ask("event", &[name.into(), V::List(args)]) }
@@ -396,6 +397,13 @@ pub fn handle(event_id: u32, e: &Event) -> Result<(), ()> {
             if let Some(r) = ask("player-exp-change", vals![id(&d.player), d.amount]).filter(|r| !r.list().is_empty()) {
                 d.amount = r.at(1).int() as i32;
                 e.set_player_exp_change(d)?;
+            }
+        }
+        158 => {
+            let mut d = e.get_trade_select()?;
+            if let Some(r) = ask("trade-select", vals![id(&d.player), i32::from(d.slot_index)]).filter(|r| !r.list().is_empty()) {
+                d.cancelled |= r.at(0).bool();
+                e.set_trade_select(d)?;
             }
         }
         31 => {

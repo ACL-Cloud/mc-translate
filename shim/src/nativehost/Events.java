@@ -193,6 +193,7 @@ public final class Events {
         SUPPORTED.put("close", List.of(InventoryCloseEvent.class));
         SUPPORTED.put("player-exp-change", List.of(PlayerExpChangeEvent.class));
         SUPPORTED.put("player-item-held", List.of(PlayerItemHeldEvent.class));
+        SUPPORTED.put("trade-select", List.of(org.bukkit.event.inventory.TradeSelectEvent.class));
         SUPPORTED.put("player-changed-main-hand", List.of(PlayerChangedMainHandEvent.class));
         SUPPORTED.put("player-gamemode-change", List.of(PlayerGameModeChangeEvent.class));
         SUPPORTED.put("player-fish", List.of(PlayerFishEvent.class));

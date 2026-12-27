@@ -114,6 +114,8 @@ async fn handle(bot: Client, event: Event, state: State) -> eyre::Result<()> {
                 // The client library does not know the server's own way of showing a message as it is.
                 let said = match &m {
                     azalea::chat::ChatPacket::Disguised(d) if format!("{:?}", d.chat_type).contains("raw") => ui::text(&d.message),
+                    // Nor a player's message shown as it is, which it leaves empty.
+                    azalea::chat::ChatPacket::Player(p) if m.message().to_string().is_empty() => p.unsigned_content.as_ref().map_or_else(|| p.body.content.clone(), ui::text),
                     _ => ui::text(&m.message()),
                 };
                 println!("CHAT {said}"); if std::env::var("CHATDBG").is_ok() { println!("CHATDBG {m:?}"); }

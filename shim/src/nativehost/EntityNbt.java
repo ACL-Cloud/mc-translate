@@ -307,6 +307,15 @@ public final class EntityNbt implements org.mockbukkit.mockbukkit.util.EntitySna
         var l=list(o);
         return l.size()==4?new Quaternionf(f(l,0),f(l,1),f(l,2),f(l,3)):new Quaternionf();
     }
+    /** What the merchant of a trade menu sells: level, experience, progress shown, restocks, recipes. Null for another menu. */
+    static List<Object> offers(org.bukkit.inventory.Inventory menu) {
+        if(!(menu instanceof org.bukkit.inventory.MerchantInventory m)) return null;
+        var recipes=new LinkedHashMap<String,Object>();
+        recipes.put("Recipes",m.getMerchant().getRecipes().stream().map(EntityNbt::recipe).toList());
+        Villager v=m.getMerchant() instanceof Villager x?x:null;
+        try { return List.of(v==null?1:v.getVillagerLevel(),v==null?0:v.getVillagerExperience(),v!=null,v!=null,Nbt.encode(recipes,true)); }
+        catch(java.io.IOException ex) { throw new IllegalArgumentException(ex); }
+    }
     private static Map<String,Object> recipe(MerchantRecipe r) {
         var m=new LinkedHashMap<String,Object>();
         var in=r.getIngredients();

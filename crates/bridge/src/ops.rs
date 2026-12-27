@@ -339,6 +339,8 @@ pub fn exec(op: &str, a: &[V]) -> R {
             let gui = Gui::new(screen, text(arg(2).str()));
             for (i, v) in arg(3).list().iter().enumerate() { if let Some(s) = stack(v, None)? { gui.set_item(i as u32, s); } }
             // Clicks are answered by the plugins, one by one.
+            // What a merchant sells: level, experience, progress shown, restocks, recipes.
+            if let [level, xp, progress, restock, recipes] = arg(4).list() { gui.set_offers(&nbt::decode(recipes.bytes())?, level.int() as i32, xp.int() as i32, progress.bool(), restock.bool())?; }
             gui.set_allow_grab_items(true);
             gui.set_allow_put_items(true);
             let p = player(id)?;

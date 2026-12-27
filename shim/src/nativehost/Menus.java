@@ -31,7 +31,7 @@ final class Menus {
         o.view = v;
         o.sent = items(inv);
         p.menu = o;
-        Host.call("p.gui", p.getUniqueId().toString(), inv.getType() == InventoryType.PLAYER ? "36" : inv.getType() == InventoryType.CHEST || inv.getType() == InventoryType.ENDER_CHEST ? "" + inv.getSize() : inv.getType().name(), json(v.title()), o.sent);
+        Host.call("p.gui", p.getUniqueId().toString(), inv.getType() == InventoryType.PLAYER ? "36" : inv.getType() == InventoryType.CHEST || inv.getType() == InventoryType.ENDER_CHEST ? "" + inv.getSize() : inv.getType().name(), json(v.title()), o.sent, EntityNbt.offers(inv));
         return v;
     }
 
@@ -88,7 +88,7 @@ final class Menus {
         if (o == null) return false;
         ClickType ct;
         try { ct = ClickType.valueOf(type); } catch (IllegalArgumentException e) { ct = ClickType.UNKNOWN; }
-        InventoryType.SlotType st = raw < 0 ? InventoryType.SlotType.OUTSIDE : InventoryType.SlotType.CONTAINER;
+        InventoryType.SlotType st = o.view.getSlotType(raw);
         InventoryClickEvent e = new InventoryClickEvent(o.view, st, raw, ct, ct.isShiftClick() ? InventoryAction.MOVE_TO_OTHER_INVENTORY : InventoryAction.PICKUP_ALL, button);
         ItemStack held = cursor == null ? ItemStack.empty() : item(cursor), before = held.clone();
         p.clicking(held);

@@ -143,6 +143,11 @@ record NEvents(List<Object> a) {
     private Event make(String name) {
         switch(name) {
             case "player-exp-change": return new PlayerExpChangeEvent(player(0),num(1));
+            case "trade-select": {
+                if(!(player(0).getOpenInventory().getTopInventory() instanceof org.mockbukkit.mockbukkit.inventory.MerchantInventoryMock menu) || num(1)>=menu.getMerchant().getRecipeCount()) return null;
+                menu.setSelectedRecipeIndex(num(1));
+                return player(0).getOpenInventory() instanceof org.bukkit.inventory.view.MerchantView view?new org.bukkit.event.inventory.TradeSelectEvent(view,num(1)):null;
+            }
             case "player-item-held": return new PlayerItemHeldEvent(player(0),num(1),num(2));
             case "player-changed-main-hand": return new PlayerChangedMainHandEvent(player(0),kind(1,MainHand.RIGHT));
             case "player-gamemode-change": return new PlayerGameModeChangeEvent(player(0),kind(2,GameMode.SURVIVAL));
