@@ -5,6 +5,8 @@ import com.comphenix.protocol.injector.packet.PacketRegistry;
 import com.comphenix.protocol.reflect.StructureModifier;
 import com.comphenix.protocol.wrappers.*;
 import io.netty.buffer.*;
+import com.mojang.brigadier.suggestion.*;
+import com.mojang.brigadier.context.StringRange;
 import java.io.*;
 import java.util.*;
 import net.minecraft.network.protocol.game.Frame;
@@ -30,6 +32,17 @@ public class PacketContainer extends AbstractStructure implements Serializable {
     }
     public StructureModifier<Optional<InternalStructure>> getOptionalStructures() {
         return structureModifier.withType(Optional.class,Converters.optional(InternalStructure.getConverter()));
+    }
+    @SuppressWarnings("unchecked")
+    public <T> StructureModifier<T> getSpecificModifier(Class<T> type) {
+        if (type!=Suggestions.class || this.type!=PacketType.Play.Server.TAB_COMPLETE) return super.getSpecificModifier(type);
+        return (StructureModifier<T>)structureModifier.withType(List.class,Converters.handle(value->{
+            getIntegers().write(1,value.getRange().getStart()).write(2,value.getRange().getLength());
+            return value.getList();
+        },entries->{
+            int start=getIntegers().read(1);
+            return new Suggestions(StringRange.between(start,start+getIntegers().read(2)),(List<Suggestion>)entries);
+        },Suggestions.class));
     }
     public StructureModifier<WrappedChatComponent> getChatComponents() { return structureModifier.withType(net.minecraft.network.chat.Component.class,BukkitConverters.getWrappedChatComponentConverter()); }
 

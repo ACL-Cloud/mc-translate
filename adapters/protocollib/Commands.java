@@ -1,17 +1,35 @@
 package net.minecraft.network.protocol.game;
 
 import com.comphenix.protocol.wrappers.WrappedChatComponent;
+import com.mojang.brigadier.Message;
+import com.mojang.brigadier.context.StringRange;
+import com.mojang.brigadier.suggestion.Suggestion;
 import java.util.*;
 
 class ClientboundCommandSuggestionsPacket implements Frame {
     public int id,start,length;
     public List<Suggestion> suggestions=new ArrayList<>();
-    record Suggestion(String text,WrappedChatComponent tooltip) {}
+    record Tooltip(WrappedChatComponent value) implements Message {
+        public String getString() {
+            var c=(net.minecraft.network.chat.Component)value.getHandle();
+            return net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(c.adventure());
+        }
+    }
     public void transfer(Wire w) {
         id=w.v(id); start=w.v(start); length=w.v(length);
         int n=w.count(suggestions.size());
-        if (w.read) for (int i=0;i<n;i++) suggestions.add(new Suggestion(w.str(null),w.optional(null)));
-        else for (Suggestion s:suggestions) { w.str(s.text); w.optional(s.tooltip); }
+        if (w.read) {
+            var range=StringRange.between(start,start+length);
+            for (int i=0;i<n;i++) {
+                String text=w.str(null);
+                var tooltip=w.optional(null);
+                suggestions.add(new Suggestion(range,text,tooltip==null ? null : new Tooltip(tooltip)));
+            }
+        } else for (Suggestion s:suggestions) {
+            w.str(s.getText());
+            Message tooltip=s.getTooltip();
+            w.optional(tooltip instanceof Tooltip t ? t.value : tooltip==null ? null : WrappedChatComponent.fromText(tooltip.getString()));
+        }
     }
 }
 class ClientboundCommandsPacket implements Frame {
