@@ -22,7 +22,7 @@ public final class Prep {
     static final Map<String, Set<String>> missing = new TreeMap<>();
     static final String L = "nativehost/Loading";
 
-    static final class Plugin { String name, key, properties; Set<String> made = new HashSet<>(); Map<String, String> sums = new TreeMap<>(); Map<String, byte[]> classes = new TreeMap<>(); Map<String, byte[]> services = new TreeMap<>(); Map<String, String> renamed = new HashMap<>(); }
+    static final class Plugin { String name, key, properties; String[] presents; Set<String> made = new HashSet<>(); Map<String, String> sums = new TreeMap<>(); Map<String, byte[]> classes = new TreeMap<>(); Map<String, byte[]> services = new TreeMap<>(); Map<String, String> renamed = new HashMap<>(); }
 
     static Info info(byte[] raw) {
         byte[] b = patch(raw);
@@ -202,6 +202,8 @@ public final class Prep {
                             if (!itf && op == Opcodes.INVOKEINTERFACE) op = Opcodes.INVOKEVIRTUAL;
                         } else absent(o, self, p);
                         super.visitMethodInsn(op, o, n, d, itf);
+                        int which = p.presents == null || !d.equals("()Ljava/lang/String;") || !o.equals("org/bukkit/Bukkit") && !o.equals("org/bukkit/Server") ? -1 : VERSIONS.indexOf(n);
+                        if (which >= 0) { super.visitInsn(Opcodes.POP); super.visitLdcInsn(which == 2 ? p.presents[1] + " (MC: " + p.presents[0] + ")" : p.presents[which]); }
                     }
                 };
             }
@@ -209,6 +211,7 @@ public final class Prep {
         r.accept(v, 0);
         return w.toByteArray();
     }
+    static final List<String> VERSIONS = List.of("getMinecraftVersion", "getBukkitVersion", "getVersion");
     static final Set<String> LOADING = Set.of("getClassLoader()Ljava/lang/ClassLoader;", "getResource(Ljava/lang/String;)Ljava/net/URL;", "getResourceAsStream(Ljava/lang/String;)Ljava/io/InputStream;", "getProtectionDomain()Ljava/security/ProtectionDomain;");
 
     static String pack(String n) { return n.substring(0, n.lastIndexOf('/') + 1); }
@@ -234,7 +237,8 @@ public final class Prep {
         miss("class " + o, by);
     }
 
-    /** Our own sources in place of the part of a plugin that enters the original server. adapters/NAME/adapter.txt says for which jars. */
+    /** Our own sources in place of the part of a plugin that enters the original server. adapters/NAME/adapter.txt says for which jars.
+     *  presents GAME API: this plugin refuses newer versions of the game although it works with them, and reads these ones instead. */
     record Adapter(Path dir) {
         void apply(Plugin p, String path, Path captured, StringBuilder properties) throws IOException {
             List<String[]> rules = new ArrayList<>();
@@ -254,6 +258,8 @@ public final class Prep {
             }
             for (String[] r : rules) if (r[0].equals("needs") && !p.classes.containsKey(r[1]) || r[0].equals("unless") && p.classes.containsKey(r[1])) return;
             if (Files.isDirectory(captured)) try (var s = Files.walk(captured)) { for (Path f : (Iterable<Path>) s.filter(x -> x.toString().endsWith(".jar"))::iterator) path += ":" + f; }
+            for (String[] r : rules) if (r[0].equals("presents")) p.presents = r[1].split("\\s+");
+            try (var s = Files.walk(dir)) { if (s.noneMatch(x -> x.toString().endsWith(".java"))) return; }
             Path out = Files.createTempDirectory("adapter");
             try {
                 List<String> args = new ArrayList<>(List.of("-nowarn", "-proc:none", "-implicit:none", "-Xlint:none", "-cp", path, "-d", out.toString()));
