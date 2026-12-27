@@ -14,4 +14,13 @@ public class MinecraftServer {
     public ServerConnectionListener getConnection() { return connection; }
     public net.minecraft.core.RegistryAccess.Frozen registryAccess() { return net.minecraft.core.RegistryAccess.EMPTY; }
     public boolean isDebugging() { return false; }
+    public net.minecraft.world.level.storage.LevelData.RespawnData getRespawnData() {
+        var world=(org.bukkit.craftbukkit.CraftWorld)org.bukkit.Bukkit.getWorlds().getFirst();
+        var p=world.getSpawnLocation();
+        return new net.minecraft.world.level.storage.LevelData.RespawnData(world.getHandle().dimension(),
+            new net.minecraft.core.BlockPos(p.getBlockX(),p.getBlockY(),p.getBlockZ()));
+    }
+    public java.nio.file.Path getWorldPath(net.minecraft.world.level.storage.LevelResource resource) {
+        return org.bukkit.Bukkit.getWorlds().getFirst().getWorldFolder().toPath();
+    }
 }

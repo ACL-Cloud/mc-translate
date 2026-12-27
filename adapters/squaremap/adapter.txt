@@ -1,0 +1,14 @@
+needs xyz/jpenilla/squaremap/paper/SquaremapPaperBootstrap
+needs xyz/jpenilla/squaremap/common/chunksnapshot/ChunkSnapshotProviderFactory
+presents 26.1.2 26.1.2.build.74-stable 26.1.2-74-e4e17fc
+drop xyz/jpenilla/squaremap/paper/chunksnapshot/
+drop xyz/jpenilla/squaremap/paper/world/PaperMapWorld$
+drop xyz/jpenilla/squaremap/common/chunksnapshot/Vanilla
+drop xyz/jpenilla/squaremap/common/chunksnapshot/ChunkSnapshotFactory
+drop xyz/jpenilla/squaremap/common/chunksnapshot/ChunkSnapshotImpl
+drop xyz/jpenilla/squaremap/common/chunksnapshot/SectionDecoder
+drop xyz/jpenilla/squaremap/common/chunksnapshot/ChunkMapAccess
+drop xyz/jpenilla/squaremap/common/chunksnapshot/SectionData
+drop xyz/jpenilla/squaremap/common/chunksnapshot/ChunkSnapshotEligibility
+drop xyz/jpenilla/squaremap/common/chunksnapshot/HeightmapSnapshot
+drop xyz/jpenilla/squaremap/paper/util/concurrent/PaperEntityScheduler
