@@ -16,6 +16,7 @@ import org.bukkit.entity.*;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.mockbukkit.mockbukkit.ServerMock;
+import org.mockbukkit.mockbukkit.entity.EntityMock;
 import org.mockbukkit.mockbukkit.entity.SimpleEntityMock;
 import org.mockbukkit.mockbukkit.inventory.meta.ItemMetaMock;
 
@@ -50,9 +51,10 @@ public final class ReflectionManager extends ReflectionManagerAbstract {
 
     @Override public Object createEntityInstance(EntityType type, String name) {
         if (type == null || type == EntityType.UNKNOWN) return null;
-        return new SimpleEntityMock((ServerMock) Bukkit.getServer()) {
+        // Detached prototypes must not query the world's spawn over RPC.
+        return EntityMock.atLocation(new Location(null, 0, 0, 0), () -> new SimpleEntityMock((ServerMock) Bukkit.getServer()) {
             @Override public EntityType getType() { return type; }
-        };
+        });
     }
 
     @Override public DisguiseValues constructValues(Object entity) {

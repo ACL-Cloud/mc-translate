@@ -38,11 +38,12 @@ final class Metadata {
     static ByteBuf encode(Entity entity) {
         var watcher = DisguiseType.getType(entity.getType()).getWatcherClass();
         if (watcher == null) return Unpooled.buffer(1).writeByte(255);
+        byte flags = flags(entity);
         var fields = new ArrayList<>();
         ByteBuf buffer = Unpooled.buffer();
         try {
             for (MetaIndex<?> index : MetaIndex.getMetaIndexes(watcher)) {
-                fields.add(FIELD.invoke(null, index, value(entity, index), true));
+                fields.add(FIELD.invoke(null, index, value(entity, index, flags), true));
             }
             WRITE.invoke(WRAP.invoke(null, buffer), fields);
             return buffer;
@@ -52,21 +53,23 @@ final class Metadata {
         }
     }
 
-    private static Object value(Entity e, MetaIndex<?> field) {
+    private static byte flags(Entity e) {
+        int flags = (e.getFireTicks() > 0 ? 1 : 0) | (e.isSneaking() ? 2 : 0)
+            | (e.isInvisible() ? 32 : 0) | (e.isGlowing() ? 64 : 0);
+        if (e instanceof Player p && p.isSprinting()) flags |= 8;
+        if (e instanceof LivingEntity l) flags |= (l.isSwimming() ? 16 : 0) | (l.isGliding() ? 128 : 0);
+        return (byte) flags;
+    }
+
+    private static Object value(Entity e, MetaIndex<?> field, byte flags) {
         if (field == LIVING_HEALTH)
             return e instanceof LivingEntity living ? (float) living.getHealth() : (float) Body.of(e.getType()).health();
-        if (field == ENTITY_META) {
-            int flags = (e.getFireTicks() > 0 ? 1 : 0) | (e.isSneaking() ? 2 : 0)
-                | (e.isInvisible() ? 32 : 0) | (e.isGlowing() ? 64 : 0);
-            if (e instanceof Player p && p.isSprinting()) flags |= 8;
-            if (e instanceof LivingEntity l) flags |= (l.isSwimming() ? 16 : 0) | (l.isGliding() ? 128 : 0);
-            return (byte) flags;
-        }
+        if (field == ENTITY_META) return flags;
         if (field.getDefault() instanceof Enum<?> pose && pose.getDeclaringClass().getSimpleName().equals("EntityPose")) {
             String name = e.getPose().name();
-            if (e instanceof LivingEntity living && living.isGliding()) name = "FALL_FLYING";
-            else if (e instanceof LivingEntity living && living.isSwimming()) name = "SWIMMING";
-            else if (e.isSneaking()) name = "CROUCHING";
+            if ((flags & 128) != 0) name = "FALL_FLYING";
+            else if ((flags & 16) != 0) name = "SWIMMING";
+            else if ((flags & 2) != 0) name = "CROUCHING";
             for (var candidate : pose.getDeclaringClass().getEnumConstants())
                 if (candidate.name().equals(name)) return candidate;
         }
