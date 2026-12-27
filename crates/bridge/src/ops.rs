@@ -66,7 +66,17 @@ pub fn world_name(w: &World) -> String {
     }
 }
 /// A handle to give away.
-pub fn new_world(name: &str) -> Result<World, String> { server()?.get_all_worlds().into_iter().find(|w| world_name(w).eq_ignore_ascii_case(name)).ok_or_else(|| format!("unknown world {name}")) }
+pub fn new_world(name: &str) -> Result<World, String> {
+    let find = || Ok::<_, String>(server()?.get_all_worlds().into_iter().find(|w| world_name(w).eq_ignore_ascii_case(name)));
+    if let Some(w) = find()? { return Ok(w); }
+    if name == first_world() {
+        // Seen once with dynmap (27/12): this one is always there.
+        let seen: Vec<_> = server()?.get_all_worlds().iter().map(|w| format!("{} {}", w.get_name(), w.get_dimension())).collect();
+        crate::warn(&format!("The world {name} was not found among {seen:?}"));
+        if let Some(w) = find()? { return Ok(w); }
+    }
+    Err(format!("unknown world {name}"))
+}
 pub fn world(name: &str) -> Result<Arc<World>, String> {
     if let Some(w) = state().worlds.lock().unwrap().get(name) { return Ok(w.clone()); }
     let w = Arc::new(new_world(name)?);

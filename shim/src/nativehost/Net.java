@@ -179,12 +179,20 @@ public final class Net {
         byte[] b = (byte[]) a.get(2);
         return answer(in, a, b, c.pass(in, seen(in, a, b)));
     }
+    /** What came out of the pipeline for one packet: what replaces it, and what a plugin says to the server in place of the client. */
+    record Passed(boolean in, List<byte[]> out, List<byte[]> answers) { Passed(boolean in) { this(in, new ArrayList<>(1), new ArrayList<>(0)); } }
 
     private static byte[] seen(boolean in, List<Object> a, byte[] b) { return in || !Skins.any() || a.get(1) == null && !"play".equals(a.get(3)) ? b : Skins.change(b); }
-    private static Object answer(boolean in, List<Object> a, byte[] b, List<byte[]> out) {
+    private static Object answer(boolean in, List<Object> a, byte[] b, Passed p) {
+        List<byte[]> out = p.out;
+        if (DEBUG && !p.answers.isEmpty()) System.err.println("net answers " + p.answers.stream().map(x -> x[0] + " length " + x.length).toList());
         if (DEBUG && (a.get(1) == null || out.size() != 1 || out.get(0)[0] != b[0] || out.get(0).length != b.length)) System.err.println("net " + (in ? "in " : "out ") + a.get(3) + " id " + b[0] + " length " + b.length + " became " + out.size());
-        if (out.size() == 1 && java.util.Arrays.equals(out.get(0), b)) return true;
-        return out.isEmpty() ? null : out;
+        if (p.answers.isEmpty() && out.size() == 1 && java.util.Arrays.equals(out.get(0), b)) return true;
+        if (p.answers.isEmpty()) return out.isEmpty() ? null : out;
+        // An answer is a packet in a list of its own.
+        List<Object> all = new ArrayList<>(out);
+        for (byte[] x : p.answers) all.add(List.of(x));
+        return all;
     }
 
     /** The same for a connection plugins know already, without a thread that waits. False: not such a one. */
@@ -255,7 +263,7 @@ public final class Net {
         boolean gone;
         int own;
         /** Packets that came out of the pipeline while one goes through; null otherwise. Loop thread only. */
-        private List<byte[]> out;
+        private Passed out;
 
         Client(long id, InetSocketAddress remote) {
             this.id = id;
@@ -266,7 +274,7 @@ public final class Net {
             pipeline().addLast("timeout", new ChannelInboundHandlerAdapter())
                 .addLast("splitter", new ChannelInboundHandlerAdapter())
                 .addLast("decoder", new MessageToMessageDecoder<ByteBuf>() {
-                    @Override protected void decode(ChannelHandlerContext ctx, ByteBuf b, List<Object> to) { if (out != null) out.add(bytes(b)); }
+                    @Override protected void decode(ChannelHandlerContext ctx, ByteBuf b, List<Object> to) { if (out != null) (out.in ? out.out : out.answers).add(bytes(b)); }
                 })
                 .addLast("prepender", new ChannelOutboundHandlerAdapter())
                 .addLast("encoder", new MessageToMessageEncoder<Raw>() {
@@ -312,8 +320,12 @@ public final class Net {
         }
 
         /** On the loop of this connection. */
-        List<byte[]> go(boolean in, byte[] b, Integer request) {
-            List<byte[]> had = out, mine = out = new ArrayList<>(1);
+        Passed go(boolean in, byte[] b, Integer request) {
+            Passed had = out;
+            try { return start(in, b, request); } finally { out = had; }
+        }
+        private Passed start(boolean in, byte[] b, Integer request) {
+            Passed mine = out = new Passed(in);
             Integer was = Rpc.ANSWERING.get();
             Rpc.ANSWERING.set(request);
             try {
@@ -323,24 +335,25 @@ public final class Net {
                     // The player must still get what a plugin failed to look at.
                     if (t != null && !cancelled(t)) {
                         if (SHOWN.add(String.valueOf(t))) Main.log.log(java.util.logging.Level.WARNING, "A plugin could not handle a packet", t);
-                        if (mine.isEmpty()) mine.add(b);
+                        if (mine.out.isEmpty()) mine.out.add(b);
                     }
                 }
             } finally {
-                out = had;
                 Rpc.ANSWERING.set(was);
             }
             return mine;
         }
 
-        List<byte[]> pass(boolean in, byte[] b) {
+        Passed pass(boolean in, byte[] b) {
             Integer request = Rpc.ANSWERING.get();
-            java.util.concurrent.Callable<List<byte[]>> job = () -> go(in, b, request);
             try {
-                return eventLoop().inEventLoop() ? job.call() : eventLoop().submit(job).get(handle == null ? 15 : 3, java.util.concurrent.TimeUnit.SECONDS); // the first client of an older version waits for its tables
+                if (eventLoop().inEventLoop()) return go(in, b, request);
+                eventLoop().execute(() -> start(in, b, request));
+                // Plugins also answer a little later, with a task on the same loop.
+                return eventLoop().submit(() -> { Passed p = out; out = null; return p; }).get(handle == null ? 15 : 3, java.util.concurrent.TimeUnit.SECONDS); // the first client of an older version waits for its tables
             } catch (Exception e) {
                 Main.log.log(java.util.logging.Level.WARNING, "A packet was not shown to plugins", e);
-                return List.of(b);
+                return new Passed(in, List.of(b), List.of());
             }
         }
 
@@ -348,7 +361,7 @@ public final class Net {
             for (Object m; (m = in.current()) != null; in.remove()) {
                 if (!(m instanceof ByteBuf b)) continue;
                 byte[] x = bytes(b);
-                if (out != null) out.add(x);
+                if (out != null && !out.in) out.out.add(x);
                 else if (!gone) Host.cast("c.send", id, x);
             }
         }

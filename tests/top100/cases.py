@@ -202,7 +202,7 @@ a say /linkaccount
 a say hello
 g join @8
 g say hello from a phone @2
-c tp .bedrock 100.5 100 101.5 @2
+c tp .bedrock 104.5 100 104.5 @5
 g pos
 c give .bedrock diamond 3 @2
 g inv
@@ -520,7 +520,8 @@ a say /authme lastlogin bob0 @2
 a say /authme changepassword bob0 other123 @3
 b say /changepassword other123 third123 @3
 a say /authme unregister bob0 @3''',
-'authmereloaded-fork': '''b say hello
+'authmereloaded-fork': '''a sleep 7 @7
+b say hello
 b say /register secret123 secret123 @4
 a say /register secret456 secret456 @4
 b say hello
@@ -694,7 +695,7 @@ c mvnp show''',
 'voidgen': '''c plugins
 a say /version VoidGen
 a say /voidgen''',
-'clickvillagers': '''c summon villager 102 100 100 {NoAI:1b,VillagerData:{profession:"minecraft:farmer",level:1,type:"minecraft:plains"}}
+'clickvillagers': '''c summon villager 102 100 100 {NoAI:1b,VillagerData:{profession:"minecraft:farmer",level:1,type:"minecraft:plains"},Offers:{Recipes:[{buy:{id:"minecraft:wheat",count:20},sell:{id:"minecraft:emerald",count:1},maxUses:16,xp:2,rewardExp:1b}]}}
 a sleep 2 @3
 a sneak 1
 a interact villager @2

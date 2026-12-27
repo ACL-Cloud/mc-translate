@@ -23,7 +23,7 @@ public class NServer extends ServerMock {
     private final String version, mc;
     private final int max, port, view, sim;
     private final boolean online;
-    private final File container = new File(".").getAbsoluteFile().getParentFile();
+    private final File container = new File(".");
 
     /** brand version, game version, max players, port, view distance, simulation distance, online mode. */
     protected NServer(List<Object> d) {

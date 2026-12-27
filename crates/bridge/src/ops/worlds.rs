@@ -271,7 +271,8 @@ pub fn exec(op: &str, a: &[V]) -> R {
                 .map(|&(x, z)| V::List(vals![x, z]))
                 .collect(),
         ),
-        "inhabited" => chunk()?.get_inhabited_time().into(),
+        // It may have been left since the plugin asked for it.
+        "inhabited" => chunk().map_or(0, |c| c.get_inhabited_time()).into(),
         "setinhabited" => {
             chunk()?.set_inhabited_time(arg(3).int());
             V::Null
