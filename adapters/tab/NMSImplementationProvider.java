@@ -20,6 +20,8 @@ public class NMSImplementationProvider implements ImplementationProvider {
 
     @Override public TabListEntryTracker newTabListEntryTracker(Player p) {
         return new NettyTabListEntryTracker(getChannel(p)) {
+            // The server may already have sent the list when the plugin starts to look at it.
+            { for (Player x : org.bukkit.Bukkit.getOnlinePlayers()) if (p.canSee(x)) tablistEntries.add(x.getUniqueId()); tablistEntries.add(p.getUniqueId()); }
             @Override public void onPacketSend(Object packet) {
                 ByteBuf b = Packets.payload(packet);
                 if (b == null) return;
