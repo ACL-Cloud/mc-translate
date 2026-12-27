@@ -329,7 +329,8 @@ c voice alice bob @16
 c voice bob alice
 c tp bob0 100 200 100 @16
 c voice alice bob''',
-'fastasyncworldedit': '''a say /version FastAsyncWorldEdit
+'fastasyncworldedit': '''c gamemode creative bob0
+a say /version FastAsyncWorldEdit
 a say //pos1 95,100,95 @9
 a say //pos2 98,103,98
 a say //set stone @8
@@ -958,14 +959,14 @@ a say /portal version''',
 'stringdupersreturn': '''c plugins
 a say /version StringDupersReturn
 a say hello''',
-'dynmap': '''b sleep 45
+'dynmap': '''b sleep 45 @200
 a say /dynmap stats @2
 a say /dynmap render @3
 a say /dmarker add test @2
 a say /dmarker list
 a say /dynmap hide
 a say /dynmap show
-a say /dynmap version @4
+a say /dynmap version @60
 c web 8123/index.html
 c web 8123/up/configuration
 c web 8123/up/world/world/0

@@ -89,6 +89,7 @@ def lines(d):
         for n, got in x['got'].items():
             # One message of several lines or several messages: the same on the screen.
             got = teams(got)
+            if 'fastasyncworldedit' in d: got = [l for l in got if not re.search(r'elapsed \(history: 0 changed', re.sub(r'\^\[\[[\d;]*m', '', l))] # how long a copy took, told when it took more than a moment
             if 'betterrtp' in d: got = [re.sub(r'(Queue Available(?:\^\[[\d;]*m)*: )\d+', r'\1N', re.sub(r'(?:\b|(?<=\dm))x=-?\d+ y=-?\d+ z=-?\d+', 'x=N y=N z=N', l)) for l in got] # places drawn at random, and how many it has found so far
             if 'coreprotect' in d: got = [re.sub(r'\d+ items? in queue', 'N items in queue', re.sub(r'\d+\.\d+/m ago', 'N/m ago', re.sub(r'\(x-?\d/y11\d/z-?\d/world\)', 'SPAWN', l))) for l in got] # joined at a random place around the first point
             if '/graves' in d: got = [re.sub(r'(\| ).*?3(\^\[[\d;]*m)?h.*|(\| ).*?2(\^\[[\d;]*m)?h.*59.*', '| 3h', l) if 'LABEL' in l else l for l in got] # what is left of three hours, to the second
