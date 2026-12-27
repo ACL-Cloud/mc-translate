@@ -9,6 +9,7 @@ import kr.toxicity.model.api.bukkit.entity.BaseBukkitPlayer;
 import kr.toxicity.model.api.platform.PlatformPlayer;
 import kr.toxicity.model.api.player.PlayerSkinParts;
 import kr.toxicity.model.api.profile.*;
+import org.bukkit.Registry;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.*;
 
@@ -28,7 +29,8 @@ public final class BasePlayerImpl extends BaseEntityImpl implements BaseBukkitPl
         String type = stack.getType().getKey().getKey().replaceFirst("_(helmet|chestplate|leggings|boots)$","");
         var trim = meta instanceof ArmorMeta armor && armor.hasTrim() ? armor.getTrim() : null;
         return new ArmorItem(meta instanceof LeatherArmorMeta l ? l.getColor().asRGB() : null,type,
-            trim==null ? null : trim.getPattern().getKey().getKey(),trim==null ? null : trim.getMaterial().getKey().getKey());
+            trim==null ? null : Registry.TRIM_PATTERN.getKeyOrThrow(trim.getPattern()).getKey(),
+            trim==null ? null : Registry.TRIM_MATERIAL.getKeyOrThrow(trim.getMaterial()).getKey());
     }
     public ModelProfile profile() {
         var info = new ModelProfileInfo(uuid(),entity().getName());
