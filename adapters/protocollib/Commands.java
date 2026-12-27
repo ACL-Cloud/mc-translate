@@ -9,12 +9,6 @@ import java.util.*;
 class ClientboundCommandSuggestionsPacket implements Frame {
     public int id,start,length;
     public List<Suggestion> suggestions=new ArrayList<>();
-    record Tooltip(WrappedChatComponent value) implements Message {
-        public String getString() {
-            var c=(net.minecraft.network.chat.Component)value.getHandle();
-            return net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(c.adventure());
-        }
-    }
     public void transfer(Wire w) {
         id=w.v(id); start=w.v(start); length=w.v(length);
         int n=w.count(suggestions.size());
@@ -23,12 +17,12 @@ class ClientboundCommandSuggestionsPacket implements Frame {
             for (int i=0;i<n;i++) {
                 String text=w.str(null);
                 var tooltip=w.optional(null);
-                suggestions.add(new Suggestion(range,text,tooltip==null ? null : new Tooltip(tooltip)));
+                suggestions.add(new Suggestion(range,text,tooltip==null ? null : (Message)tooltip.getHandle()));
             }
         } else for (Suggestion s:suggestions) {
             w.str(s.getText());
             Message tooltip=s.getTooltip();
-            w.optional(tooltip instanceof Tooltip t ? t.value : tooltip==null ? null : WrappedChatComponent.fromText(tooltip.getString()));
+            w.optional(tooltip instanceof net.minecraft.network.chat.Component c ? WrappedChatComponent.fromHandle(c) : tooltip==null ? null : WrappedChatComponent.fromText(tooltip.getString()));
         }
     }
 }
@@ -73,5 +67,16 @@ class ClientboundCommandsPacket implements Frame {
             node.transfer(w); if (w.read) nodes.add(node);
         }
         root=w.v(root);
+    }
+}
+
+class ClientboundCustomChatCompletionsPacket implements Frame {
+    public int action;
+    public List<String> entries=new ArrayList<>();
+    public void transfer(Wire w) {
+        action=w.v(action);
+        int n=w.count(entries.size());
+        if (w.read) for (int i=0;i<n;i++) entries.add(w.str(null));
+        else entries.forEach(w::str);
     }
 }

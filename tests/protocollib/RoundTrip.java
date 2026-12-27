@@ -87,6 +87,7 @@ public final class RoundTrip {
         sample(Server.MULTI_BLOCK_CHANGE,"57 ffffffff00000001 02 8020 8f40");
         sample(Server.RESPAWN,"55 01 03613a62 02 01 01 01 03613a63 0000000000000000 05 40 02");
         sample(Server.BOSS,"0a "+"01".repeat(16)+" 00 08000161 3f000000 03 04 05");
+        sample(Server.CUSTOM_CHAT_COMPLETIONS,"18 00 02 024061 024062");
         var tab=check(Server.TAB_COMPLETE,HexFormat.of().parseHex("1004020101036162630108000161"));
         var suggestions=tab.getSpecificModifier(Suggestions.class);
         var first=suggestions.read(0).getList().getFirst();

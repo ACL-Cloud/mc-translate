@@ -3,7 +3,7 @@ package net.minecraft.network.chat;
 import io.netty.buffer.ByteBuf;
 import nativehost.Packets;
 
-public final class Component {
+public final class Component implements com.mojang.brigadier.Message {
     private final net.kyori.adventure.text.Component value;
     private final byte[] original;
     public Component(net.kyori.adventure.text.Component value) { this(value,null); }
@@ -18,5 +18,8 @@ public final class Component {
     }
     public boolean equals(Object other) { return other instanceof Component c && value.equals(c.value); }
     public int hashCode() { return value.hashCode(); }
+    public String getString() {
+        return net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(value);
+    }
     public String toString() { return value.toString(); }
 }

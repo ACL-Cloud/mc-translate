@@ -55,6 +55,7 @@ public interface Frame extends Packet<Object> {
         new Format(15,Client.TAB_COMPLETE,ServerboundCommandSuggestionPacket::new),
         new Format(57,Client.SET_CREATIVE_SLOT,ServerboundSetCreativeModeSlotPacket::new),
         new Format(12,Client.CLIENT_COMMAND,ServerboundClientCommandPacket::new),
+        new Format(24,Server.CUSTOM_CHAT_COMPLETIONS,ClientboundCustomChatCompletionsPacket::new),
         new Format(25,Server.CUSTOM_PAYLOAD,net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket::new),
         new Format(22,Client.CUSTOM_PAYLOAD,net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket::new),
         new Format(87,Server.MULTI_BLOCK_CHANGE,ClientboundSectionBlocksUpdatePacket::new),

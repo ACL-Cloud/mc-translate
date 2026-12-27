@@ -240,7 +240,7 @@ public final class Prep {
     /** Our own sources in place of the part of a plugin that enters the original server. adapters/NAME/adapter.txt says for which jars.
      *  presents GAME API: this plugin refuses newer versions of the game although it works with them, and reads these ones instead. */
     record Adapter(Path dir) {
-        void apply(Plugin p, String path, Path captured, StringBuilder properties) throws IOException {
+        void apply(Plugin p, String path, Path captured, StringBuilder properties, String[] inputs) throws IOException {
             List<String[]> rules = new ArrayList<>();
             for (String l : Files.readAllLines(dir.resolve("adapter.txt"))) if (!l.isBlank() && !l.startsWith("#")) rules.add(l.trim().split("\\s+", 2));
             String root = null;
@@ -257,6 +257,14 @@ public final class Prep {
                     rule[1] = rule[1].replaceAll("\\bROOT\\b", java.util.regex.Matcher.quoteReplacement(root));
             }
             for (String[] r : rules) if (r[0].equals("needs") && !p.classes.containsKey(r[1]) || r[0].equals("unless") && p.classes.containsKey(r[1])) return;
+            for (String[] r : rules) if (r[0].equals("classpath")) {
+                for (int i = 4; i < inputs.length; i++) try (ZipFile jar = new ZipFile(inputs[i])) {
+                    if (jar.getEntry(r[1] + ".class") != null) {
+                        path += ":" + inputs[i];
+                        break;
+                    }
+                }
+            }
             if (Files.isDirectory(captured)) try (var s = Files.walk(captured)) { for (Path f : (Iterable<Path>) s.filter(x -> x.toString().endsWith(".jar"))::iterator) path += ":" + f; }
             for (String[] r : rules) if (r[0].equals("presents")) p.presents = r[1].split("\\s+");
             try (var s = Files.walk(dir)) { if (s.noneMatch(x -> x.toString().endsWith(".java"))) return; }
@@ -322,7 +330,7 @@ public final class Prep {
                 }
             }
             StringBuilder properties = new StringBuilder();
-            for (Adapter x : adapters) x.apply(p, a[0] + ":" + a[i], c, properties);
+            for (Adapter x : adapters) x.apply(p, a[0] + ":" + a[i], c, properties, a);
             p.properties = properties.toString();
             // The original server looks in its own classes first.
             p.classes.keySet().removeIf(platform::containsKey);

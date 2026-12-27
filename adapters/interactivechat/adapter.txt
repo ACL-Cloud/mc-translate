@@ -1,0 +1,3 @@
+needs com/loohp/interactivechat/nms/V26_4_1
+classpath com/comphenix/protocol/ProtocolLib
+drop com/loohp/interactivechat/nms/V26_
