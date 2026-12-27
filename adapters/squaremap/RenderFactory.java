@@ -32,6 +32,30 @@ public final class RenderFactory {
         return new RenderJob(w,provider,access,mode,limits,settings,plan,store);
     }
 
+    private static Path regionDirectory(org.bukkit.World world) {
+        Path own=world.getWorldFolder().toPath();
+        var key=world.getKey();
+        var roots=new LinkedHashSet<Path>();
+        roots.add(own);
+        for (var candidate : org.bukkit.Bukkit.getWorlds())
+            if (candidate.getKey().equals(org.bukkit.NamespacedKey.minecraft("overworld"))) roots.add(candidate.getWorldFolder().toPath());
+        for (Path root : roots) {
+            var dimensions=root.resolve("dimensions");
+            var current=dimensions.resolve(key.getNamespace()).resolve(key.getKey()).normalize();
+            if (current.startsWith(dimensions.normalize()) && Files.isDirectory(current)) return current.resolve("region");
+        }
+        String legacy=switch (key.toString()) {
+            case "minecraft:the_nether" -> "DIM-1";
+            case "minecraft:the_end" -> "DIM1";
+            default -> null;
+        };
+        if (legacy!=null) for (Path root : roots) {
+            var region=root.resolve(legacy).resolve("region");
+            if (Files.isDirectory(region)) return region;
+        }
+        return own.resolve("region");
+    }
+
     RenderJob createFullRender(MapWorldInternal w,RenderCheckpointStore store) throws InterruptedException {
         var settings=ScanSettings.capture(w);
         var world=w.serverLevel().getWorld();
@@ -40,7 +64,7 @@ public final class RenderFactory {
         regions.add(new RegionCoordinate(spawn.getBlockX()>>9,spawn.getBlockZ()>>9));
         // The plugin can run without a mounted world directory.
         for (var c : world.getLoadedChunks()) regions.add(new RegionCoordinate(c.getX()>>5,c.getZ()>>5));
-        Path dir=world.getWorldFolder().toPath().resolve("region");
+        Path dir=regionDirectory(world);
         if (Files.isDirectory(dir)) {
             try (var files=Files.newDirectoryStream(dir)) {
                 for (Path file : files) {
