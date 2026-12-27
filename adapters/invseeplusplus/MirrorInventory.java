@@ -15,6 +15,7 @@ import org.bukkit.inventory.*;
 
 abstract class MirrorInventory<S extends Enum<S>> implements SpectatorInventory<S>,SpectatorInventoryView<S> {
     final HumanEntity target;
+    final Stored stored;
     final Inventory source;
     final Inventory display;
     final int[] mapping;
@@ -23,8 +24,9 @@ abstract class MirrorInventory<S extends Enum<S>> implements SpectatorInventory<
     final String title;
     final Difference changes = new Difference();
 
-    MirrorInventory(HumanEntity target,Inventory source,CreationOptions<S> options,int count) {
+    MirrorInventory(HumanEntity target,Stored stored,Inventory source,CreationOptions<S> options,int count) {
         this.target = target;
+        this.stored = stored;
         this.source = source;
         this.options = options;
         title = options.getTitle().titleFor(getTarget());
@@ -40,7 +42,7 @@ abstract class MirrorInventory<S extends Enum<S>> implements SpectatorInventory<
                 size = (i/9+1)*9;
             }
         }
-        mapping = Arrays.copyOf(slots,source instanceof PlayerInventory ? 54 : size);
+        mapping = Arrays.copyOf(slots,this instanceof Main ? 54 : size);
         display = Bukkit.createInventory(null,mapping.length,title);
         refresh();
     }
@@ -63,6 +65,7 @@ abstract class MirrorInventory<S extends Enum<S>> implements SpectatorInventory<
     }
 
     final Inventory grid() {
+        if (target==null) return null;
         var view = target.getOpenInventory();
         if (view==null || (view.getType()!=InventoryType.CRAFTING && view.getType()!=InventoryType.WORKBENCH)) return null;
         return view.getTopInventory();
@@ -85,6 +88,7 @@ abstract class MirrorInventory<S extends Enum<S>> implements SpectatorInventory<
     }
     final ItemStack read(int k) {
         if (k<0) return null;
+        if (stored!=null && k>=36) return k<=42 ? stored.equipment(k) : null;
         if (!(this instanceof Main) || k<=40) return source.getItem(k);
         if (k<=42) return gear(target,k);
         if (k==43) return target.getItemOnCursor();
@@ -92,7 +96,9 @@ abstract class MirrorInventory<S extends Enum<S>> implements SpectatorInventory<
         return grid!=null && k-44<grid.getSize() ? grid.getItem(k-44) : null;
     }
     final void put(int k,ItemStack item) {
-        if (!(this instanceof Main) || k<=40) source.setItem(k,item);
+        if (stored!=null && k>=36) {
+            if (k<=42) stored.equipment(k,item);
+        } else if (!(this instanceof Main) || k<=40) source.setItem(k,item);
         else if (k<=42) gear(target,k,item);
         else if (k==43) target.setItemOnCursor(item);
         else grid().setItem(k-44,item);
@@ -127,7 +133,7 @@ abstract class MirrorInventory<S extends Enum<S>> implements SpectatorInventory<
     }
     boolean accepts(int i,ItemStack item) {
         int k = mapping[i];
-        if (k<0) return false;
+        if (k<0 || stored!=null && k>42) return false;
         if (!(this instanceof Main) || k<36 || k==40 || k==43) return true;
         if (k>=45) return grid()!=null && k-45<personalSize();
         if (item==null || item.isEmpty()) return true;
@@ -140,9 +146,9 @@ abstract class MirrorInventory<S extends Enum<S>> implements SpectatorInventory<
             default -> EquipmentSlot.HEAD;
         };
     }
-    public Target getTarget() { return Target.byPlayer(target); }
-    public String getSpectatedPlayerName() { return target.getName(); }
-    public UUID getSpectatedPlayerId() { return target.getUniqueId(); }
+    public Target getTarget() { return stored==null ? Target.byPlayer(target) : Target.byGameProfile(stored.id,stored.name); }
+    public String getSpectatedPlayerName() { return stored==null ? target.getName() : stored.name; }
+    public UUID getSpectatedPlayerId() { return stored==null ? target.getUniqueId() : stored.id; }
     public String getTitle() { return title; }
     public Difference getTrackedDifference() { return changes; }
     public Mirror<S> getMirror() { return options.getMirror(); }
@@ -199,19 +205,23 @@ abstract class MirrorInventory<S extends Enum<S>> implements SpectatorInventory<
     public InventoryHolder getHolder(boolean snapshot) { return target; }
     public ListIterator<ItemStack> iterator() { return iterator(0); }
     public ListIterator<ItemStack> iterator(int i) { return Arrays.asList(getContents()).listIterator(i); }
-    public Location getLocation() { return target.getLocation(); }
+    public Location getLocation() { return stored==null ? target.getLocation() : stored.file.location(); }
 
     static final class Main extends MirrorInventory<PlayerInventorySlot> implements MainSpectatorInventory,MainSpectatorInventoryView {
-        Main(HumanEntity target,CreationOptions<PlayerInventorySlot> options) { super(target,target.getInventory(),options,54); }
+        Main(HumanEntity target,CreationOptions<PlayerInventorySlot> options) { super(target,null,target.getInventory(),options,54); }
+        Main(Stored stored,CreationOptions<PlayerInventorySlot> options) { super(null,stored,stored.storage,options,54); }
+        Main with(CreationOptions<PlayerInventorySlot> options) {
+            return stored==null ? new Main(target,options) : new Main(stored,options);
+        }
         public MainSpectatorInventory getTopInventory() { return this; }
         public ItemStack[] getStorageContents() { return Arrays.copyOf(source.getContents(),36); }
         public void setStorageContents(ItemStack[] a) { write(0,36,a); }
-        public ItemStack[] getArmourContents() { return Arrays.copyOfRange(source.getContents(),36,40); }
+        public ItemStack[] getArmourContents() { return new ItemStack[]{read(36),read(37),read(38),read(39)}; }
         public void setArmourContents(ItemStack[] a) { write(36,4,a); }
-        public ItemStack[] getOffHandContents() { return new ItemStack[]{source.getItem(40)}; }
+        public ItemStack[] getOffHandContents() { return new ItemStack[]{read(40)}; }
         public void setOffHandContents(ItemStack[] a) { write(40,1,a); }
         private void write(int start,int count,ItemStack[] a) {
-            for (int i=0;i<count;i++) source.setItem(start+i,i<a.length ? a[i] : null);
+            for (int i=0;i<count;i++) put(start+i,i<a.length ? a[i] : null);
             refresh();
         }
         public void setCursorContents(ItemStack item) { put(43,item); refresh(); }
@@ -230,7 +240,11 @@ abstract class MirrorInventory<S extends Enum<S>> implements SpectatorInventory<
         }
     }
     static final class Ender extends MirrorInventory<EnderChestSlot> implements EnderSpectatorInventory,EnderSpectatorInventoryView {
-        Ender(HumanEntity target,CreationOptions<EnderChestSlot> options) { super(target,target.getEnderChest(),options,target.getEnderChest().getSize()); }
+        Ender(HumanEntity target,CreationOptions<EnderChestSlot> options) { super(target,null,target.getEnderChest(),options,target.getEnderChest().getSize()); }
+        Ender(Stored stored,CreationOptions<EnderChestSlot> options) { super(null,stored,stored.storage,options,27); }
+        Ender with(CreationOptions<EnderChestSlot> options) {
+            return stored==null ? new Ender(target,options) : new Ender(stored,options);
+        }
         public EnderSpectatorInventory getTopInventory() { return this; }
     }
 }

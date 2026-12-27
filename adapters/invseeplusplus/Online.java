@@ -5,6 +5,7 @@ import com.janboerman.invsee.spigot.api.placeholder.PlaceholderPalette;
 import com.janboerman.invsee.spigot.api.response.*;
 import com.janboerman.invsee.spigot.api.template.*;
 import com.janboerman.invsee.spigot.internal.InvseePlatform;
+import java.io.IOException;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import nativehost.Packets;
@@ -24,7 +25,7 @@ final class Online implements InvseePlatform, Listener {
         plugin.getServer().getScheduler().runTaskTimer(plugin,() -> {
             for (var s : List.copyOf(sessions.values())) {
                 if (!s.viewer.isOnline() || s.viewer.getOpenInventory().getTopInventory()!=s.mirror.display) finish(s);
-                else if (!online(s.mirror)) s.viewer.closeInventory();
+                else if (!current(s.mirror)) s.viewer.closeInventory();
                 else s.mirror.refresh();
             }
         },1L,2L);
@@ -36,11 +37,35 @@ final class Online implements InvseePlatform, Listener {
     public CreationOptions<PlayerInventorySlot> defaultInventoryCreationOptions(Plugin plugin) {
         return InvseePlatform.super.defaultInventoryCreationOptions(plugin).withPlaceholderPalette(new Palette(false));
     }
-    private boolean online(SpectatorInventory<?> inv) {
-        return plugin.getServer().getPlayer(inv.getSpectatedPlayerId()) == inv.getHolder() && inv.getHolder()!=null;
+    private boolean current(MirrorInventory<?> inv) {
+        return plugin.getServer().getPlayer(inv.getSpectatedPlayerId()) == inv.target;
+    }
+    private boolean persist(MirrorInventory<?> inv) {
+        if (inv.stored==null) return current(inv);
+        try {
+            inv.stored.save();
+            return true;
+        } catch (IOException | RuntimeException e) {
+            plugin.getLogger().severe("Cannot save inventory for " + inv.getSpectatedPlayerId() + ": " + e);
+            return false;
+        }
     }
     private void finish(Session s) {
-        if (sessions.remove(s.viewer.getUniqueId(),s)) s.menu.close();
+        if (!sessions.remove(s.viewer.getUniqueId(),s)) return;
+        try {
+            if (s.mirror.stored!=null && !persist(s.mirror))
+                s.viewer.sendMessage("InvSee++: inventory changes could not be saved.");
+        } finally {
+            s.menu.close();
+        }
+    }
+    @EventHandler public void join(org.bukkit.event.player.PlayerJoinEvent e) {
+        for (var s : List.copyOf(sessions.values())) {
+            if (s.mirror.stored!=null && s.mirror.stored.id.equals(e.getPlayer().getUniqueId())) {
+                finish(s);
+                s.viewer.closeInventory();
+            }
+        }
     }
     @EventHandler public void disable(org.bukkit.event.server.PluginDisableEvent e) {
         if (e.getPlugin()!=plugin) return;
@@ -69,7 +94,7 @@ final class Online implements InvseePlatform, Listener {
         var s = sessions.get(e.getWhoClicked().getUniqueId());
         if (s==null || s.mirror.display!=e.getInventory()) return;
         String permission = s.mirror instanceof MirrorInventory.Main ? "invseeplusplus.invsee.edit" : "invseeplusplus.endersee.edit";
-        if (!s.viewer.hasPermission(permission) || !online(s.mirror) || s.viewer==s.mirror.target && s.mirror instanceof MirrorInventory.Main) {
+        if (!s.viewer.hasPermission(permission) || !current(s.mirror) || s.viewer==s.mirror.target && s.mirror instanceof MirrorInventory.Main) {
             e.setCancelled(true);
             return;
         }
@@ -88,7 +113,7 @@ final class Online implements InvseePlatform, Listener {
         for (var other : sessions.values()) if (other.mirror.source==s.mirror.source) other.mirror.refresh();
     }
     private boolean show(Player viewer,MirrorInventory<?> mirror) {
-        if (!online(mirror)) return false;
+        if (!current(mirror)) return false;
         mirror.refresh();
         var view = viewer.openInventory(mirror.display);
         if (view==null || view.getTopInventory()!=mirror.display) return false;
@@ -103,23 +128,45 @@ final class Online implements InvseePlatform, Listener {
     }
     public OpenResponse<MainSpectatorInventoryView> openMainSpectatorInventory(Player p,MainSpectatorInventory inv,CreationOptions<PlayerInventorySlot> options) {
         if (!(inv instanceof MirrorInventory.Main main)) return OpenResponse.closed(NotOpenedReason.generic());
-        var mirror = main.options==options ? main : new MirrorInventory.Main(main.target,options);
+        var mirror = main.options==options ? main : main.with(options);
         return show(p,mirror) ? OpenResponse.open(mirror) : OpenResponse.closed(NotOpenedReason.inventoryOpenEventCancelled());
     }
     public OpenResponse<EnderSpectatorInventoryView> openEnderSpectatorInventory(Player p,EnderSpectatorInventory inv,CreationOptions<EnderChestSlot> options) {
         if (!(inv instanceof MirrorInventory.Ender ender)) return OpenResponse.closed(NotOpenedReason.generic());
-        var mirror = ender.options==options ? ender : new MirrorInventory.Ender(ender.target,options);
+        var mirror = ender.options==options ? ender : ender.with(options);
         return show(p,mirror) ? OpenResponse.open(mirror) : OpenResponse.closed(NotOpenedReason.inventoryOpenEventCancelled());
     }
     private CompletableFuture<SaveResponse> save(SpectatorInventory<?> inv) {
-        return CompletableFuture.completedFuture(online(inv) ? SaveResponse.saved(inv) : SaveResponse.notSaved(inv));
+        return CompletableFuture.completedFuture(inv instanceof MirrorInventory<?> mirror && persist(mirror) ? SaveResponse.saved(inv) : SaveResponse.notSaved(inv));
     }
     public CompletableFuture<SaveResponse> saveInventory(MainSpectatorInventory inv) { return save(inv); }
     public CompletableFuture<SaveResponse> saveEnderChest(EnderSpectatorInventory inv) { return save(inv); }
     public CompletableFuture<SpectateResponse<MainSpectatorInventory>> createOfflineInventory(UUID id,String name,CreationOptions<PlayerInventorySlot> options) {
-        return CompletableFuture.completedFuture(SpectateResponse.fail(NotCreatedReason.offlineSupportDisabled()));
+        try {
+            Player live = plugin.getServer().getPlayer(id);
+            if (live!=null) return CompletableFuture.completedFuture(SpectateResponse.succeed(new MirrorInventory.Main(live,options)));
+            if (!options.isUnknownPlayerSupported() && !plugin.getServer().getOfflinePlayer(id).hasPlayedBefore())
+                return CompletableFuture.completedFuture(SpectateResponse.fail(NotCreatedReason.unknownTarget(
+                        com.janboerman.invsee.spigot.api.target.Target.byUniqueId(id))));
+            var data = new Stored(id,name,false);
+            return CompletableFuture.completedFuture(SpectateResponse.succeed(new MirrorInventory.Main(data,options)));
+        } catch (IOException | RuntimeException e) {
+            plugin.getLogger().warning("Cannot read Main inventory for " + id + ": " + e);
+            return CompletableFuture.completedFuture(SpectateResponse.fail(NotCreatedReason.generic()));
+        }
     }
     public CompletableFuture<SpectateResponse<EnderSpectatorInventory>> createOfflineEnderChest(UUID id,String name,CreationOptions<EnderChestSlot> options) {
-        return CompletableFuture.completedFuture(SpectateResponse.fail(NotCreatedReason.offlineSupportDisabled()));
+        try {
+            Player live = plugin.getServer().getPlayer(id);
+            if (live!=null) return CompletableFuture.completedFuture(SpectateResponse.succeed(new MirrorInventory.Ender(live,options)));
+            if (!options.isUnknownPlayerSupported() && !plugin.getServer().getOfflinePlayer(id).hasPlayedBefore())
+                return CompletableFuture.completedFuture(SpectateResponse.fail(NotCreatedReason.unknownTarget(
+                        com.janboerman.invsee.spigot.api.target.Target.byUniqueId(id))));
+            var data = new Stored(id,name,true);
+            return CompletableFuture.completedFuture(SpectateResponse.succeed(new MirrorInventory.Ender(data,options)));
+        } catch (IOException | RuntimeException e) {
+            plugin.getLogger().warning("Cannot read Ender inventory for " + id + ": " + e);
+            return CompletableFuture.completedFuture(SpectateResponse.fail(NotCreatedReason.generic()));
+        }
     }
 }
