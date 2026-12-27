@@ -90,8 +90,8 @@ public final class Packets {
     private Packets text(Component c) {
         return tagValue(JsonParser.parseString(Convert.json(c == null ? Component.empty() : c)));
     }
-    public static byte[] dialog(JsonObject dialog) { return new Packets(143).v(0).tagValue(dialog).done(); }
-    public static byte[] clearDialog() { return new Packets(142).done(); }
+    public static byte[] dialog(JsonObject dialog) { return new Packets(144).v(0).tagValue(dialog).done(); }
+    public static byte[] clearDialog() { return new Packets(143).done(); }
     private Packets tagValue(JsonElement json) {
         try {
             b.writeByte(tag(json));
