@@ -1,0 +1,18 @@
+protect:
+  prevent:
+    creeper-explosion: true
+    creeper-playerdamage: true
+    creeper-blockdamage: true
+    tnt-explosion: true
+    tnt-playerdamage: true
+    portal-creation: true
+    flint-fire: true
+    water-flow: true
+    spawn:
+      cow: true
+  disable:
+    fall: true
+    pvp: true
+    lavadmg: true
+    firedmg: true
+    drown: true

@@ -92,6 +92,9 @@ def lines(d):
             if '/graves' in d: got = [re.sub(r'(\| ).*?3(\^\[[\d;]*m)?h.*|(\| ).*?2(\^\[[\d;]*m)?h.*59.*', '| 3h', l) if 'LABEL' in l else l for l in got] # what is left of three hours, to the second
             if '/citizens' in d: got = [re.sub(r'(^TEAM .*\[).*"ID".*\]', r'\1"ID"]', l).replace('["Bob", "Joe"]', '["Joe", "Bob"]') for l in got] # in any order, without the names the NPC no longer has
             if 'pvpmanager' in d: got = [re.sub(r'(BOSSBAR progress) .*|\d+ (min|sec)\w* ?', r'\1 ', l) for l in got] # time left of a protection
+            if 'bettermodel' in d: got = sorted({re.sub(r'(BOSSBAR name \S+ \S+ \w+).*', r'\1', l) for l in got}) # one title a file, as fast as the machine goes
+            if 'dynmap' in d: got = [re.sub(r', y:\d+', ', y:N', re.sub(r'(?<![\d.])(?!0\b)\d+(\.\d+)?|\b0\.\d+', 'N', l)) if re.search('processed=|queue size|hit rate|msec/chunk|_spawn_', l) else l for l in got] # how much is drawn so far
+            if 'tab-reborn' in d: got = [re.sub(r'(Time|Date) [^\\]*', 'CLOCK', re.sub(r'>> (\^\[[\d;]*m)*\w*_?', '>> TYPED', l)) if l.startswith('TABLIST') else l for l in got] # typed letter by letter, and time and date in turn, without end
             if 'lagfixer' in d: got = [re.sub(r'(?<=\dm)(?!0(\.0)?\^)\d+(\.\d+)?', 'N', l) if re.search('Tps|Mspt|Memory|Cpu', l) else l for l in got] # load of the machine
             if 'multiverse' in d: got = [re.sub(r'^(POS .*x: 0.5, y: )[\d.]+(.*overworld)', r'\1N\2', l) for l in got] # the tree that stands at the first point of the world
             seen = [y for l in got for y in (['CHAT ' + z for z in l[5:].split('\\n')] if l.startswith('CHAT ') else [l])]

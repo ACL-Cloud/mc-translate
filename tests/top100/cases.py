@@ -666,6 +666,9 @@ a say /sk reload bee @4
 a say /tag
 a inv
 a say /board @2
+c scoreboard objectives add kills dummy
+c scoreboard objectives setdisplay sidebar kills
+c scoreboard players set alice0 kills 3 @2
 a say /bound
 a say /text @2
 a say /skbee nbt''',
@@ -887,7 +890,8 @@ a say /portal version''',
 'stringdupersreturn': '''c plugins
 a say /version StringDupersReturn
 a say hello''',
-'dynmap': '''a say /dynmap stats @2
+'dynmap': '''b sleep 45
+a say /dynmap stats @2
 a say /dynmap render @3
 a say /dmarker add test @2
 a say /dmarker list
@@ -1026,10 +1030,26 @@ a say /inspect bob0 @2
 a say /ptp bob0
 a say /mcrank @2''',
 'essentialsxprotect': '''a say /version EssentialsProtect
+b sleep 6
 c summon creeper 101 100 103 {ignited:1b,Fuse:20} @4
 a hash 95 98 95 108 100 108
-b sleep 1
-a pos''',
+b pos
+c summon tnt 101 100 103 {fuse:20} @4
+a hash 95 98 95 108 100 108
+b pos
+c tp bob0 103 114 100 @3
+b pos
+c gamemode survival alice0
+c tp alice0 101 100 100 -90 0 @1
+c setblock 97 100 97 water @4
+a hash 95 98 95 99 100 99
+c setblock 97 100 97 air @1
+c summon cow 104 100 104 @1
+a ents
+c setblock 103 100 100 lava @3
+b pos
+c setblock 103 100 100 air @1
+c list''',
 'squaremap': '''a say /squaremap help
 a say /squaremap radiusrender world 64 @8
 a say /squaremap progresslogging
@@ -1037,11 +1057,11 @@ a say /squaremap hide @2
 a say /squaremap show @2
 a say /squaremap cancelrender world
 a say /squaremap reload @3
-c web 8080/index.html
-c web 8080/tiles/settings.json
-c web 8080/tiles/world/settings.json
-c web 8080/tiles/world/3/0_0.png
-c web 8080/tiles/players.json''',
+c web 8124/index.html
+c web 8124/tiles/settings.json
+c web 8124/tiles/world/settings.json
+c web 8124/tiles/world/3/0_0.png
+c web 8124/tiles/players.json''',
 'zmenu': '''a say /zmenu version
 a say /zmenu list
 a say /zmenu open basic_inventory @2
@@ -1117,20 +1137,26 @@ a say /dhs pregen status
 a say /version DHSupport''',
 'executableitems': '''a say /ei list @2
 a say /ei give alice0 Free_MagicStick 1 @2
+a say /ei give alice0 Free_Heal_v1_8 2 @2
+a say /ei give bob0 Free_FLAT_solstice_v1_21_4 1 @2
+b inv
 a inv
 a slot 0
-a useitem @2
+a useitem @3
 a say /ei editor @2
 a menu
 a close
-a say /ei reload @4
+a say /ei reload @20
 a say /ei show @2''',
-'bettermodel': '''a say /bettermodel version @2
-a say /bettermodel reload @5
-a say /bettermodel spawn demon_knight @3
+'bettermodel': '''c gamemode creative @a @1
+a say /bettermodel version @3
+a say /bettermodel reload @25
+a say /bettermodel spawn demon_knight @4
 a ents
 a say /bettermodel limb
-a say /bettermodel play demon_knight @2''',
+a say /bettermodel play demon_knight idle @4
+a say /bettermodel disguise demon_knight @4
+a say /bettermodel undisguise @3''',
 'betterteams': '''a say /team create reds @2
 a say /team invite bob0 @2
 b say /team join reds @2

@@ -114,7 +114,10 @@ public class NServer extends ServerMock {
 
     @Override
     public boolean dispatchCommand(CommandSender s, String line) {
-        if (getCommandMap().getCommand(line.split(" ", 2)[0]) != null) return run(s, line);
+        String name = line.split(" ", 2)[0];
+        if (getCommandMap().getCommand(name) != null) return run(s, line);
+        // Free on this server, for operators on Bukkit; as there, a refusal says nothing.
+        if (s instanceof Player p && (name.equals("list") || name.equals("random")) && !p.hasPermission("minecraft.command." + name)) return false;
         String who = s instanceof Player p ? p.getUniqueId().toString() : null;
         return b(Host.call("s.exec", who, line));
     }

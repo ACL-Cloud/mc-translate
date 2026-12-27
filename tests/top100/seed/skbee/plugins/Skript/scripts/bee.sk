@@ -7,9 +7,9 @@ command /tag:
 
 command /board:
 	trigger:
-		set title of player's scoreboard to "&6Board"
-		set line 1 of player's scoreboard to "&aline one"
-		set line 2 of player's scoreboard to "&bline two"
+		set title of player's fastboard to "&6Board"
+		set line 1 of player's fastboard to "&aline one"
+		set line 2 of player's fastboard to "&bline two"
 
 command /text:
 	trigger:

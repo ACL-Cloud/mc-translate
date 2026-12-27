@@ -18461,7 +18461,7 @@ index 0731ff0..2f36b32 100644
  
  }
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/profile/PlayerProfileMock.java b/src/main/java/org/mockbukkit/mockbukkit/profile/PlayerProfileMock.java
-index 65b1fb1..06a276c 100644
+index 65b1fb1..6302457 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/profile/PlayerProfileMock.java
 +++ b/src/main/java/org/mockbukkit/mockbukkit/profile/PlayerProfileMock.java
 @@ -9,7 +9,6 @@ import org.bukkit.profile.PlayerTextures;
@@ -18472,7 +18472,7 @@ index 65b1fb1..06a276c 100644
  
  import java.util.ArrayList;
  import java.util.Collection;
-@@ -169,50 +168,54 @@ public class PlayerProfileMock implements PlayerProfile
+@@ -169,50 +168,62 @@ public class PlayerProfileMock implements PlayerProfile
  	@Override
  	public boolean isComplete()
  	{
@@ -18524,6 +18524,9 @@ index 65b1fb1..06a276c 100644
 +		return isComplete();
  	}
  
++	/** Fills a profile from the account service, set by the host. */
++	public static java.util.function.Consumer<PlayerProfileMock> accounts;
++
  	@Override
  	public boolean complete(boolean textures)
  	{
@@ -18537,11 +18540,16 @@ index 65b1fb1..06a276c 100644
  	{
 -		// TODO Auto-generated method stub
 -		throw new UnimplementedOperationException();
-+		return completeFromCache(true, onlineMode) && (!textures || !onlineMode || hasProperty("textures"));
++		completeFromCache(true, onlineMode);
++		if (onlineMode && accounts != null && !(isComplete() && (!textures || hasProperty("textures"))))
++		{
++			accounts.accept(this);
++		}
++		return isComplete() && (!textures || !onlineMode || hasProperty("textures"));
  	}
  
  	@Override
-@@ -288,7 +291,7 @@ public class PlayerProfileMock implements PlayerProfile
+@@ -288,7 +299,7 @@ public class PlayerProfileMock implements PlayerProfile
  		{
  			return false;
  		}
@@ -18550,7 +18558,7 @@ index 65b1fb1..06a276c 100644
  	}
  
  	@Override
-@@ -315,7 +318,7 @@ public class PlayerProfileMock implements PlayerProfile
+@@ -315,7 +326,7 @@ public class PlayerProfileMock implements PlayerProfile
  	{
  		// The profile must contain either a uuid and textures, or a name.
  		// The profile always has a name or uuid, so just checking if it has a name and textures is sufficient.
