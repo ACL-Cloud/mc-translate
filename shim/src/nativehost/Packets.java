@@ -14,6 +14,10 @@ import org.bukkit.Location;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.plugin.Plugin;
+import java.util.function.BiPredicate;
 import org.bukkit.util.Vector;
 
 /** Play payloads for protocol 779, before framing and compression. */
@@ -61,6 +65,21 @@ public final class Packets {
                         }
                     }
                 } finally { ctx.fireChannelRead(msg); }
+            }
+        });
+        Net.check();
+    }
+    public static void watchScreen(Player player, String key, BiConsumer<Integer,Integer> listener) {
+        ChannelPipeline pipe = channel(player).pipeline();
+        if (pipe.get(key) != null) pipe.remove(key);
+        if (listener == null) return;
+        pipe.addBefore("encoder",key,new ChannelOutboundHandlerAdapter() {
+            @Override public void write(ChannelHandlerContext ctx,Object msg,ChannelPromise promise) {
+                if (msg instanceof ByteBuf data) {
+                    ByteBuf in = data.duplicate();
+                    if (readInt(in) == 61) listener.accept(readInt(in), readInt(in));
+                }
+                ctx.write(msg,promise);
             }
         });
         Net.check();
@@ -167,6 +186,16 @@ public final class Packets {
         if (i < 0) throw new IllegalArgumentException(key);
         return i;
     }
+    public static void writeMotion(ByteBuf out, Vector speed) {
+        Packets packet = new Packets(0);
+        packet.motion(speed);
+        out.writeBytes(packet.b,1,packet.b.writerIndex()-1);
+    }
+    public static void writeText(ByteBuf out, Component value) {
+        Packets packet = new Packets(0);
+        packet.text(value);
+        out.writeBytes(packet.b,1,packet.b.writerIndex()-1);
+    }
     private void motion(Vector speed) {
         double[] a = speed == null ? new double[3] : new double[]{speed.getX(), speed.getY(), speed.getZ()};
         double max = 0;
@@ -221,9 +250,27 @@ public final class Packets {
         if (stack == null || stack.isEmpty()) { v(0); return; }
         var meta = stack.getItemMeta();
         boolean map = meta instanceof org.bukkit.inventory.meta.MapMeta mm && mm.hasMapId();
+        var profile = meta instanceof org.bukkit.inventory.meta.SkullMeta skull ? skull.getPlayerProfile() : null;
+        boolean model = meta != null && meta.hasItemModel();
+        boolean custom = meta != null && meta.hasCustomModelDataComponent();
+        int extra = (profile == null ? 0 : 1) + (model ? 1 : 0) + (custom ? 1 : 0);
         // Convert.item does not carry the map ID, and older hosts lack item.write.
         if (bridgeItems && !map) {
-            try { Items.write(b,stack); return; }
+            try {
+                if (extra == 0) Items.write(b,stack);
+                else {
+                    ByteBuf base = Unpooled.buffer();
+                    try {
+                        Items.write(base,stack);
+                        int amount = readInt(base);
+                        if (amount <= 0) { v(0); return; }
+                        v(amount).v(readInt(base)).v(readInt(base)+extra).v(readInt(base));
+                        b.writeBytes(base);
+                        extras(meta,profile,model,custom);
+                    } finally { base.release(); }
+                }
+                return;
+            }
             catch (IllegalStateException ex) {
                 if (!ex.getMessage().contains("operation item.write is not supported")) throw ex;
                 bridgeItems = false;
@@ -236,13 +283,26 @@ public final class Packets {
         var lore = meta.lore();
         int count = (map ? 1 : 0) + (damage > 0 ? 1 : 0) + (meta.hasDisplayName() ? 1 : 0)
             + (lore != null ? 1 : 0) + (meta.hasEnchantmentGlintOverride() || meta.hasEnchants() ? 1 : 0);
-        v(stack.getAmount()).v(type).v(count).v(0);
+        v(stack.getAmount()).v(type).v(count+extra).v(0);
+        extras(meta,profile,model,custom);
         if (damage > 0) v(3).v(damage);
         if (meta.hasDisplayName()) v(6).text(meta.displayName());
         if (lore != null) { v(11).v(lore.size()); lore.forEach(this::text); }
         if (meta.hasEnchantmentGlintOverride() || meta.hasEnchants())
             v(21).flag(!meta.hasEnchantmentGlintOverride() || meta.getEnchantmentGlintOverride());
         if (map) v(49).v(((org.bukkit.inventory.meta.MapMeta)meta).getMapId());
+    }
+    private void extras(org.bukkit.inventory.meta.ItemMeta meta, com.destroystokyo.paper.profile.PlayerProfile profile, boolean model, boolean custom) {
+        if (profile != null) v(73).profileData(profile.getId(),profile.getName(),profile.getProperties().stream()
+            .map(x -> new Skin(x.getName(),x.getValue(),x.getSignature())).toList(),null,null,null,null);
+        if (model) v(10).str(meta.getItemModel().toString());
+        if (custom) {
+            var data = meta.getCustomModelDataComponent();
+            v(17).v(data.getFloats().size()); data.getFloats().forEach(b::writeFloat);
+            v(data.getFlags().size()); data.getFlags().forEach(b::writeBoolean);
+            v(data.getStrings().size()); data.getStrings().forEach(this::str);
+            v(data.getColors().size()); data.getColors().forEach(c -> b.writeInt(c.asARGB()));
+        }
     }
     private static int fallbackItem(String name) {
         int split = name.indexOf('_');
@@ -351,16 +411,7 @@ public final class Packets {
         public Meta vector(int i, float x, float y, float z) { return floats(i,39,x,y,z); }
         public Meta quaternion(int i, float x, float y, float z, float w) { return floats(i,40,x,y,z,w); }
         public Meta profile(int i,UUID id,String name,Collection<Skin> properties,String skin,String cape,String elytra,String model) {
-            if (properties.size() > 16 || name != null && name.length() > 16)
-                throw new IllegalArgumentException("Profile exceeds wire limits");
-            field(i,41);
-            if (name != null && id != null) p.flag(true).uuid(id).str(name);
-            else {
-                p.flag(false).optionalString(name).flag(id != null);
-                if (id != null) p.uuid(id);
-            }
-            p.properties(properties).optionalString(skin).optionalString(cape).optionalString(elytra).flag(model != null);
-            if (model != null) p.flag("slim".equalsIgnoreCase(model));
+            field(i,41).profileData(id,name,properties,skin,cape,elytra,model);
             return this;
         }
         public byte[] build() {
@@ -371,6 +422,17 @@ public final class Packets {
         }
     }
 
+    private void profileData(UUID id,String name,Collection<Skin> properties,String skin,String cape,String elytra,String model) {
+        if (properties.size() > 16 || name != null && name.length() > 16)
+            throw new IllegalArgumentException("Profile exceeds wire limits");
+        if (name != null && id != null) flag(true).uuid(id).str(name);
+        else {
+            flag(false).optionalString(name).flag(id != null);
+            if (id != null) uuid(id);
+        }
+        properties(properties).optionalString(skin).optionalString(cape).optionalString(elytra).flag(model != null);
+        if (model != null) flag("slim".equalsIgnoreCase(model));
+    }
     private Packets optionalString(String value) {
         flag(value != null);
         return value == null ? this : str(value);
@@ -443,6 +505,103 @@ public final class Packets {
         p.b.writeShort(index); p.item(item);
         return p.done();
     }
+    public static byte[] cursor(ItemStack item) {
+        Packets p = new Packets(99);
+        p.item(item);
+        return p.done();
+    }
+
+    // The bridge reports clicks but does not copy the resulting chest or cursor back to Bukkit.
+    public static final class Menu {
+        private final Player player;
+        private final Inventory top;
+        private final Plugin plugin;
+        private ItemStack held;
+
+        public Menu(Plugin plugin,Player player,Inventory top) {
+            this.plugin = plugin;
+            this.player = player;
+            this.top = top;
+        }
+        private void hand(ItemStack item) {
+            held = item == null || item.isEmpty() ? null : item.clone();
+            player.setItemOnCursor(held);
+            // The server first resynchronizes the cancelled click.
+            org.bukkit.Bukkit.getScheduler().runTask(plugin,() -> {
+                if (player.isOnline() && player.getOpenInventory().getTopInventory() == top) send(player,cursor(held));
+            });
+        }
+        public void close() {
+            if (held == null) return;
+            ItemStack rest = held;
+            held = null;
+            player.setItemOnCursor(null);
+            for (var item : player.getInventory().addItem(rest).values())
+                player.getWorld().dropItemNaturally(player.getLocation(),item);
+            send(player,cursor(null));
+        }
+        public void click(InventoryClickEvent e,BiPredicate<Integer,ItemStack> allowed) {
+            if (e.isCancelled() || e.getView().getTopInventory()!=top || e.getWhoClicked()!=player) return;
+            e.setCancelled(true);
+            int raw = e.getRawSlot(), n = top.getSize();
+            if (raw<0 || raw>=n+36) return;
+            boolean upper = raw<n;
+            Inventory inv = upper ? top : player.getInventory();
+            int slot = upper ? raw : (raw-n+9)%36;
+            ItemStack old = inv.getItem(slot);
+            if (old!=null && old.isEmpty()) old=null;
+            if (upper && !allowed.test(slot,null)) return;
+            switch (e.getClick()) {
+                case SHIFT_LEFT, SHIFT_RIGHT -> {
+                    if (old==null) return;
+                    Inventory target = upper ? player.getInventory() : top;
+                    int limit = upper ? 36 : n;
+                    for (int pass=0;pass<2 && old!=null;pass++) for (int i=0;i<limit;i++) {
+                        if (!upper && !allowed.test(i,old)) continue;
+                        ItemStack dest = target.getItem(i);
+                        if (dest!=null && dest.isEmpty()) dest=null;
+                        if ((dest==null)!=(pass==1) || dest!=null && !dest.isSimilar(old)) continue;
+                        int amount = dest==null ? 0 : dest.getAmount();
+                        int moved = Math.min(old.getAmount(),old.getMaxStackSize()-amount);
+                        if (moved<=0) continue;
+                        target.setItem(i,old.asQuantity(amount+moved));
+                        old = moved==old.getAmount() ? null : old.asQuantity(old.getAmount()-moved);
+                        if (old==null) break;
+                    }
+                    inv.setItem(slot,old);
+                }
+                case NUMBER_KEY -> {
+                    int hot = e.getHotbarButton();
+                    if (hot<0 || hot>8) return;
+                    var other = player.getInventory().getItem(hot);
+                    if (upper && !allowed.test(slot,other)) return;
+                    inv.setItem(slot,other);
+                    player.getInventory().setItem(hot,old);
+                }
+                case LEFT, RIGHT -> {
+                    if (upper && !allowed.test(slot,held)) return;
+                    boolean right = e.isRightClick();
+                    if (held==null) {
+                        if (old==null) return;
+                        int take = right ? (old.getAmount()+1)/2 : old.getAmount();
+                        inv.setItem(slot,take==old.getAmount() ? null : old.asQuantity(old.getAmount()-take));
+                        hand(old.asQuantity(take));
+                    } else if (old==null || old.isSimilar(held)) {
+                        int count = old==null ? 0 : old.getAmount();
+                        int moved = Math.min(right ? 1 : held.getAmount(),held.getMaxStackSize()-count);
+                        if (moved<=0) return;
+                        inv.setItem(slot,held.asQuantity(count+moved));
+                        hand(moved==held.getAmount() ? null : held.asQuantity(held.getAmount()-moved));
+                    } else {
+                        inv.setItem(slot,held);
+                        hand(old);
+                    }
+                }
+                default -> {}
+            }
+        }
+    }
+
     public static byte[] camera(int id) { return new Packets(96).v(id).done(); }
     public static byte[] block(Location l, int state) { return new Packets(9).pos(l).v(state).done(); }
     public static byte[] blockEntity(Location l, int type, byte[] networkNbt) {
