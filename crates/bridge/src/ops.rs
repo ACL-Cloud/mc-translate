@@ -227,7 +227,7 @@ pub fn exec(op: &str, a: &[V]) -> R {
         "ready" => crate::ready(),
         "enabled" | "failed" => crate::plugin_status(op, a),
 
-        "packets" => crate::packets::enable(),
+        "packets" => crate::packets::enable(!arg(0).is_null()),
         "net.versions" => crate::packets::versions(arg(0).list()),
         "p.conn" => return Ok((player(id)?.as_java().ok_or("not a Java client")?.get_connection_id() as i64).into()),
         "c.receive" => if let (Some(j), Some((n, b))) = (crate::packets::owner(arg(0).int()), crate::packets::split(arg(1).bytes())) { j.receive_raw_packet(n, b); },

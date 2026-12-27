@@ -14,12 +14,15 @@ pub const RECEIVED: u32 = 200;
 const SENT: u32 = 201;
 const EARLY_RECEIVED: u32 = 202;
 const EARLY_SENT: u32 = 203;
+/// Programs translated before `pkt.all` take them one by one.
+const SENT_ALONE: u32 = 204;
 
-pub fn enable() {
+/// `several`: the program takes several outgoing packets at once.
+pub fn enable(several: bool) {
     static ON: AtomicBool = AtomicBool::new(false);
     if ON.swap(true, Ordering::Relaxed) { return; }
     let Some(c) = state().context.get() else { return };
-    for (id, kind) in [(RECEIVED, EventType::PacketReceived), (SENT, EventType::PacketSent), (EARLY_RECEIVED, EventType::JavaConnectionPacketReceived), (EARLY_SENT, EventType::JavaConnectionPacketSent)] {
+    for (id, kind) in [(RECEIVED, EventType::PacketReceived), if several { (SENT, EventType::PacketsSent) } else { (SENT_ALONE, EventType::PacketSent) }, (EARLY_RECEIVED, EventType::JavaConnectionPacketReceived), (EARLY_SENT, EventType::JavaConnectionPacketSent)] {
         c.register_event(id, kind, EventPriority::Normal, true);
     }
 }
@@ -61,16 +64,14 @@ fn look(op: &str, args: &[V]) -> Option<V> {
 }
 
 /// Applies the answer of the plugins: keep, drop, or other packets.
-fn apply(r: Option<V>, own: bool, id: &mut i32, payload: &mut Vec<u8>, extra: Option<&mut Vec<RawPacket>>, answers: &mut Vec<RawPacket>, cancelled: &mut bool) {
+fn apply(r: Option<V>, id: &mut i32, payload: &mut Vec<u8>, extra: Option<&mut Vec<RawPacket>>, answers: &mut Vec<RawPacket>, cancelled: &mut bool) {
     match r {
         None | Some(V::Bool(_)) => {}
         Some(V::List(l)) => {
             let raw = |(packet_id, b): (i32, &[u8])| RawPacket { packet_id, payload: b.to_vec() };
             answers.extend(l.iter().filter_map(|b| if let V::List(x) = b { split(x.first()?.bytes()).map(raw) } else { None }));
             let mut l = l.iter().filter(|b| !matches!(b, V::List(_))).filter_map(|b| split(b.bytes()));
-            // To clients of its own version (`own`) the server sends its packet or nothing: a changed one goes as an extra.
-            if own && extra.is_some() { *cancelled = true }
-            else { match l.next() { Some((i, b)) => { *id = i; *payload = b.to_vec(); } None => *cancelled = true } }
+            match l.next() { Some((i, b)) => { *id = i; *payload = b.to_vec(); } None => *cancelled = true }
             if let Some(extra) = extra { extra.extend(l.map(raw)); }
             // The other packets of a client before play come after the first.
             else { let mut l: Vec<_> = l.map(raw).collect(); l.append(answers); *answers = l; }
@@ -96,7 +97,7 @@ impl Stats {
 }
 
 pub fn handle(event_id: u32, e: &Event) -> Result<bool, ()> {
-    if !(RECEIVED..=EARLY_SENT).contains(&event_id) { return Ok(false); }
+    if !(RECEIVED..=SENT_ALONE).contains(&event_id) { return Ok(false); }
     let t = std::time::Instant::now();
     let r = show(event_id, e);
     STATS.add(t.elapsed().as_nanos() as u64);
@@ -109,26 +110,46 @@ fn show(event_id: u32, e: &Event) -> Result<bool, ()> {
             let mut d = e.get_packet_received()?;
             let Some(j) = java(&d.player) else { return Ok(true) };
             let r = look("pkt.in", &[(j.get_connection_id() as i64).into(), uuid(d.player.get_id()).into(), join(d.packet_id, &d.raw_payload), d.player.get_name().into()]);
-            apply(r, false, &mut d.packet_id, &mut d.raw_payload, None, &mut Vec::new(), &mut d.cancelled);
+            apply(r, &mut d.packet_id, &mut d.raw_payload, None, &mut Vec::new(), &mut d.cancelled);
             e.set_packet_received(d)?;
         }
         SENT => {
+            let mut d = e.get_packets_sent()?;
+            let Some(j) = java(&d.player) else { return Ok(true) };
+            let packets: Vec<V> = d.packets.iter().map(|p| join(p.packet_id, &p.payload)).collect();
+            STATS.0.fetch_add(packets.len().saturating_sub(1) as u64, Ordering::Relaxed);
+            let r = look("pkt.all", &[(j.get_connection_id() as i64).into(), uuid(d.player.get_id()).into(), V::List(packets), d.player.get_name().into()]);
+            let Some(V::List(answers)) = r else { return Ok(true) };
+            d.replaced = answers.iter().map(|a| match a {
+                V::Bool(_) => None,
+                V::List(l) => Some(l.iter().filter_map(|b| split(b.bytes())).map(|(packet_id, b)| RawPacket { packet_id, payload: b.to_vec() }).collect()),
+                _ => Some(Vec::new()),
+            }).collect();
+            e.set_packets_sent(d)?;
+        }
+        SENT_ALONE => {
             let mut d = e.get_packet_sent()?;
             let Some(j) = java(&d.player) else { return Ok(true) };
             let r = look("pkt.out", &[(j.get_connection_id() as i64).into(), uuid(d.player.get_id()).into(), join(d.packet_id, &d.raw_payload), d.player.get_name().into()]);
-            apply(r, j.get_version() == VERSIONS[VERSIONS.len() - 1].1, &mut d.packet_id, &mut d.raw_payload, Some(&mut d.extra_packets), &mut Vec::new(), &mut d.cancelled);
+            let kept = matches!(r, None | Some(V::Bool(_)));
+            apply(r, &mut d.packet_id, &mut d.raw_payload, Some(&mut d.extra_packets), &mut Vec::new(), &mut d.cancelled);
+            // To clients of its own version the server sends its packet or nothing: a changed one goes as an extra.
+            if !kept && !d.cancelled && j.get_version() == VERSIONS[VERSIONS.len() - 1].1 {
+                d.extra_packets.insert(0, RawPacket { packet_id: d.packet_id, payload: d.raw_payload.clone() });
+                d.cancelled = true;
+            }
             e.set_packet_sent(d)?;
         }
         EARLY_RECEIVED => {
             let mut d = e.get_java_connection_packet_received()?;
             let r = look("pkt.in", &[(d.connection_id as i64).into(), V::Null, join(d.packet_id, &d.raw_payload), phase(d.state), number(d.version)]);
-            apply(r, false, &mut d.packet_id, &mut d.raw_payload, None, &mut d.answers, &mut d.cancelled);
+            apply(r, &mut d.packet_id, &mut d.raw_payload, None, &mut d.answers, &mut d.cancelled);
             e.set_java_connection_packet_received(&d)?;
         }
         EARLY_SENT => {
             let mut d = e.get_java_connection_packet_sent()?;
             let r = look("pkt.out", &[(d.connection_id as i64).into(), V::Null, join(d.packet_id, &d.raw_payload), phase(d.state), number(d.version)]);
-            apply(r, false, &mut d.packet_id, &mut d.raw_payload, Some(&mut d.extra_packets), &mut d.answers, &mut d.cancelled);
+            apply(r, &mut d.packet_id, &mut d.raw_payload, Some(&mut d.extra_packets), &mut d.answers, &mut d.cancelled);
             e.set_java_connection_packet_sent(&d)?;
         }
         _ => return Ok(false),

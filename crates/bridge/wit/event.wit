@@ -784,6 +784,16 @@ interface event {
         cancelled: bool
     }
 
+    /// Play packets on their way to one player, shown together: asking once per packet costs a wait
+    /// per packet, which a busy connection cannot afford.
+    record packets-sent-event {
+        player: player,
+        packets: list<raw-packet>,
+        /// For each packet what goes in its place, in the client's format: nothing at all to drop it.
+        /// Packets without an entry go as they are.
+        replaced: list<option<list<raw-packet>>>
+    }
+
     /// A Java packet from a client below `CURRENT_MC_VERSION` before play, in the client's format.
     record java-connection-packet-received-event {
         connection-id: u64,
@@ -3374,6 +3384,7 @@ interface event {
         raid-stop,
         raid-trigger,
         lightning-strike,
+        packets-sent,
     }
 
     resource event {
@@ -4234,5 +4245,8 @@ interface event {
 
         get-lightning-strike: func() -> result<lightning-strike-event>;
         set-lightning-strike: func(data: lightning-strike-event) -> result;
+
+        get-packets-sent: func() -> result<packets-sent-event>;
+        set-packets-sent: func(data: packets-sent-event) -> result;
     }
 }

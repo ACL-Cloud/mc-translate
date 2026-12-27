@@ -89,7 +89,7 @@ def lines(d):
         for n, got in x['got'].items():
             # One message of several lines or several messages: the same on the screen.
             got = teams(got)
-            if 'betterrtp' in d: got = [re.sub(r'\bx=-?\d+ y=-?\d+ z=-?\d+', 'x=N y=N z=N', l) for l in got] # places drawn at random
+            if 'betterrtp' in d: got = [re.sub(r'(Queue Available(?:\^\[[\d;]*m)*: )\d+', r'\1N', re.sub(r'(?:\b|(?<=\dm))x=-?\d+ y=-?\d+ z=-?\d+', 'x=N y=N z=N', l)) for l in got] # places drawn at random, and how many it has found so far
             if 'coreprotect' in d: got = [re.sub(r'\d+ items? in queue', 'N items in queue', re.sub(r'\d+\.\d+/m ago', 'N/m ago', re.sub(r'\(x-?\d/y11\d/z-?\d/world\)', 'SPAWN', l))) for l in got] # joined at a random place around the first point
             if '/graves' in d: got = [re.sub(r'(\| ).*?3(\^\[[\d;]*m)?h.*|(\| ).*?2(\^\[[\d;]*m)?h.*59.*', '| 3h', l) if 'LABEL' in l else l for l in got] # what is left of three hours, to the second
             if '/citizens' in d: got = [re.sub(r'(^TEAM .*\[).*"ID".*\]', r'\1"ID"]', l).replace('["Bob", "Joe"]', '["Joe", "Bob"]') for l in got] # in any order, without the names the NPC no longer has
@@ -103,11 +103,10 @@ def lines(d):
             if 'libsdisguises' in d: got = [re.sub(r'^CHAT (?=.*Currently disguised)', 'ACTIONBAR ', re.sub(r'(§L§D|\\u00a7L\\u00a7D)(?:(?:§|\\u00a7)\w)+', r'\1ID', l)) for l in got] # the same, and hidden names drawn at random
             if 'viabackwards' in d or 'viarewind' in d: # entity number; place of the first entry, drawn at random; the same sentence sent whole or in parts
                 got = [re.sub(r"^CHAT chat\.type\.text\['(\w+)', '(.*)'\]$", r"CHAT %s['<\1> \2']", re.sub(r'^(JOIN) \d+', r'\1', re.sub(r'^POS \[-?\d\.\d, .*', 'POS at the start', l))) for l in got]
-            if 'betterrtp' in d: got = [re.sub(r'^SUBTITLE x=.*', 'SUBTITLE the place, drawn at random', l) for l in got]
             if 'clickvillagers' in d: got = [re.sub(r'^CHAT (?=.*picked up a villager)', 'ACTIONBAR ', l) for l in got] # the same
             if 'auraskills' in d: got = [re.sub(r'^CHAT (?=.*❤.* Mana)', 'ACTIONBAR ', l) for l in got] # above the hotbar for the player: the original server may send it as a chat message marked so, which the robot does not tell apart
             if 'tab-reborn' in d: got = [re.sub(r'(Time|Date) [^\\]*', 'CLOCK', re.sub(r'>> (\^\[[\d;]*m)*\w*_?', '>> TYPED', l)) if l.startswith('TABLIST') else l for l in got] # typed letter by letter, and time and date in turn, without end
-            if 'lagfixer' in d: got = [re.sub(r'(?<=\dm)\d+', 'N', l) if re.search('Chunks|Entities|Creatures|Items|Tile entities', l) else l for l in got] # what happens to live around the players
+            if 'lagfixer' in d: got = [re.sub(r'(?<=\dm)\d+(?![\d.])', 'N', l) if re.search('Chunks|Entities|Creatures|Items|Tile entities', l) else l for l in got] # what happens to live around the players
             if 'npc-plugin' in d: # hidden team names drawn at random; a name shown empty and filled in the same instant
                 got = [re.sub(r'\["(?:(?:§|\\u00a7)\w)+"\]', '["ID"]', l) for l in got if not (re.fullmatch(r'LISTED \S+ ', l) and any(o.startswith(l) and o != l for o in got))]
             if 'lagfixer' in d: got = [re.sub(r'(?<=\dm)(?!0(\.0)?\^)\d+(\.\d+)?', 'N', l) if re.search('Tps|Mspt|Memory|Cpu', l) else l for l in got] # load of the machine

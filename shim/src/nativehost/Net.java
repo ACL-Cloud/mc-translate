@@ -75,7 +75,7 @@ public final class Net {
         if (server == null) { if (!Skins.any()) return; open(); }
         boolean want = Skins.any() || !ChannelInitializeListenerHolder.getListeners().isEmpty() || server.pipeline().names().size() > server.own;
         for (Client c : CLIENTS.values()) want |= c.pipeline().names().size() > c.own;
-        if (want) { on = true; Host.cast("packets"); }
+        if (want) { on = true; Host.cast("packets", true); }
     }
 
     private static Object told;
@@ -151,7 +151,7 @@ public final class Net {
         if (c != null) { CLIENTS.remove(c.id); c.gone = true; c.close(); }
     }
 
-    /** pkt.in / pkt.out: connection, player or null, bytes, state. Answer: true to keep, null to drop, or the packets to use instead. */
+    /** pkt.in / pkt.out: connection, player or null, bytes, state. Answer: true to keep, null to drop, or the packets to use instead. pkt.all: several packets out, one answer each. */
     private static final java.util.Set<String> SHOWN = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private static final boolean DEBUG = Boolean.getBoolean("nativehost.net") || new java.io.File(Main.pluginsDir, ".show-packets").exists();
     static Object packet(boolean in, List<Object> a) {
@@ -176,6 +176,11 @@ public final class Net {
             if (!state.equals("handshake")) c.pass(true, c.hello(((Number) a.get(4)).intValue(), state.equals("status") ? 1 : 2));
         }
         c.who = (String) a.get(1);
+        if (a.get(2) instanceof List<?> several) {
+            List<Object> all = new ArrayList<>(several.size());
+            for (Object x : several) all.add(answer(in, a, (byte[]) x, c.pass(in, seen(in, a, (byte[]) x))));
+            return all;
+        }
         byte[] b = (byte[]) a.get(2);
         return answer(in, a, b, c.pass(in, seen(in, a, b)));
     }
@@ -199,12 +204,12 @@ public final class Net {
     static boolean packet(boolean in, List<Object> a, int request, java.util.function.Consumer<Object> done) {
         Client c = CLIENTS.get(((Number) a.get(0)).longValue());
         if (c == null || !c.begun || c.who == null || !c.who.equals(a.get(1))) return false;
-        byte[] b = (byte[]) a.get(2);
         c.eventLoop().execute(() -> {
-            Object out = true;
-            try { out = answer(in, a, b, c.go(in, seen(in, a, b), request)); }
-            catch (Throwable t) { Main.log.log(java.util.logging.Level.WARNING, "A packet was not shown to plugins", t); }
-            done.accept(out);
+            if (a.get(2) instanceof List<?> several) {
+                List<Object> all = new ArrayList<>(several.size());
+                for (Object x : several) all.add(c.look(in, a, (byte[]) x, request));
+                done.accept(all);
+            } else done.accept(c.look(in, a, (byte[]) a.get(2), request));
         });
         return true;
     }
@@ -325,6 +330,12 @@ public final class Net {
             pass(true, new byte[]{3});
             pass(false, new byte[]{3});
             pass(true, new byte[]{3});
+        }
+
+        /** On the loop of this connection: the answer for one packet. */
+        Object look(boolean in, List<Object> a, byte[] b, int request) {
+            try { return answer(in, a, b, go(in, seen(in, a, b), request)); }
+            catch (Throwable t) { Main.log.log(java.util.logging.Level.WARNING, "A packet was not shown to plugins", t); return true; }
         }
 
         /** On the loop of this connection. */
