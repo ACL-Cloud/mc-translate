@@ -1,0 +1,3 @@
+needs org/dynmap/bukkit/helper/v121_4/BukkitVersionHelperSpigot121_4
+presents 1.21.4 1.21.4-R0.1-SNAPSHOT 1.21.4-232-12d8fe0
+drop org/dynmap/bukkit/helper/v121_4/
