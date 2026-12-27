@@ -17,9 +17,12 @@ import org.bukkit.World;
 
 final class Sections extends AbstractBukkitGetBlocks<World, String> {
     // Different queues may hold independent views of the same chunk.
-    private static final class Gate { long generation; }
+    static final class Gate { long generation; }
     private static final Gate[] GATES = new Gate[1024];
     static { Arrays.setAll(GATES, i -> new Gate()); }
+    static Gate gate(String world, int x, int z) {
+        return GATES[Objects.hash(world, x, z) & (GATES.length - 1)];
+    }
     private final Gate gate;
     private final Fawe adapter;
     private final String world;
@@ -34,7 +37,7 @@ final class Sections extends AbstractBukkitGetBlocks<World, String> {
         world = level.getName();
         bx = x << 4;
         bz = z << 4;
-        gate = GATES[Objects.hash(world, x, z) & (GATES.length - 1)];
+        gate = gate(world, x, z);
         Arrays.fill(sectionLocks, gate);
     }
     private void refresh() {

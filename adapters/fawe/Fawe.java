@@ -59,11 +59,16 @@ public final class Fawe implements BukkitImplAdapter<LinTag<?>> {
     @Override public Collection<String> getRegisteredDefaultBlockStates() {
         return definitions.stream().map(d -> Blocks.text(d.normal)).toList();
     }
+    private static <T> List<T> mutable(List<String> values, java.util.function.Function<String,T> fn) {
+        var result = new ArrayList<T>(values.size());
+        for (String value : values) result.add(fn.apply(value));
+        return result;
+    }
     private static Property<?> property(String name, List<String> values) {
-        if (values.contains("true") && values.contains("false")) return new BooleanProperty(name, values.stream().map(Boolean::valueOf).collect(java.util.stream.Collectors.toCollection(ArrayList::new)));
-        if (values.getFirst().matches("-?[0-9]+")) return new IntegerProperty(name, values.stream().map(Integer::parseInt).collect(java.util.stream.Collectors.toCollection(ArrayList::new)));
+        if (values.contains("true") && values.contains("false")) return new BooleanProperty(name, mutable(values, Boolean::valueOf));
+        if (values.getFirst().matches("-?[0-9]+")) return new IntegerProperty(name, mutable(values, Integer::parseInt));
         if (name.endsWith("facing") || name.equals("vertical_direction"))
-            return new DirectionalProperty(name, values.stream().map(s -> Direction.valueOf(s.toUpperCase(Locale.ROOT))).collect(java.util.stream.Collectors.toCollection(ArrayList::new)));
+            return new DirectionalProperty(name, mutable(values, s -> Direction.valueOf(s.toUpperCase(Locale.ROOT))));
         return new EnumProperty(name, new ArrayList<>(values));
     }
     @Override public Map<String,Property<?>> getProperties(BlockType type) {

@@ -1,6 +1,8 @@
 package nativehost;
 
+import com.sk89q.worldedit.WorldEditException;
 import com.sk89q.worldedit.internal.wna.WorldNativeAccess;
+import com.sk89q.worldedit.world.block.BlockStateHolder;
 import com.sk89q.worldedit.math.BlockVector3;
 import com.sk89q.worldedit.util.SideEffect;
 import com.sk89q.worldedit.util.SideEffectSet;
@@ -37,6 +39,13 @@ final class Access implements WorldNativeAccess<String, BlockState, BlockVector3
         Host.call("b.setnbt", world, x, y, z, java.util.Arrays.copyOfRange(data, 2, data.length));
     }
 
+    @Override public <B extends BlockStateHolder<B>> boolean setBlock(BlockVector3 pos, B block, SideEffectSet effects) throws WorldEditException {
+        var gate = Sections.gate(world, pos.x() >> 4, pos.z() >> 4);
+        synchronized (gate) {
+            try { return WorldNativeAccess.super.setBlock(pos, block, effects); }
+            finally { gate.generation++; }
+        }
+    }
     public String getChunk(int x, int z) { return world; }
     public BlockState toNative(BlockState state) { return state; }
     public BlockVector3 getPosition(int x, int y, int z) { return BlockVector3.at(x, y, z); }
