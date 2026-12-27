@@ -50,6 +50,8 @@ enabled = false
 enabled = false
 [update_checker]
 enabled = false
+[commands.essentials]
+enabled = false
 [plugins]
 ask_permission_confirmation = false
 ''')

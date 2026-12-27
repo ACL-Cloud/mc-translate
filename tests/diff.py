@@ -11,7 +11,8 @@ def norm(l):
     if '<--[HERE]' in l: l = re.sub(r'\^\[[\d;]*m', '', l)
     l = l.replace('26.4.1-91-3e9f980', 'BUILD').replace('26.4.1-91-native', 'BUILD').replace('^[m', '').replace('^[38;2;255;255;255m', '')
     # Names and ids made at random.
-    l = re.sub(r'(§[0-9a-fk-or]){6,}|\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b', 'ID', l)
+    l = re.sub(r'(§[0-9a-fk-or]){6,}|(?<![0-9a-f])[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{8,12}\b', 'ID', l)
+    l = re.sub(r'(Unique id:\W+(?:\^\[[\d;]*m\W*)*ID\W+(?:\^\[[\d;]*m\W*)*?(?:\^\[[\d;]*m)?)[0-9a-f]{4}\b', r'\1ID', l)
     l = re.sub(r'\b([A-Z]\w+@)[0-9a-f]{5,8}\b', r'\1ID', l)
     l = re.sub(r'(/mv confirm )\d+', r'\1N', l)
     # Animals and mobs of the ground around the arena, which is not the same on both servers.
@@ -23,7 +24,7 @@ def norm(l):
     if l.count('38;2;') > 60: l = re.sub(r'38;2;[\d;]+m', '#', l)
     if l.startswith('SCORE'): l = re.sub(r'\b\d+\b', 'N', l)
     l = re.sub(r'\b\d{1,2}:\d\d(:\d\d)?( ?[AP]M)?\b|\d{4}-\d\d-\d\d|\d+/\d+/\d+', 'TIME', l)
-    l = re.sub(r'(?:\b|(?<=\dm))\d+(,\d{3})*(\.\d+)? ?(ms|MB|MiB|GB|secs?|seconds?|minutes?|s)\b', 'T', l)
+    l = re.sub(r'(?:\b|(?<=\dm))\d+(,\d{3})*(\.\d+)? ?(ms|MB|MiB|GB|secs?|seconds?|min|minutes?|s)\b', 'T', l)
     l = re.sub(r'\bT( T)+\b', 'T', l); l = re.sub(r'(January|December) \d+, \d{4}', 'DATE', l); l = re.sub(r'\bTIME [AP]M\b', 'TIME', l)
     # Colours that move along a text, and a name being typed.
     if l.startswith('TABLIST'): l = re.sub(r'>> \w*_?(?=N?alice|N?bob)', '>> ', re.sub(r'\^\[#', '', re.sub(r'\^\[Nm', '', re.sub(r'\d+', 'N', l))))
@@ -38,6 +39,7 @@ def lines(d):
         for n, got in x['got'].items():
             # One message of several lines or several messages: the same on the screen.
             if 'betterrtp' in d: got = [re.sub(r'\bx=-?\d+ y=-?\d+ z=-?\d+', 'x=N y=N z=N', l) for l in got] # places drawn at random
+            if 'pvpmanager' in d: got = [re.sub(r'(BOSSBAR progress) .*|\d+ (min|sec)\w* ?', r'\1 ', l) for l in got] # time left of a protection
             seen = [y for l in got for y in (['CHAT ' + z for z in l[5:].split('\\n')] if l.startswith('CHAT ') else [l])]
             for l in dict.fromkeys(map(norm, seen)):
                 # Drawn again with nothing new on the screen: animations do it at their own pace.

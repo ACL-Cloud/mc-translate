@@ -6161,6 +6161,44 @@ index 0000000..2270da5
 +				&& (bounds[1].isEmpty() || number <= Double.parseDouble(bounds[1]));
 +	}
 +}
+diff --git a/src/main/java/org/mockbukkit/mockbukkit/command/VanillaCommandWrapperMock.java b/src/main/java/org/mockbukkit/mockbukkit/command/VanillaCommandWrapperMock.java
+index e075a73..0d3f3b0 100644
+--- a/src/main/java/org/mockbukkit/mockbukkit/command/VanillaCommandWrapperMock.java
++++ b/src/main/java/org/mockbukkit/mockbukkit/command/VanillaCommandWrapperMock.java
+@@ -53,11 +53,32 @@ public class VanillaCommandWrapperMock extends BukkitCommand
+ 		}
+ 		catch (CommandSyntaxException e)
+ 		{
+-			sender.sendMessage(MessageComponentSerializer.message().deserialize(e.getRawMessage()));
++			sender.sendMessage(explain(e));
+ 		}
+ 		return true;
+ 	}
+ 
++	/** The error and the place it happened at, drawn as the game does. */
++	private static net.kyori.adventure.text.Component explain(CommandSyntaxException e)
++	{
++		var red = net.kyori.adventure.text.format.NamedTextColor.RED;
++		var out = net.kyori.adventure.text.Component.text().append(net.kyori.adventure.text.Component.empty().color(red)
++				.append(MessageComponentSerializer.message().deserialize(e.getRawMessage())));
++		String input = e.getInput();
++		if (input == null || e.getCursor() < 0) return out.build();
++		int at = Math.min(input.length(), e.getCursor());
++		var place = net.kyori.adventure.text.Component.text().color(net.kyori.adventure.text.format.NamedTextColor.GRAY)
++				.clickEvent(net.kyori.adventure.text.event.ClickEvent.suggestCommand("/" + input));
++		if (at > 10) place.append(net.kyori.adventure.text.Component.text("..."));
++		place.append(net.kyori.adventure.text.Component.text(input.substring(Math.max(0, at - 10), at)));
++		if (at < input.length())
++		{
++			place.append(net.kyori.adventure.text.Component.text(input.substring(at), red, net.kyori.adventure.text.format.TextDecoration.UNDERLINED));
++		}
++		place.append(net.kyori.adventure.text.Component.translatable("command.context.here", red, net.kyori.adventure.text.format.TextDecoration.ITALIC));
++		return out.appendNewline().append(place).build();
++	}
++
+ 	@Override
+ 	public List<String> tabComplete(CommandSender sender, String alias, String[] args, Location location) throws IllegalArgumentException
+ 	{
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/command/brigadier/PaperCommandsMock.java b/src/main/java/org/mockbukkit/mockbukkit/command/brigadier/PaperCommandsMock.java
 index ec1404f..ed3d491 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/command/brigadier/PaperCommandsMock.java
@@ -13229,7 +13267,7 @@ index 8e6361e..60fbf73 100644
  	}
  
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/inventory/InventoryViewMock.java b/src/main/java/org/mockbukkit/mockbukkit/inventory/InventoryViewMock.java
-index ea43f5e..f785c06 100644
+index ea43f5e..1884707 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/inventory/InventoryViewMock.java
 +++ b/src/main/java/org/mockbukkit/mockbukkit/inventory/InventoryViewMock.java
 @@ -11,7 +11,6 @@ import org.bukkit.inventory.ItemStack;
@@ -13240,7 +13278,7 @@ index ea43f5e..f785c06 100644
  
  import java.util.function.Predicate;
  
-@@ -20,6 +19,7 @@ import java.util.function.Predicate;
+@@ -20,12 +19,15 @@ import java.util.function.Predicate;
   */
  public abstract class InventoryViewMock implements InventoryView
  {
@@ -13248,7 +13286,39 @@ index ea43f5e..f785c06 100644
  
  	private Inventory topInventory;
  	private Inventory bottomInventory;
-@@ -186,14 +186,7 @@ public abstract class InventoryViewMock implements InventoryView
+ 	private HumanEntity player;
+ 	private InventoryType type;
++	private static final LegacyComponentSerializer LEGACY = LegacyComponentSerializer.builder().character('§').hexColors().useUnusualXRepeatedCharacterHexFormat().build();
+ 	private String name;
++	private net.kyori.adventure.text.Component title;
+ 	private final String originalTitle;
+ 	private @Nullable Predicate<? super HumanEntity> validator;
+ 
+@@ -41,7 +43,8 @@ public abstract class InventoryViewMock implements InventoryView
+ 	{
+ 		this.player = player;
+ 		this.type = type;
+-		this.name = LegacyComponentSerializer.legacySection().serialize((top instanceof InventoryMock inventoryMock ? inventoryMock.getTitle() : type.defaultTitle()));
++		this.title = top instanceof InventoryMock inventoryMock ? inventoryMock.getTitle() : type.defaultTitle();
++		this.name = LEGACY.serialize(this.title);
+ 		this.originalTitle = name;
+ 		topInventory = top;
+ 		bottomInventory = bottom;
+@@ -150,6 +153,13 @@ public abstract class InventoryViewMock implements InventoryView
+ 		Preconditions.checkArgument(this.getPlayer() instanceof Player, "NPCs are not currently supported for this function");
+ 		Preconditions.checkArgument(this.getTopInventory().getType().isCreatable(), "Only creatable inventories can have their title changed");
+ 		this.name = title;
++		this.title = LEGACY.deserialize(title);
++	}
++
++	@Override
++	public net.kyori.adventure.text.@NotNull Component title()
++	{
++		return this.title;
+ 	}
+ 
+ 	@Override
+@@ -186,14 +196,7 @@ public abstract class InventoryViewMock implements InventoryView
  			return;
  		}
  
@@ -13264,7 +13334,7 @@ index ea43f5e..f785c06 100644
  	}
  
  	@Override
-@@ -210,13 +203,16 @@ public abstract class InventoryViewMock implements InventoryView
+@@ -210,13 +213,16 @@ public abstract class InventoryViewMock implements InventoryView
  			return getTopInventory().getItem(slot);
  		}
  
@@ -13286,7 +13356,7 @@ index ea43f5e..f785c06 100644
  	}
  
  	@Override
-@@ -403,14 +399,15 @@ public abstract class InventoryViewMock implements InventoryView
+@@ -403,14 +409,15 @@ public abstract class InventoryViewMock implements InventoryView
  	@Override
  	public boolean setProperty(@NotNull InventoryView.Property prop, int value)
  	{
@@ -15774,10 +15844,10 @@ index 0000000..b9fa0c3
 +}
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/inventory/data/Special.java b/src/main/java/org/mockbukkit/mockbukkit/inventory/data/Special.java
 new file mode 100644
-index 0000000..94cd407
+index 0000000..ac3c4e5
 --- /dev/null
 +++ b/src/main/java/org/mockbukkit/mockbukkit/inventory/data/Special.java
-@@ -0,0 +1,273 @@
+@@ -0,0 +1,318 @@
 +package org.mockbukkit.mockbukkit.inventory.data;
 +
 +import static org.mockbukkit.mockbukkit.inventory.data.ItemData.*;
@@ -15795,7 +15865,7 @@ index 0000000..94cd407
 +import org.mockbukkit.mockbukkit.profile.PlayerProfileMock;
 +
 +@SuppressWarnings("deprecation")
-+final class Special {
++public final class Special {
 +    private static final List<String> SHAPES=List.of("small_ball","large_ball","star","creeper","burst");
 +    private static final List<String> SLOTS=List.of("mainhand","offhand","feet","legs","chest","head","body","saddle");
 +    static Object effect(PotionEffect e) {
@@ -15899,8 +15969,14 @@ index 0000000..94cd407
 +                }
 +                c.put("container",entries);
 +            }
++            var tag=fields();
 +            if(state instanceof org.bukkit.block.TileState tile && tile.getPersistentDataContainer() instanceof PersistentDataContainerMock p && !p.isEmpty())
-+                c.put("block_entity_data",fields("id",state.getType().getKey().toString(),"PublicBukkitValues",p.serialize()));
++                tag.put("PublicBukkitValues",p.serialize());
++            if(state instanceof org.bukkit.block.CreatureSpawner s) spawner(s,tag);
++            if(!tag.isEmpty()) {
++                tag.put("id",type==Material.SPAWNER?"minecraft:mob_spawner":state.getType().getKey().toString());
++                c.put("block_entity_data",tag);
++            }
 +        }
 +        if(m instanceof ArmorStandMetaMock a && (a.hasNoBasePlate() || a.shouldShowArms() || a.isInvisible() || a.isSmall() || a.isMarker()))
 +            c.put("entity_data",fields("id","minecraft:armor_stand","NoBasePlate",bit(a.hasNoBasePlate()),"ShowArms",bit(a.shouldShowArms()),
@@ -15922,6 +15998,41 @@ index 0000000..94cd407
 +                "equip_on_interact",bit(e.isEquipOnInteract()),"can_be_sheared",bit(e.canBeSheared()),
 +                "shearing_sound",e.getShearingSound()==null?null:e.getShearingSound().getKey().toString()));
 +        }
++    }
++
++    /** Saves what a spawner makes and how often, under the names of the game. */
++    public static void spawner(org.bukkit.block.CreatureSpawner s,Map<String,Object> tag) {
++        if(s.getSpawnedType()!=null) {
++            var data=map(tag.computeIfAbsent("SpawnData",k->fields()));
++            var entity=map(data.computeIfAbsent("entity",k->fields()));
++            // Another kind keeps nothing of the old one.
++            if(!s.getSpawnedType().getKey().toString().equals(entity.get("id"))) data.put("entity",fields("id",s.getSpawnedType().getKey().toString()));
++        }
++        tag.put("Delay",(short)s.getDelay());
++        tag.put("MinSpawnDelay",(short)s.getMinSpawnDelay());
++        tag.put("MaxSpawnDelay",(short)s.getMaxSpawnDelay());
++        tag.put("SpawnCount",(short)s.getSpawnCount());
++        tag.put("MaxNearbyEntities",(short)s.getMaxNearbyEntities());
++        tag.put("RequiredPlayerRange",(short)s.getRequiredPlayerRange());
++        tag.put("SpawnRange",(short)s.getSpawnRange());
++    }
++
++    public static void spawner(Map<String,Object> tag,org.bukkit.block.CreatureSpawner s) {
++        if(map(map(tag.get("SpawnData")).get("entity")).get("id") instanceof String id) {
++            var type=Registry.ENTITY_TYPE.get(key(id));
++            if(type!=null) s.setSpawnedType(type);
++        }
++        // The longest wait first: it may never be under the shortest one.
++        if(tag.containsKey("MaxSpawnDelay") && tag.containsKey("MinSpawnDelay")) {
++            s.setMinSpawnDelay(0);
++            s.setMaxSpawnDelay(Math.max(1,num(tag.get("MaxSpawnDelay"))));
++            s.setMinSpawnDelay(num(tag.get("MinSpawnDelay")));
++        }
++        if(tag.containsKey("Delay")) s.setDelay(num(tag.get("Delay")));
++        if(tag.containsKey("SpawnCount")) s.setSpawnCount(num(tag.get("SpawnCount")));
++        if(tag.containsKey("MaxNearbyEntities")) s.setMaxNearbyEntities(num(tag.get("MaxNearbyEntities")));
++        if(tag.containsKey("RequiredPlayerRange")) s.setRequiredPlayerRange(num(tag.get("RequiredPlayerRange")));
++        if(tag.containsKey("SpawnRange")) s.setSpawnRange(num(tag.get("SpawnRange")));
 +    }
 +
 +    static void read(ItemMetaMock m,Material type,String name,Object v) {
@@ -15998,6 +16109,10 @@ index 0000000..94cd407
 +                    var state=a.getBlockState();
 +                    if(name.equals("container") && state instanceof Container box) {
 +                        for(Object entry:list(v)) box.getInventory().setItem(num(map(entry).get("slot")),nested(map(entry).get("item")));
++                        a.setBlockState(state);
++                    }
++                    if(state instanceof org.bukkit.block.CreatureSpawner spawner && name.equals("block_entity_data")) {
++                        spawner(d,spawner);
 +                        a.setBlockState(state);
 +                    }
 +                    if(state instanceof org.bukkit.block.TileState tile && d.containsKey("PublicBukkitValues")) {
