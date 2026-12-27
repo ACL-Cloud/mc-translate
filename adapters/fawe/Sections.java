@@ -63,6 +63,7 @@ final class Sections extends AbstractBukkitGetBlocks<World, String> {
         synchronized (gate) { refresh(); return super.loadIfPresent(layer); }
     }
     @Override public char get(int x, int y, int z) {
+        if (y < minHeight || y > maxHeight) return defaultOrdinal();
         return load(y >> 4)[(y & 15) << 8 | (z & 15) << 4 | (x & 15)];
     }
     @Override public boolean hasSection(int layer) {

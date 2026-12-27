@@ -37,8 +37,12 @@ public final class Fawe implements BukkitImplAdapter<LinTag<?>> {
 
     BlockState state(int id) {
         return states.computeIfAbsent(id, key -> {
-            try { return BlockState.get(Blocks.text(key)); }
-            catch (Exception e) { throw new IllegalArgumentException(Blocks.text(key), e); }
+            try {
+                var state = BlockState.get(Blocks.text(key));
+                // FAWE installs the tile reader lazily on the first material lookup.
+                state.getMaterial();
+                return state;
+            } catch (Exception e) { throw new IllegalArgumentException(Blocks.text(key), e); }
         });
     }
     int id(BlockState state) {
@@ -56,11 +60,11 @@ public final class Fawe implements BukkitImplAdapter<LinTag<?>> {
         return definitions.stream().map(d -> Blocks.text(d.normal)).toList();
     }
     private static Property<?> property(String name, List<String> values) {
-        if (values.contains("true") && values.contains("false")) return new BooleanProperty(name, values.stream().map(Boolean::valueOf).toList());
-        if (values.getFirst().matches("-?[0-9]+")) return new IntegerProperty(name, values.stream().map(Integer::parseInt).toList());
+        if (values.contains("true") && values.contains("false")) return new BooleanProperty(name, values.stream().map(Boolean::valueOf).collect(java.util.stream.Collectors.toCollection(ArrayList::new)));
+        if (values.getFirst().matches("-?[0-9]+")) return new IntegerProperty(name, values.stream().map(Integer::parseInt).collect(java.util.stream.Collectors.toCollection(ArrayList::new)));
         if (name.endsWith("facing") || name.equals("vertical_direction"))
-            return new DirectionalProperty(name, values.stream().map(s -> Direction.valueOf(s.toUpperCase(Locale.ROOT))).toList());
-        return new EnumProperty(name, values);
+            return new DirectionalProperty(name, values.stream().map(s -> Direction.valueOf(s.toUpperCase(Locale.ROOT))).collect(java.util.stream.Collectors.toCollection(ArrayList::new)));
+        return new EnumProperty(name, new ArrayList<>(values));
     }
     @Override public Map<String,Property<?>> getProperties(BlockType type) {
         var result = new LinkedHashMap<String,Property<?>>();
