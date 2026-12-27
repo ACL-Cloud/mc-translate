@@ -1,1 +1,3 @@
 needs com/comphenix/protocol/ProtocolLib
+drop com/comphenix/protocol/PacketTypeLookup$
+drop com/comphenix/protocol/injector/PacketFilterManager$

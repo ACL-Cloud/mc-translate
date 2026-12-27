@@ -23,10 +23,10 @@ class ClientboundPlayerChatPacket implements Frame {
     public int index;
     public WrappedMessageSignature signature;
     public String message="";
+    public Component unsignedContent;
     public java.time.Instant timestamp=java.time.Instant.EPOCH;
     public long salt;
     public List<Previous> previous=new ArrayList<>();
-    public Component unsignedContent;
     public int filter;
     public long[] mask=new long[0];
     public int chatType;
