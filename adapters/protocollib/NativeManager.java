@@ -1,6 +1,5 @@
 package com.comphenix.protocol;
 
-import com.comphenix.protocol.async.AsyncFilterManager;
 import com.comphenix.protocol.events.*;
 import com.comphenix.protocol.injector.PacketConstructor;
 import com.comphenix.protocol.injector.netty.WirePacket;
@@ -33,7 +32,7 @@ final class NativeManager implements ProtocolManager,Listener {
     private final Map<PacketType,List<PacketListener>> routes=new ConcurrentHashMap<>();
     private final Set<PacketType> warned=ConcurrentHashMap.newKeySet();
     private final Set<Channel> channels=ConcurrentHashMap.newKeySet();
-    private volatile AsyncFilterManager async;
+    private volatile NativeAsync async;
     private com.comphenix.protocol.scheduler.Task flushTask;
     private int tick;
     private volatile boolean closed;
@@ -121,7 +120,7 @@ final class NativeManager implements ProtocolManager,Listener {
     public boolean isClosed() { return closed; }
     public synchronized AsynchronousManager getAsynchronousManager() {
         if (async==null) {
-            var a=new AsyncFilterManager(ProtocolLibrary.getErrorReporter(),ProtocolLibrary.getScheduler());
+            var a=new NativeAsync(ProtocolLibrary.getErrorReporter(),ProtocolLibrary.getScheduler());
             a.setManager(this);
             flushTask=ProtocolLibrary.getScheduler().scheduleSyncRepeatingTask(()->a.sendProcessedPackets(++tick,true),1,1);
             async=a;
@@ -147,6 +146,7 @@ final class NativeManager implements ProtocolManager,Listener {
         event.setReadOnly(false);
         if (event.isCancelled()) return null;
         if (event.getAsyncMarker()!=null && async!=null && !event.getAsyncMarker().isAsyncCancelled()) {
+            if (!out) return async.receive(event);
             async.enqueueSyncPacket(event,event.getAsyncMarker()); return null;
         }
         return event.getPacket();

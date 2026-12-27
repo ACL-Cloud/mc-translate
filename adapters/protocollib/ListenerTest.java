@@ -63,7 +63,36 @@ public final class ListenerTest implements PacketListener {
             if (!manager.getSendingFilterTypes().contains(PacketType.Play.Server.SYSTEM_CHAT)) throw new AssertionError();
         } finally { manager.close(); channel.finishAndReleaseAll(); }
     }
+    private static void testAsync() throws Exception {
+        try (var worker=Executors.newSingleThreadExecutor()) {
+            var async=new NativeAsync(new com.comphenix.protocol.error.BasicErrorReporter(),null) {
+                Future<?> work;
+                public void enqueueSyncPacket(PacketEvent event,com.comphenix.protocol.async.AsyncMarker marker) {
+                    marker.incrementProcessingDelay();
+                    var copy=PacketEvent.fromSynchronous(event,marker);
+                    work=worker.submit(()->{
+                        if (copy.getPacket().getStrings().read(0).equals("stop")) copy.setCancelled(true);
+                        else copy.getPacket().getStrings().write(0,"changed");
+                        completeInbound(copy);
+                        if (!copy.isCancelled()) throw new AssertionError("Duplicate inbound delivery");
+                    });
+                }
+            };
+            async.setManager(new NativeManager());
+            for (String command:new String[]{"go","stop"}) {
+                PacketContainer packet=new PacketContainer(PacketType.Play.Client.CHAT_COMMAND);
+                packet.getStrings().write(0,command);
+                var event=PacketEvent.fromClient(async,packet,null,null,true);
+                event.setAsyncMarker(async.createAsyncMarker());
+                var result=async.receive(event);
+                async.work.get(2,TimeUnit.SECONDS);
+                if (command.equals("stop") ? result!=null : !result.getStrings().read(0).equals("changed"))
+                    throw new AssertionError("Async input");
+            }
+        }
+    }
     public static void run() throws Exception {
+        testAsync();
         testInjection();
         if (!PacketCommands.select("server","125-126").contains(PacketType.Play.Server.SYSTEM_CHAT) ||
             !PacketCommands.select("client","USE_ITEM").contains(PacketType.Play.Client.USE_ITEM)) throw new AssertionError();
