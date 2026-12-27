@@ -66,6 +66,8 @@ final class Human extends PlayerMock implements SkinnableEntity, EntityPacketTra
         var value = new Property(skin.name, skin.value, skin.signature);
         if (properties.containsEntry(skin.name, value)) return;
         properties.replaceValues(skin.name, List.of(value));
+        getPlayerProfile().setProperty(new com.destroystokyo.paper.profile.ProfileProperty(
+            skin.name, skin.value, skin.signature));
         unlinkAll(p -> {});
     }
 
@@ -110,7 +112,7 @@ final class Human extends PlayerMock implements SkinnableEntity, EntityPacketTra
         out.add(Packets.passengers(seat, id));
     }
     public void link(Player p) {
-        if (removed || !p.isOnline() || !viewers.add(p)) return;
+        if (removed || !p.isOnline() || viewers.contains(p)) return;
         Location at = getLocation();
         List<byte[]> out = new ArrayList<>();
         out.add(info());
@@ -124,6 +126,7 @@ final class Human extends PlayerMock implements SkinnableEntity, EntityPacketTra
             out.add(nameTag());
         }
         Packets.bundle(p, out);
+        viewers.add(p);
         if (npc.shouldRemoveFromTabList()) Bukkit.getScheduler().runTaskLater(
             net.citizensnpcs.api.CitizensAPI.getPlugin(), () -> {
                 if (viewers.contains(p) && p.isOnline()) Packets.send(p, Packets.forget(List.of(getUniqueId())));
@@ -174,6 +177,7 @@ final class Human extends PlayerMock implements SkinnableEntity, EntityPacketTra
     public void run() {
         if (removed) return;
         gravity();
+        if (viewers.isEmpty() && Bukkit.getOnlinePlayers().isEmpty()) return;
         Location at = getLocation();
         List<byte[]> out = new ArrayList<>();
         if (!at.equals(previous) || head != oldHead) {

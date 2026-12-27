@@ -4,10 +4,10 @@ import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.properties.Property;
 import java.util.function.Consumer;
 import org.bukkit.Bukkit;
-import org.bukkit.entity.Player;
+import org.bukkit.OfflinePlayer;
 
 public final class ProfileFetcher {
-    public static GameProfile profile(Player p) {
+    public static GameProfile profile(OfflinePlayer p) {
         var result = new GameProfile(p.getUniqueId(), p.getName());
         for (var prop : p.getPlayerProfile().getProperties())
             result.properties().put(prop.getName(), new Property(prop.getName(), prop.getValue(), prop.getSignature()));
@@ -15,8 +15,8 @@ public final class ProfileFetcher {
     }
 
     public static GameProfile local(String name) {
-        Player player = Bukkit.getPlayerExact(name);
-        if (player == null) return null;
+        OfflinePlayer player = Bukkit.getOfflinePlayerIfCached(name);
+        if (player == null || player.getName() == null) return null;
         GameProfile result = profile(player);
         return result.properties().containsKey("textures") ? result : null;
     }
