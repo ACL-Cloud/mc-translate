@@ -28,13 +28,13 @@ c lp group vip meta setprefix 10 "&6[VIP] " @2
 c lp user bob0 parent add vip @2
 c lp user bob0 info @2
 c lp group vip info
-b say /time query daytime
+b say /weather clear
 c lp user bob0 permission check minecraft.command.time @2
 c lp group vip permission info
 c lp user bob0 permission set minecraft.command.weather false
 c lp user bob0 permission info
 c lp user bob0 parent remove vip @2
-b say /time query daytime
+b say /weather clear
 c lp listgroups
 a say /lp user bob0 parent info
 a say /lp editor @4

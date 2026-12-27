@@ -99,7 +99,7 @@ public final class Prep {
             String n = q.pop();
             Info i = platform.get(n);
             // Parent outside of what we know: assume it is there.
-            if (i == null) { if (n.startsWith("java/lang/Object")) continue; return true; }
+            if (i == null) { if (n.startsWith("java/lang/Object") || field && n.startsWith("java/")) continue; return true; }
             if ((field ? i.fields : i.methods).contains(m)) return true;
             if (i.parent != null) q.add(i.parent);
             q.addAll(Arrays.asList(i.interfaces));

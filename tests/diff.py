@@ -10,6 +10,7 @@ def norm(l):
     # Errors of the game's own commands, in the colours of each server.
     if '<--[HERE]' in l: l = re.sub(r'\^\[[\d;]*m', '', l)
     l = l.replace('26.4.1-91-3e9f980', 'BUILD').replace('26.4.1-91-native', 'BUILD').replace('^[m', '').replace('^[38;2;255;255;255m', '')
+    l = re.sub(r'(?:\^\[[\d;]*m)+(\s+)(?=\^\[)', r'\1', l) # colour of a space
     # Names and ids made at random.
     l = re.sub(r'(§[0-9a-fk-or]){6,}|(?<![0-9a-f])[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{8,12}\b', 'ID', l)
     l = re.sub(r'(Unique id:\W+(?:\^\[[\d;]*m\W*)*ID\W+(?:\^\[[\d;]*m\W*)*?(?:\^\[[\d;]*m)?)[0-9a-f]{4}\b', r'\1ID', l)
@@ -20,7 +21,7 @@ def norm(l):
     if e and not (85 <= float(e[1]) <= 120 and 95 <= float(e[2]) <= 125 and 85 <= float(e[3]) <= 120): return ''
     # What the grass and leaves cleared away left on the ground.
     if e and l.startswith('ENT Some(Item)') and not (96 <= float(e[1]) <= 108 and 96 <= float(e[3]) <= 108): return ''
-    l = re.sub(r'runs/top/(paper|dev|native)/', '', l); l = re.sub(r'(Mob ID: \D*)\d+$', r'\1N', l)
+    l = re.sub(r'runs/top/(paper|dev|native)/', '', l); l = re.sub(r'(Mob ID: (?:\^\[[\d;]*m)*)\d+$', r'\1N', l)
     # A title centred around the time left, which depends on when the test ran.
     if '» Restarting in' in l: l = 'CHAT ' + re.sub(r'\d+[dhms]( and)? ?', '', l[5:]).strip()
     # Pictures drawn with coloured text move all the time.
@@ -35,14 +36,41 @@ def norm(l):
     l = re.sub(r'(\d+\.\d)\d+', r'\1', l)
     l = re.sub(r'(\d)\.0\b', r'\1', l).rstrip(); return '' if l == 'CHAT' else l
 
+def board(a):
+    """A side board drawn again as it was, or taken away and put back within an action: only what is on the screen in the end counts."""
+    if {l for x in a for g in x['got'].values() for l in g if l.startswith('BOARD at')} != {'BOARD at Sidebar'}: return
+    last = {}
+    for x in a:
+        for n, got in x['got'].items():
+            if not any(l.startswith('BOARD') for l in got): continue
+            title, up = was = last.get(n, (None, False))
+            for l in got:
+                if l == 'BOARD removed': up = False
+                elif l == 'BOARD at Sidebar': up = True
+                elif l.startswith('BOARD '): title = l
+            last[n] = title, up
+            got[:] = [l for l in got if not l.startswith('BOARD')]
+            if was != (title, up): got.append(f'{title} on screen' if up else 'BOARD removed')
+
+def flat(t, style=()):
+    """The pieces of a text as they are drawn, whatever way they are nested."""
+    if isinstance(t, str): return [(t, style)] if t else []
+    if isinstance(t, list): return [x for e in t for x in flat(e, style)]
+    style = tuple(sorted({**dict(style), **{k: v for k, v in t.items() if k not in ('text', 'extra')}}.items(), key=str))
+    return flat(t.get('text', ''), style) + flat(t.get('extra', []), style)
+
 def lines(d):
-    a = json.load(open(d + '/chat.json')); m = max([i for i, x in enumerate(a) if x['act'] == 'mark'], default=-1) + 1
+    a = json.load(open(d + '/chat.json')); board(a)
+    for x in a:
+        for got in x['got'].values(): got[:] = ['PING motd ' + repr(flat(json.loads(l[10:]))) if l.startswith('PING motd ') else l for l in got]
+    m = max([i for i, x in enumerate(a) if x['act'] == 'mark'], default=-1) + 1
     out = collections.defaultdict(list); shown = {}
     for i, x in enumerate(a[m:]):
         for n, got in x['got'].items():
             # One message of several lines or several messages: the same on the screen.
             if 'betterrtp' in d: got = [re.sub(r'\bx=-?\d+ y=-?\d+ z=-?\d+', 'x=N y=N z=N', l) for l in got] # places drawn at random
             if 'pvpmanager' in d: got = [re.sub(r'(BOSSBAR progress) .*|\d+ (min|sec)\w* ?', r'\1 ', l) for l in got] # time left of a protection
+            if 'lagfixer' in d: got = [re.sub(r'\d+(\.\d)?(?=\D*$)|\d+(?=\^\[[\d;]*m/)', 'N', l) if re.search('Tps|Mspt|Memory|Cpu', l) else l for l in got] # load of the machine
             seen = [y for l in got for y in (['CHAT ' + z for z in l[5:].split('\\n')] if l.startswith('CHAT ') else [l])]
             for l in dict.fromkeys(map(norm, seen)):
                 # Drawn again with nothing new on the screen: animations do it at their own pace.

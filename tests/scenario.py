@@ -37,7 +37,9 @@ else:
     open(d + '/pumpkin.toml', 'w').write(f'''seed = "{qalib.SEED}"
 spawn_protection = 0
 allow_flight = true
+use_favicon = false
 [networking.java]
+motd = "A Minecraft Server"
 address = "0.0.0.0:{PORT}"
 online_mode = false
 encryption = false
