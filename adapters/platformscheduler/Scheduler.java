@@ -1,7 +1,7 @@
-package com.loohp.interactivechat.libs.com.loohp.platformscheduler;
+package ROOT.com.loohp.platformscheduler;
 
-import com.loohp.interactivechat.libs.com.loohp.platformscheduler.platform.PlatformScheduler;
-import com.loohp.interactivechat.libs.com.loohp.platformscheduler.platform.bukkit.BukkitProvider;
+import ROOT.com.loohp.platformscheduler.platform.PlatformScheduler;
+import ROOT.com.loohp.platformscheduler.platform.bukkit.BukkitProvider;
 import java.util.concurrent.*;
 import org.bukkit.*;
 import org.bukkit.entity.Entity;
