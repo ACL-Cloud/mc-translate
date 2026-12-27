@@ -19,6 +19,7 @@ import org.bukkit.*;
 import org.bukkit.entity.*;
 import org.bukkit.event.*;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.server.PluginDisableEvent;
 import org.bukkit.plugin.Plugin;
 
@@ -31,6 +32,8 @@ final class NativeManager implements ProtocolManager,Listener {
     private final Set<PacketType> warned=ConcurrentHashMap.newKeySet();
     private final Set<Channel> channels=ConcurrentHashMap.newKeySet();
     private volatile AsyncFilterManager async;
+    private com.comphenix.protocol.scheduler.Task flushTask;
+    private int tick;
     private volatile boolean closed;
 
     NativeManager() {
@@ -64,7 +67,13 @@ final class NativeManager implements ProtocolManager,Listener {
     public Set<PacketType> getReceivingFilterTypes() { return filter(false); }
     @EventHandler(priority=EventPriority.LOWEST)
     public void join(PlayerJoinEvent e) { attach(e.getPlayer()); }
-    @EventHandler public void disable(PluginDisableEvent e) { removePacketListeners(e.getPlugin()); }
+    @EventHandler public void disable(PluginDisableEvent e) {
+        removePacketListeners(e.getPlugin());
+        if (async!=null && !closed) async.unregisterAsyncHandlers(e.getPlugin());
+    }
+    @EventHandler public void quit(PlayerQuitEvent e) {
+        if (async!=null && !closed) async.removePlayer(e.getPlayer());
+    }
     void start() {
         ChannelInitializeListenerHolder.addListener(INIT,c->{
             c.pipeline().addBefore("decoder",KEY+"-handshake",new ChannelInboundHandlerAdapter() {
@@ -100,13 +109,16 @@ final class NativeManager implements ProtocolManager,Listener {
         ChannelInitializeListenerHolder.removeListener(INIT);
         for (Channel c:channels) if (c.pipeline().get(KEY)!=null) c.pipeline().remove(KEY);
         channels.clear(); listeners.clear(); routes.clear();
+        if (flushTask!=null) flushTask.cancel();
         if (async!=null) async.cleanupAll();
     }
     public boolean isClosed() { return closed; }
     public synchronized AsynchronousManager getAsynchronousManager() {
         if (async==null) {
             var a=new AsyncFilterManager(ProtocolLibrary.getErrorReporter(),ProtocolLibrary.getScheduler());
-            a.setManager(this); async=a;
+            a.setManager(this);
+            flushTask=ProtocolLibrary.getScheduler().scheduleSyncRepeatingTask(()->a.sendProcessedPackets(++tick,true),1,1);
+            async=a;
         }
         return async;
     }
@@ -115,7 +127,7 @@ final class NativeManager implements ProtocolManager,Listener {
         boolean out=t.isServer();
         PacketEvent event=out ? PacketEvent.fromServer(this,packet,marker,p,filters)
                               : PacketEvent.fromClient(this,packet,marker,p,filters);
-        if (filters && async!=null && async.hasAsynchronousListeners(event)) event.setAsyncMarker(async.createAsyncMarker());
+        if (filters && p!=null && async!=null && async.hasAsynchronousListeners(event)) event.setAsyncMarker(async.createAsyncMarker());
         for (PacketListener l:routes.getOrDefault(t,List.of())) {
             boolean monitor=whitelist(l,out).getPriority()==ListenerPriority.MONITOR;
             if (!filters && !monitor) continue;
@@ -140,7 +152,7 @@ final class NativeManager implements ProtocolManager,Listener {
     }
     final class Hook extends ChannelDuplexHandler {
         private final Player player;
-        private boolean bypass;
+        private boolean bypass,inbound;
         private final boolean status;
         Hook(Player player) { this(player,false); }
         Hook(Player player,boolean status) { this.player=player; this.status=status; }
@@ -154,8 +166,12 @@ final class NativeManager implements ProtocolManager,Listener {
                 t=types.get(out?id:~id);
                 if (t==null || !routes.containsKey(t)) return msg;
                 PacketContainer packet=new PacketContainer(t,Frame.decode(t,b));
+                if (packet.getId()!=id) return msg;
                 PacketContainer result=dispatch(player,packet,null,true);
-                ByteBuf replacement=result==null ? null : Unpooled.wrappedBuffer(encode(result));
+                if (result==null) { original.release(); return null; }
+                byte[] data=encode(result);
+                ByteBuf replacement=Unpooled.wrappedBuffer(data);
+                if (ByteBufUtil.equals(original,replacement)) { replacement.release(); return msg; }
                 original.release();
                 return replacement;
             } catch (RuntimeException | LinkageError e) {
@@ -164,8 +180,12 @@ final class NativeManager implements ProtocolManager,Listener {
             }
         }
         public void channelRead(ChannelHandlerContext ctx,Object msg) {
-            Object value=process(msg,false);
-            if (value!=null) ctx.fireChannelRead(value);
+            boolean active=inbound;
+            inbound=true;
+            try {
+                Object value=process(msg,false);
+                if (value!=null) ctx.fireChannelRead(value);
+            } finally { inbound=active; }
         }
         public void write(ChannelHandlerContext ctx,Object msg,ChannelPromise promise) {
             Object value=process(msg,true);
@@ -176,6 +196,7 @@ final class NativeManager implements ProtocolManager,Listener {
         if (packet.getType().isServer()!=out) throw new IllegalArgumentException("Wrong packet direction");
         Channel c=Packets.channel(p);
         Runnable run=()->{
+            if (closed || !c.isActive()) return;
             PacketContainer result=dispatch(p,packet,marker,filters);
             if (result==null) return;
             byte[] data=encode(result);
@@ -186,8 +207,14 @@ final class NativeManager implements ProtocolManager,Listener {
                 else c.pipeline().fireChannelRead(Unpooled.wrappedBuffer(data));
             } finally { if (hook!=null) hook.bypass=false; }
         };
-        // Net collects writes during an intercepted frame as replacements in the same direction.
-        c.eventLoop().execute(run);
+        // The bridge accepts one inbound result. A listener can replace a cancelled input during that exchange.
+        if (!out && c.eventLoop().inEventLoop() && c.pipeline().get(KEY) instanceof Hook hook && hook.inbound) {
+            run.run();
+        } else {
+            if (!out && warned.add(packet.getType()))
+                ProtocolLibrary.getPlugin().getLogger().warning("Unsolicited inbound packets only reach the local pipeline. The bridge has no receive operation.");
+            c.eventLoop().execute(run);
+        }
     }
     public void sendServerPacket(Player p,PacketContainer packet) { sendServerPacket(p,packet,true); }
     public void sendServerPacket(Player p,PacketContainer packet,boolean filters) { sendServerPacket(p,packet,null,filters); }

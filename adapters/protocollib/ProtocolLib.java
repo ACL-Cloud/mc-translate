@@ -40,7 +40,7 @@ public class ProtocolLib extends JavaPlugin {
         getServer().getOnlinePlayers().forEach(manager::attach);
     }
     public void onDisable() { if (manager!=null) manager.close(); }
-    public void reloadConfig() { super.reloadConfig(); }
+    public void reloadConfig() { super.reloadConfig(); if (config!=null) config.reloadConfig(); }
     public Statistics getStatistics() { return null; }
     public ProtocolConfig getProtocolConfig() { return config; }
     public ProtocolScheduler getScheduler() { return scheduler; }

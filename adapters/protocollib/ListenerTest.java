@@ -2,39 +2,72 @@ package com.comphenix.protocol;
 
 import com.comphenix.protocol.events.*;
 import io.netty.buffer.*;
+import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.Arrays;
+import java.util.concurrent.*;
 import nativehost.Packets;
 import net.kyori.adventure.text.Component;
 import org.bukkit.plugin.Plugin;
 
 public final class ListenerTest implements PacketListener {
+    private final ListenerPriority priority;
+    private Thread thread;
+    private boolean observed;
+    private ListenerTest(ListenerPriority priority) { this.priority=priority; }
     public Plugin getPlugin() { return null; }
     public ListeningWhitelist getSendingWhitelist() {
-        return ListeningWhitelist.newBuilder().types(PacketType.Play.Server.SYSTEM_CHAT).build();
+        return ListeningWhitelist.newBuilder().types(PacketType.Play.Server.SYSTEM_CHAT,PacketType.Status.Server.SERVER_INFO)
+            .priority(priority).options(java.util.Set.of(ListenerOptions.ASYNC)).build();
     }
     public ListeningWhitelist getReceivingWhitelist() {
-        return ListeningWhitelist.newBuilder().types(PacketType.Play.Client.CHAT_COMMAND).build();
+        return ListeningWhitelist.newBuilder().types(PacketType.Play.Client.CHAT_COMMAND).priority(priority).build();
     }
-    public void onPacketSending(PacketEvent e) { e.getPacket().getBooleans().write(0,true); }
-    public void onPacketReceiving(PacketEvent e) { e.setCancelled(true); }
-    public static void run() {
+    public void onPacketSending(PacketEvent e) {
+        thread=Thread.currentThread();
+        if (e.getPacketType()==PacketType.Status.Server.SERVER_INFO) {
+            if (!e.isReadOnly()) e.getPacket().getServerPings().read(0).setPlayersOnline(42);
+        } else if (e.isReadOnly()) observed=e.getPacket().getBooleans().read(0);
+        else e.getPacket().getBooleans().write(0,true);
+    }
+    public void onPacketReceiving(PacketEvent e) {
+        if (!e.isReadOnly()) e.setCancelled(true); else if (!e.isCancelled()) throw new AssertionError();
+    }
+    public static void run() throws Exception {
         if (!PacketCommands.select("server","125-126").contains(PacketType.Play.Server.SYSTEM_CHAT) ||
             !PacketCommands.select("client","USE_ITEM").contains(PacketType.Play.Client.USE_ITEM)) throw new AssertionError();
         NativeManager manager=new NativeManager();
-        ListenerTest listener=new ListenerTest();
+        ListenerTest listener=new ListenerTest(ListenerPriority.NORMAL),monitor=new ListenerTest(ListenerPriority.MONITOR);
+        manager.addPacketListener(monitor); manager.addPacketListener(listener);
         manager.addPacketListener(listener);
-        var hook=manager.new Hook(null);
-        Component text=Component.text("hello");
-        ByteBuf before=Unpooled.wrappedBuffer(Packets.chat(text,false));
-        ByteBuf after=(ByteBuf)hook.process(before,true);
-        if (before.refCnt()!=0 || !Arrays.equals(ByteBufUtil.getBytes(after),Packets.chat(text,true))) throw new AssertionError();
-        after.release();
-        ByteBuf command=Unpooled.wrappedBuffer(new byte[]{7,1,65});
-        if (hook.process(command,false)!=null || command.refCnt()!=0) throw new AssertionError();
-        manager.removePacketListener(listener);
-        ByteBuf ignored=Unpooled.wrappedBuffer(new byte[]{7,1,65});
-        if (hook.process(ignored,false)!=ignored) throw new AssertionError();
-        ignored.release();
-        manager.close();
+        if (manager.getPacketListeners().size()!=2) throw new AssertionError();
+        EmbeddedChannel game=new EmbeddedChannel(manager.new Hook(null)),status=new EmbeddedChannel(manager.new Hook(null,true));
+        try (var executor=Executors.newSingleThreadExecutor()) {
+            Component text=Component.text("hello");
+            ByteBuf before=Unpooled.wrappedBuffer(Packets.chat(text,false));
+            executor.submit(()->game.writeOutbound(before)).get(10,TimeUnit.SECONDS);
+            ByteBuf after=game.readOutbound();
+            if (before.refCnt()!=0 || !Arrays.equals(ByteBufUtil.getBytes(after),Packets.chat(text,true))) throw new AssertionError();
+            if (!monitor.observed || listener.thread==Thread.currentThread()) throw new AssertionError();
+            after.release();
+            ByteBuf command=Unpooled.wrappedBuffer(new byte[]{7,1,65});
+            if (game.writeInbound(command) || command.refCnt()!=0) throw new AssertionError();
+            ByteBuf unknown=Unpooled.wrappedBuffer(new byte[]{28,42});
+            if (!game.writeInbound(unknown) || game.readInbound()!=unknown) throw new AssertionError();
+            unknown.release();
+            ByteBuf bundle=Unpooled.wrappedBuffer(new byte[]{0});
+            if (!game.writeOutbound(bundle) || game.readOutbound()!=bundle) throw new AssertionError();
+            bundle.release();
+            status.writeOutbound(Unpooled.wrappedBuffer(new byte[]{0,2,123,125}));
+            ByteBuf response=status.readOutbound();
+            response.skipBytes(1);
+            var ping=(PacketContainer.fromPacket(PacketContainer.deserializeFromBuffer(PacketType.Status.Server.SERVER_INFO,response)));
+            if (ping.getServerPings().read(0).getPlayersOnline()!=42) throw new AssertionError();
+            response.release();
+            manager.removePacketListener(listener);
+            manager.removePacketListener(monitor);
+            ByteBuf ignored=Unpooled.wrappedBuffer(new byte[]{7,1,65});
+            if (!game.writeInbound(ignored) || game.readInbound()!=ignored) throw new AssertionError();
+            ignored.release();
+        } finally { game.finishAndReleaseAll(); status.finishAndReleaseAll(); manager.close(); }
     }
 }
