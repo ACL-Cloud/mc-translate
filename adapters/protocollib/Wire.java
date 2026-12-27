@@ -127,6 +127,29 @@ public class Wire {
         final byte[] raw;
         Original(String json,byte[] raw) { super(fromJson(json).getHandle()); component=getHandle(); this.raw=raw; }
     }
+    WrappedComponentStyle style(WrappedComponentStyle style) {
+        try {
+            if (read) return WrappedComponentStyle.fromJson(tag(new ByteBufInputStream(b),b.readUnsignedByte(),0));
+            Object value=jsonValue(style.getJson());
+            if (!(value instanceof Map<?,?>)) throw new IllegalArgumentException("Expected style compound");
+            @SuppressWarnings("unchecked") var compound=(Map<String,Object>)value;
+            b.writeBytes(nativehost.Nbt.encode(compound,false));
+            return style;
+        } catch (IOException e) { throw new UncheckedIOException(e); }
+    }
+    private Object jsonValue(JsonElement json) {
+        if (json.isJsonObject()) {
+            var result=new LinkedHashMap<String,Object>();
+            json.getAsJsonObject().asMap().forEach((key,value)->result.put(key,jsonValue(value)));
+            return result;
+        }
+        if (json.isJsonArray()) return json.getAsJsonArray().asList().stream().map(this::jsonValue).toList();
+        var primitive=json.getAsJsonPrimitive();
+        if (primitive.isBoolean()) return (byte)(primitive.getAsBoolean()?1:0);
+        if (primitive.isString()) return primitive.getAsString();
+        if (primitive.getAsDouble()==primitive.getAsInt()) return primitive.getAsInt();
+        return primitive.getAsDouble();
+    }
     private JsonElement tag(DataInput in,int type,int depth) throws IOException {
         if (depth>64) throw new IOException("NBT too deep");
         return switch(type) {

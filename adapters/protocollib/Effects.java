@@ -25,8 +25,8 @@ class ClientboundRespawnPacket implements Frame {
 class ClientboundBlockEntityDataPacket implements Frame {
     public BlockPosition position=BlockPosition.ORIGIN;
     public int type;
-    public byte[] nbt={0};
-    public void transfer(Wire w) { position=w.pos(position); type=w.v(type); nbt=w.tail(nbt); }
+    public com.comphenix.protocol.wrappers.nbt.NbtBase<?> nbt;
+    public void transfer(Wire w) { position=w.pos(position); type=w.v(type); nbt=Tags.transfer(w,nbt); }
 }
 class ClientboundSoundPacket implements Frame {
     public Integer soundId=0;

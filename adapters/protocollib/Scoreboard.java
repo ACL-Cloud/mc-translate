@@ -38,8 +38,17 @@ class ClientboundSetObjectivePacket implements Frame {
     public WrappedChatComponent display;
     public RenderType render=RenderType.INTEGER;
     public int method;
-    public byte[] numberFormat;
-    static byte[] format(Wire w,byte[] data) { return w.flag(data!=null) ? w.tail(data) : null; }
+    public WrappedNumberFormat numberFormat;
+    static WrappedNumberFormat format(Wire w,WrappedNumberFormat data) {
+        if (!w.flag(data!=null)) return null;
+        int kind=w.v(data instanceof WrappedNumberFormat.Fixed ? 2 : data instanceof WrappedNumberFormat.Styled ? 1 : 0);
+        return switch(kind) {
+            case 0 -> WrappedNumberFormat.blank();
+            case 1 -> WrappedNumberFormat.styled(w.style(w.read ? null : ((WrappedNumberFormat.Styled)data).getStyle()));
+            case 2 -> WrappedNumberFormat.fixed(w.text(w.read ? null : ((WrappedNumberFormat.Fixed)data).getContent()));
+            default -> throw new IllegalArgumentException("Invalid score format");
+        };
+    }
     public void transfer(Wire w) {
         name=w.str(name); method=w.u(method);
         if (method!=1) { display=w.text(display); render=RenderType.values()[w.v(render.ordinal())]; numberFormat=format(w,numberFormat); }
@@ -49,7 +58,7 @@ class ClientboundSetScorePacket implements Frame {
     public String owner="",objective="";
     public int score;
     public WrappedChatComponent display;
-    public byte[] numberFormat;
+    public WrappedNumberFormat numberFormat;
     public void transfer(Wire w) {
         owner=w.str(owner); objective=w.str(objective); score=w.v(score);
         display=w.optional(display); numberFormat=ClientboundSetObjectivePacket.format(w,numberFormat);

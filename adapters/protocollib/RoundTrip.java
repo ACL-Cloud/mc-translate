@@ -39,6 +39,12 @@ public final class RoundTrip {
         check(PacketType.Play.Client.WINDOW_CLICK,new byte[]{18,2,1,0,4,0,0,1,0,4,1,3,2,1,4,1,2,3,4,0,0});
         check(PacketType.Play.Client.USE_ENTITY,new byte[]{26,24,1,0,1});
         byte[] move=new byte[34]; move[0]=31; move[33]=3; check(PacketType.Play.Client.POSITION_LOOK,move);
+        byte[] tag={10,8,0,1,97,0,1,98,0};
+        var block=check(PacketType.Play.Server.TILE_ENTITY_DATA,Packets.blockEntity(new org.bukkit.Location(null,1,2,3),4,tag));
+        var nbt=(com.comphenix.protocol.wrappers.nbt.NbtCompound)block.getNbtModifier().read(0);
+        nbt.put("a","c"); tag[7]=99;
+        if (!Arrays.equals(encode(block),Packets.blockEntity(new org.bukkit.Location(null,1,2,3),4,tag))) throw new AssertionError();
+        check(PacketType.Play.Server.SCOREBOARD_SCORE,new byte[]{113,0,0,1,0,1,1,10,1,0,1,98,1,0});
         var title=Component.text("Team");
         check(PacketType.Play.Server.SCOREBOARD_TEAM,Packets.team("blue",0,new Packets.Team(title,title,title,2,1,6,3),List.of("Alex","Bob")));
         check(PacketType.Play.Server.SCOREBOARD_SCORE,Packets.score("Alex","time",300,title));

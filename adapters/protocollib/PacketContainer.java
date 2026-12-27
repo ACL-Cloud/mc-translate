@@ -70,6 +70,10 @@ public class PacketContainer extends AbstractStructure implements Serializable {
     public StructureModifier<Integer> getDimensions() { return getIntegers(); }
     public StructureModifier<WrappedDataWatcher> getDataWatcherModifier() { return getSpecificModifier(WrappedDataWatcher.class); }
     public StructureModifier<WrappedGameProfile> getGameProfiles() { return getSpecificModifier(WrappedGameProfile.class); }
+    public StructureModifier<com.comphenix.protocol.wrappers.nbt.NbtBase<?>> getNbtModifier() {
+        return structureModifier.withType(com.comphenix.protocol.wrappers.nbt.NbtBase.class);
+    }
+    public StructureModifier<WrappedNumberFormat> getNumberFormats() { return getSpecificModifier(WrappedNumberFormat.class); }
     public int getId() { return Frame.wireId(type,handle); }
     public PacketType getType() { return type; }
     public PacketContainer shallowClone() {
