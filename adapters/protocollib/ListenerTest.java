@@ -34,7 +34,37 @@ public final class ListenerTest implements PacketListener {
     public void onPacketReceiving(PacketEvent e) {
         if (!e.isReadOnly()) e.setCancelled(true); else if (!e.isCancelled()) throw new AssertionError();
     }
+    private static void testInjection() {
+        EmbeddedChannel channel=new EmbeddedChannel();
+        channel.pipeline().addLast("decoder",new ChannelInboundHandlerAdapter());
+        NativeManager manager=new NativeManager(player->channel,(player,data)->channel.writeAndFlush(Unpooled.wrappedBuffer(data)));
+        try {
+            manager.attach(null);
+            var listener=new ListenerTest(ListenerPriority.HIGH);
+            manager.addPacketListener(listener);
+            for (boolean filters:new boolean[]{false,true}) {
+                PacketContainer out=manager.createPacket(PacketType.Play.Server.SYSTEM_CHAT);
+                out.getChatComponents().write(0,com.comphenix.protocol.wrappers.WrappedChatComponent.fromText("test"));
+                manager.sendServerPacket(null,out,filters);
+                channel.runPendingTasks();
+                ByteBuf sent=channel.readOutbound();
+                if (sent==null || !Arrays.equals(ByteBufUtil.getBytes(sent),Packets.chat(Component.text("test"),filters)))
+                    throw new AssertionError("Server injection");
+                sent.release();
+                PacketContainer in=manager.createPacket(PacketType.Play.Client.CHAT_COMMAND,false);
+                in.getStrings().write(0,"x");
+                manager.receiveClientPacket(null,in,filters);
+                channel.runPendingTasks();
+                ByteBuf received=channel.readInbound();
+                if (filters ? received!=null : received==null || !Arrays.equals(ByteBufUtil.getBytes(received),new byte[]{7,1,120}))
+                    throw new AssertionError("Client injection");
+                if (received!=null) received.release();
+            }
+            if (!manager.getSendingFilterTypes().contains(PacketType.Play.Server.SYSTEM_CHAT)) throw new AssertionError();
+        } finally { manager.close(); channel.finishAndReleaseAll(); }
+    }
     public static void run() throws Exception {
+        testInjection();
         if (!PacketCommands.select("server","125-126").contains(PacketType.Play.Server.SYSTEM_CHAT) ||
             !PacketCommands.select("client","USE_ITEM").contains(PacketType.Play.Client.USE_ITEM)) throw new AssertionError();
         if (!PacketCommands.range(new String[]{"7","-","9","12"},0,4).equals("7-9,12")) throw new AssertionError();

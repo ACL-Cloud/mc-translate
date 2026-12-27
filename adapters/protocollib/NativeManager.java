@@ -13,6 +13,8 @@ import io.netty.channel.*;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.logging.Level;
+import java.util.function.BiConsumer;
+import java.util.function.Function;
 import nativehost.Packets;
 import net.minecraft.network.protocol.game.Frame;
 import org.bukkit.*;
@@ -36,7 +38,11 @@ final class NativeManager implements ProtocolManager,Listener {
     private int tick;
     private volatile boolean closed;
 
-    NativeManager() {
+    private final Function<Player,Channel> channel;
+    private final BiConsumer<Player,byte[]> send;
+    NativeManager() { this(Packets::channel,Packets::send); }
+    NativeManager(Function<Player,Channel> channel,BiConsumer<Player,byte[]> send) {
+        this.channel=channel; this.send=send;
         for (var f:Frame.FORMATS) types.put(f.type().isServer()?f.id():~f.id(),f.type());
         types.put(~1,PacketType.Play.Client.USE_ENTITY);
     }
@@ -99,7 +105,7 @@ final class NativeManager implements ProtocolManager,Listener {
         } catch (IllegalArgumentException | IndexOutOfBoundsException ignored) { return false; }
     }
     void attach(Player p) {
-        Channel c=Packets.channel(p);
+        Channel c=channel.apply(p);
         if (!channels.add(c)) return;
         c.closeFuture().addListener(f->channels.remove(c));
         c.pipeline().addBefore("decoder",KEY,new Hook(p));
@@ -197,7 +203,7 @@ final class NativeManager implements ProtocolManager,Listener {
     }
     private void inject(Player p,PacketContainer packet,NetworkMarker marker,boolean filters,boolean out) {
         if (packet.getType().isServer()!=out) throw new IllegalArgumentException("Wrong packet direction");
-        Channel c=Packets.channel(p);
+        Channel c=channel.apply(p);
         Runnable run=()->{
             if (closed || !c.isActive()) return;
             PacketContainer result=dispatch(p,packet,marker,filters);
@@ -206,7 +212,7 @@ final class NativeManager implements ProtocolManager,Listener {
             Hook hook=(Hook)c.pipeline().get(KEY);
             if (hook!=null) hook.bypass=true;
             try {
-                if (out) Packets.send(p,data);
+                if (out) send.accept(p,data);
                 else c.pipeline().fireChannelRead(Unpooled.wrappedBuffer(data));
             } finally { if (hook!=null) hook.bypass=false; }
         };
@@ -214,7 +220,7 @@ final class NativeManager implements ProtocolManager,Listener {
         if (!out && c.eventLoop().inEventLoop() && c.pipeline().get(KEY) instanceof Hook hook && hook.inbound) {
             run.run();
         } else {
-            if (!out && warned.add(packet.getType()))
+            if (!out && ProtocolLibrary.getPlugin()!=null && warned.add(packet.getType()))
                 ProtocolLibrary.getPlugin().getLogger().warning("Unsolicited inbound packets only reach the local pipeline. The bridge has no receive operation.");
             c.eventLoop().execute(run);
         }
@@ -227,7 +233,7 @@ final class NativeManager implements ProtocolManager,Listener {
     public void receiveClientPacket(Player p,PacketContainer packet,NetworkMarker marker,boolean filters) { inject(p,packet,marker,filters,false); }
     public void sendWirePacket(Player p,WirePacket packet) {
         byte[] data=encode(packet);
-        Packets.channel(p).eventLoop().execute(()->Packets.send(p,data));
+        channel.apply(p).eventLoop().execute(()->send.accept(p,data));
     }
     public void sendWirePacket(Player p,int id,byte[] bytes) { sendWirePacket(p,new WirePacket(id,bytes)); }
     public void broadcastServerPacket(PacketContainer packet) { broadcastServerPacket(packet,Bukkit.getOnlinePlayers()); }
