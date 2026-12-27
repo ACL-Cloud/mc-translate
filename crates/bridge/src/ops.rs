@@ -158,7 +158,7 @@ fn category(s: &str) -> SoundCategory {
 fn slot(v: &V) -> Result<u8, String> { u8::try_from(v.int()).ok().filter(|s| *s < 41).ok_or_else(|| "slot out of range".into()) }
 
 pub fn player_info(p: &Player) -> V {
-    V::List(vals![uuid(p.get_id()), p.get_name(), p.as_entity().get_id(), p.get_ip()])
+    V::List(vals![uuid(p.get_id()), p.get_name(), p.as_entity().get_id(), p.get_ip(), p.as_java().map(|j| j.get_server_address())])
 }
 
 fn category_of(name: &str) -> Result<StatisticCategory, String> {

@@ -248,6 +248,9 @@ public class NPlayer extends NView {
     @Override public String getLocale() { return (String) ask("p.locale"); }
     @Override public Locale locale() { String[] p = getLocale().split("_"); return p.length > 1 ? Locale.of(p[0], p[1]) : Locale.of(p[0]); }
     @Override public InetSocketAddress getAddress() { return address; }
+    /** The address typed by the player. */
+    InetSocketAddress asked;
+    @Override public InetSocketAddress getVirtualHost() { return asked; }
     @Override public java.net.SocketAddress getSocketAddress() { return address; }
     @Override public void damage(double v) { put("damage", v); }
     @Override public void kickPlayer(String m) { kick(OldText.read(m == null ? "" : m)); }

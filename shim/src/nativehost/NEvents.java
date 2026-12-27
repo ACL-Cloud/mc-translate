@@ -213,7 +213,8 @@ record NEvents(List<Object> a) {
             case "player-advancement-done": return new PlayerAdvancementDoneEvent(player(0),new Earned(NamespacedKey.fromString(str(1))));
             case "player-login": {
                 Player p=Main.candidate(list(v(0)));
-                return new PlayerLoginEvent(p,"",p.getAddress().getAddress());
+                var asked=p.getVirtualHost();
+                return new PlayerLoginEvent(p,asked==null?"":asked.getHostString()+":"+asked.getPort(),p.getAddress().getAddress());
             }
             case "async-player-pre-login": return new AsyncPlayerPreLoginEvent(str(0),address(str(2)),UUID.fromString(str(1)));
             case "player-pre-login": return new PlayerPreLoginEvent(str(0),address(str(2)),UUID.fromString(str(1)));

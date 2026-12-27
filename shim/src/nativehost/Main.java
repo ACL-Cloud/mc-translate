@@ -184,6 +184,8 @@ public final class Main {
     static NPlayer candidate(List<Object> d) {
         UUID id = UUID.fromString((String) d.get(0));
         NPlayer p = new org.bukkit.craftbukkit.entity.CraftPlayer(Host.server, id, (String) d.get(1), i(d.get(2)), (String) d.get(3));
+        // Forge clients add their mark after a zero character.
+        if (d.size() > 4 && d.get(4) instanceof String host) p.asked = java.net.InetSocketAddress.createUnresolved(host.split("\0")[0], Host.server.getPort());
         p.connected = false;
         p.recalculatePermissions();
         p.before = NOffline.of(id).hasPlayedBefore();
