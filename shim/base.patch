@@ -9310,7 +9310,7 @@ index aa8f102..90a5a63 100644
  
  	@Override
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/entity/PlayerMock.java b/src/main/java/org/mockbukkit/mockbukkit/entity/PlayerMock.java
-index f44e969..b594714 100644
+index f44e969..70291a9 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/entity/PlayerMock.java
 +++ b/src/main/java/org/mockbukkit/mockbukkit/entity/PlayerMock.java
 @@ -125,7 +125,6 @@ import org.mockbukkit.mockbukkit.ServerMock;
@@ -9422,6 +9422,15 @@ index f44e969..b594714 100644
  
  	private static final Component DEFAULT_KICK_COMPONENT = Component.text("You are not whitelisted on this server!");
  	private static final PointersSupplier<PlayerMock> POINTERS_SUPPLIER = PointersSupplier.<PlayerMock>builder()
+@@ -220,7 +313,7 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+ 	private final Set<UUID> hiddenPlayersDeprecated = new HashSet<>();
+ 	private final PlayerPostEffects playerPostEffects = new PlayerPostEffectsMock();
+ 
+-	private final ConversationTracker conversationTracker = new ConversationTracker();
++	protected final ConversationTracker conversationTracker = new ConversationTracker();
+ 	private final Queue<Component> messages = new LinkedTransferQueue<>();
+ 	private final Queue<String> title = new LinkedTransferQueue<>();
+ 	private final Queue<String> subitles = new LinkedTransferQueue<>();
 @@ -229,7 +322,7 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	private final Set<BossBar> bossBars = new HashSet<>();
  

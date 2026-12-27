@@ -121,6 +121,28 @@ public class NPlayer extends org.bukkit.craftbukkit.entity.CraftHumanEntity {
     @Override public void playSound(Entity e, Sound s, SoundCategory c, float v, float p) { sound(e.getLocation(), key(s), c, v, p); }
     @Override public void playSound(net.kyori.adventure.sound.Sound s) { sound(getLocation(), s.name().asString(), SoundCategory.MASTER, s.volume(), s.pitch()); }
 
+    // Skin
+    @Override public com.destroystokyo.paper.profile.PlayerProfile getPlayerProfile() {
+        var profile = super.getPlayerProfile();
+        var skin = Skins.of(this);
+        if (skin != null) profile.setProperty(skin);
+        return profile;
+    }
+    @Override public void setPlayerProfile(com.destroystokyo.paper.profile.PlayerProfile profile) {
+        super.setPlayerProfile(profile);
+        var skin = profile.getProperties().stream().filter(x -> x.getName().equals("textures")).findFirst().orElse(null);
+        Skins.set(this, skin == null ? null : skin.getValue(), skin == null ? null : skin.getSignature());
+        for (var o : Host.server.getOnlinePlayers()) if (o != this && o.canSee((Entity) this)) {
+            Host.cast("p.sight", o.getUniqueId().toString(), getUniqueId().toString(), false);
+            Host.cast("p.sight", o.getUniqueId().toString(), getUniqueId().toString(), true);
+        }
+        Skins.refresh(this);
+    }
+    /** The name in the player list, or null for the usual one. */
+    Component listName() { Component c = playerListName(); return c == null || c.equals(Component.text(getName())) ? null : c; }
+    /** Puts the player where it is, for a client that forgot. */
+    void putBack() { ask("p.tp", place(getLocation()), "PLUGIN"); }
+
     // Place
     @Override public Location getLocation() { return live && connected ? place(ask("p.loc")) : super.getLocation(); }
     @Override public Location getLocation(Location l) { Location n = getLocation(); if (l != null) { l.set(n.getX(), n.getY(), n.getZ()); l.setWorld(n.getWorld()); l.setYaw(n.getYaw()); l.setPitch(n.getPitch()); } return l; }

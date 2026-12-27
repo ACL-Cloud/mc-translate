@@ -46,6 +46,8 @@ pub fn show(p: &P) {
         P::SetScore(s) => println!("SCORE {} {} {}", s.display.as_ref().map_or_else(|| s.owner.clone(), text), s.score, s.number_format.as_ref().map(|f| format!("{f:?}")).unwrap_or_default()),
         P::TabList(t) => println!("TABLIST {} | {}", text(&t.header), text(&t.footer)),
         P::PlayerInfoUpdate(i) => for e in &i.entries {
+            // The picture of the skin, without what changes at each request.
+            if i.actions.add_player && let Some(url) = e.profile.properties.map.get("textures").and_then(|t| skin(&t.value)) { println!("SKIN {} {url}", e.profile.name); }
             if i.actions.update_display_name { println!("LISTED {} {}", e.profile.name, e.display_name.as_ref().map(|t| text(t)).unwrap_or_default()); }
         },
         P::SetPlayerTeam(t) => match &t.method {
@@ -77,4 +79,17 @@ pub fn show(p: &P) {
         P::Transfer(t) => println!("TRANSFER {t:?}"),
         _ => {}
     }
+}
+
+/// End of the picture's address in a skin property.
+fn skin(value: &str) -> Option<String> {
+    let (mut bits, mut n, mut out) = (0u32, 0, vec![]);
+    for c in value.bytes().filter(|c| *c != b'=') {
+        let v = match c { b'A'..=b'Z' => c - b'A', b'a'..=b'z' => c - b'a' + 26, b'0'..=b'9' => c - b'0' + 52, b'+' => 62, b'/' => 63, _ => return None };
+        bits = bits << 6 | v as u32; n += 6;
+        if n >= 8 { n -= 8; out.push((bits >> n) as u8); }
+    }
+    let t = String::from_utf8_lossy(&out).into_owned();
+    let u = t.split("/texture/").nth(1)?.split('"').next()?;
+    Some(u.chars().take(16).collect())
 }

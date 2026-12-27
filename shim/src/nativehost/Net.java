@@ -63,8 +63,9 @@ public final class Net {
 
     /** Asks for packets once a plugin has put something in a pipeline. */
     static void check() {
-        if (on || server == null) return;
-        boolean want = !ChannelInitializeListenerHolder.getListeners().isEmpty() || server.pipeline().names().size() > server.own;
+        if (on) return;
+        if (server == null) { if (!Skins.any()) return; open(); }
+        boolean want = Skins.any() || !ChannelInitializeListenerHolder.getListeners().isEmpty() || server.pipeline().names().size() > server.own;
         for (Client c : CLIENTS.values()) want |= c.pipeline().names().size() > c.own;
         if (want) { on = true; Host.cast("packets"); }
     }
@@ -88,6 +89,7 @@ public final class Net {
     }
 
     static void left(UUID who) {
+        Skins.left(who);
         Client c = BY_PLAYER.remove(who);
         if (c != null) { CLIENTS.remove(c.id); c.gone = true; c.close(); }
     }
@@ -117,7 +119,7 @@ public final class Net {
             if (!state.equals("handshake")) c.pass(true, c.hello(((Number) a.get(4)).intValue(), state.equals("status") ? 1 : 2));
         }
         byte[] b = (byte[]) a.get(2);
-        List<byte[]> out = c.pass(in, b);
+        List<byte[]> out = c.pass(in, in || !Skins.any() || !"play".equals(a.get(3)) && a.get(1) == null ? b : Skins.change(b));
         if (DEBUG && (out.size() != 1 || out.get(0)[0] != b[0] || out.get(0).length != b.length)) System.err.println("net " + (in ? "in " : "out ") + a.get(3) + " id " + b[0] + " length " + b.length + " -> " + out.stream().map(x -> x[0] + ":" + x.length).toList() + " " + c.pipeline().names());
         if (out.size() == 1 && java.util.Arrays.equals(out.get(0), b)) return true;
         return out.isEmpty() ? null : out;
@@ -239,7 +241,7 @@ public final class Net {
                     else {
                         Throwable t = pipeline().writeAndFlush(new Raw(b)).cause();
                         // The player must still get what a plugin failed to look at.
-                        if (t != null) {
+                        if (t != null && !cancelled(t)) {
                             if (SHOWN.add(String.valueOf(t))) Main.log.log(java.util.logging.Level.WARNING, "A plugin could not handle a packet", t);
                             if (mine.isEmpty()) mine.add(b);
                         }
@@ -276,6 +278,12 @@ public final class Net {
             MinecraftServer.getServer().getConnection().getConnections().remove(connection);
             if (!gone) { gone = true; Host.cast("c.close", id); }
         }
+    }
+
+    /** Plugins that translate for other versions drop a packet with an exception made for that. */
+    private static boolean cancelled(Throwable t) {
+        for (; t != null; t = t.getCause()) for (Class<?> c = t.getClass(); c != null; c = c.getSuperclass()) if (c.getSimpleName().startsWith("Cancel") && c != java.util.concurrent.CancellationException.class) return true;
+        return false;
     }
 
     static byte[] bytes(ByteBuf b) { byte[] x = new byte[b.readableBytes()]; b.getBytes(b.readerIndex(), x); return x; }

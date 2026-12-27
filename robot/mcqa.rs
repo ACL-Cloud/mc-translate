@@ -111,7 +111,12 @@ async fn handle(bot: Client, event: Event, state: State) -> eyre::Result<()> {
         }
         Event::Chat(m) => {
             if e("MODE", "load") == "ctl" {
-                println!("CHAT {}", ui::text(&m.message())); if std::env::var("CHATDBG").is_ok() { println!("CHATDBG {m:?}"); }
+                // The client library does not know the server's own way of showing a message as it is.
+                let said = match &m {
+                    azalea::chat::ChatPacket::Disguised(d) if format!("{:?}", d.chat_type).contains("raw") => ui::text(&d.message),
+                    _ => ui::text(&m.message()),
+                };
+                println!("CHAT {said}"); if std::env::var("CHATDBG").is_ok() { println!("CHATDBG {m:?}"); }
             }
         }
         Event::ReceiveChunk(_) => {

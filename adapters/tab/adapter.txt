@@ -1,0 +1,3 @@
+needs me/neznamy/tab/platforms/bukkit/provider/ImplementationProvider
+needs me/neznamy/tab/platforms/bukkit/paper_26_2/NMSImplementationProvider
+drop me/neznamy/tab/platforms/bukkit/paper_26_2/

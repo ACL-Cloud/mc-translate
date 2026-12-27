@@ -84,7 +84,7 @@ final class Builtin extends Command {
         }
         PluginMeta m = p.getPluginMeta();
         List<Component> lines = new java.util.ArrayList<>();
-        lines.add(Component.text(m.getName(), NamedTextColor.GREEN).append(Component.text(" version ", NamedTextColor.WHITE)).append(Component.text(m.getVersion(), NamedTextColor.GREEN)));
+        lines.add(Component.text(m.getName()).append(Component.text(" version ")).append(Component.text(m.getVersion(), NamedTextColor.GREEN)));
         if (m.getDescription() != null) lines.add(Component.text(m.getDescription()));
         if (m.getWebsite() != null) lines.add(Component.text("Website: ").append(Component.text(m.getWebsite(), NamedTextColor.GREEN)));
         if (!m.getAuthors().isEmpty()) lines.add(Component.text((m.getAuthors().size() == 1 ? "Author: " : "Authors: ")).append(names(m.getAuthors())));
@@ -93,9 +93,12 @@ final class Builtin extends Command {
     }
 
     private static Component names(List<String> l) {
-        StringBuilder b = new StringBuilder();
-        for (int i = 0; i < l.size(); i++) b.append(i == 0 ? "" : i < l.size() - 1 ? ", " : " and ").append(l.get(i));
-        return Component.text(b.toString(), NamedTextColor.GREEN);
+        var out = Component.text();
+        for (int i = 0; i < l.size(); i++) {
+            if (i > 0) out.append(Component.text((l.size() > 2 ? ", " : " ") + (i == l.size() - 1 ? "and " : "")));
+            out.append(Component.text(l.get(i), NamedTextColor.GREEN));
+        }
+        return out.build();
     }
 
     @Override

@@ -22,7 +22,7 @@ def work(i):
         c = f'{here}/cases/{k}.json'
         if other: c = f'{here}/../check-{other}.json'
         if not os.path.exists(c): c = f'{T}/work/smoke-{k}.json'; json.dump(smoke(k), open(c, 'w'))
-        env = dict(os.environ, STEPS=c, SLIM='1', SYNC='1', PORT=str({'paper': 25640, 'dev': 25660, 'native': 25680}[kind] + i), SEED_DIR=f'{here}/seed/{k}', PUMPKIN=os.environ.get('PUMPKIN', T + '/bin/pumpkin'))
+        env = dict(os.environ, STEPS=c, SLIM='1', SYNC='1', PORT=str({'paper': 25640, 'dev': 25660, 'native': 25680}[kind] + int(os.environ.get('SLOT', '0')) + i), SEED_DIR=f'{here}/seed/{k}', PUMPKIN=os.environ.get('PUMPKIN', T + '/bin/pumpkin'))
         if k in older: env['PAPER'] = older[k]
         if kind == 'dev': env.update(BRIDGE=T + '/bin/dev/plugin_bridge.so', PLUGIN_BRIDGE_DEV=T + '/repo/tests/devprog.sh')
         if kind == 'native': env.update(BRIDGE=T + '/bin/plugin_bridge.so', PLUGIN_BRIDGE_DEV=f'{T}/work/programs/{k}')

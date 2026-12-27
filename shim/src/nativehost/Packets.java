@@ -47,6 +47,12 @@ public final class Packets {
         });
     }
 
+    /** What a message on its way to a player holds, to read; null when it is something else. */
+    public static ByteBuf payload(Object message) {
+        return message instanceof Net.Raw r ? Unpooled.wrappedBuffer(r.bytes()) : message instanceof ByteBuf b ? b.duplicate() : null;
+    }
+    public static Object message(byte[] packet) { return new Net.Raw(packet); }
+
     // The host decoder consumes the buffer. Observe a duplicate before it runs.
     public static void clicks(Player p, String key, BiConsumer<Integer,Boolean> handler) {
         if (!p.isOnline()) return;

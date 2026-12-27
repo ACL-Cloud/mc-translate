@@ -94,7 +94,7 @@ pub fn snake(s: &str) -> String {
     o
 }
 
-fn link() -> Option<Arc<Link>> { state().link.lock().unwrap().clone().filter(|l| l.alive.load(Ordering::Acquire)) }
+pub fn link() -> Option<Arc<Link>> { state().link.lock().unwrap().clone().filter(|l| l.alive.load(Ordering::Acquire)) }
 pub fn ask(op: &str, args: &[V]) -> Option<V> {
     if !state().enabled.load(Ordering::Acquire) { return None; }
     let r = link()?.call(op, args, LIMIT);
@@ -102,8 +102,12 @@ pub fn ask(op: &str, args: &[V]) -> Option<V> {
     r
 }
 
+/// While plugins finish their start, they may hold the server for longer.
+pub static LOADING: AtomicBool = AtomicBool::new(false);
+
 /// A plugin held the server for the longest time allowed. After four times in a row it is stopped, the server goes on.
 pub fn stalled() {
+    if LOADING.load(Ordering::Relaxed) { return; }
     if state().stalls.fetch_add(1, Ordering::Relaxed) + 1 >= 4 && let Some(c) = state().child.lock().unwrap().as_mut() {
         log(3, "Plugins hold the server for too long, stopping them");
         let _ = c.kill();

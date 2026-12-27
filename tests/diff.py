@@ -1,11 +1,9 @@
 #!/usr/bin/env python3
 """diff.py REFERENCE_DIR OTHER_DIR: what players saw on the two servers, after the action `mark`; only the differences are shown.
 A line counts as the same when the other side shows it within two actions: servers answer a little sooner or later."""
-import collections, json, re, sys
+import collections, json, os, re, sys
 
 def norm(l):
-    # The test client prints command errors in several ways and signed chat without its text.
-    if re.match(r'CHAT <\w+> ', l): return ''
     if l.startswith(('SPAWN', 'SWARM', 'PAYLOAD', 'SOUND', 'HOLDS Item ')): return ''
     # Errors of the game's own commands, in the colours of each server.
     if '<--[HERE]' in l: l = re.sub(r'\^\[[\d;]*m', '', l)
@@ -15,8 +13,10 @@ def norm(l):
     if l.startswith('SCORE'): l = re.sub(r'\b\d+\b', 'N', l)
     l = re.sub(r'\b\d{1,2}:\d\d(:\d\d)?( ?[AP]M)?\b|\d{4}-\d\d-\d\d|\d+/\d+/\d+', 'TIME', l)
     l = re.sub(r'\b\d+(\.\d+)? ?(ms|MB|MiB|GB|secs?|seconds?|minutes?|s)\b', 'T', l)
+    l = re.sub(r'\bT( T)+\b', 'T', l); l = re.sub(r'(January|December) \d+, \d{4}', 'DATE', l); l = re.sub(r'\bTIME [AP]M\b', 'TIME', l)
+    if l.startswith('TABLIST'): l = re.sub(r'\d+', 'N', l)
     l = re.sub(r'(\d+\.\d)\d+', r'\1', l)
-    return re.sub(r'(\d)\.0\b', r'\1', l)
+    l = re.sub(r'(\d)\.0\b', r'\1', l).rstrip(); return '' if l == 'CHAT' else l
 
 def lines(d):
     a = json.load(open(d + '/chat.json')); m = max([i for i, x in enumerate(a) if x['act'] == 'mark'], default=-1) + 1
@@ -45,5 +45,5 @@ if __name__ == '__main__':
     acts, same, diff = compare(*sys.argv[1:3]); last = None
     for i, n, s, l in diff:
         if i != last: print('#', *(acts[i] if i < len(acts) else ('(after)',))); last = i
-        print('  ', n, s, l)
+        print('  ', n, s, l[:int(os.environ.get('W', '230'))])
     print(f'{same} the same, {sum(d[2] == "-" for d in diff)} missing, {sum(d[2] == "+" for d in diff)} added')

@@ -3,4 +3,7 @@
 . /opt/mc-translate/env.sh
 FAST=${FAST-1} $T/repo/shim/build.sh $T/repo/shim $MB $LIBS $EXTRA $T/work/shim $JDK || exit 1
 $T/repo/cargo.sh build --profile quick -p plugin-bridge --features dev -j 6 2>&1 | grep -E "^(error|warning)" -A9
-mkdir -p $T/bin/dev; cp $T/target/quick/libplugin_bridge.so $T/bin/dev/plugin_bridge.so
+mkdir -p $T/bin/dev; cp $T/target/quick/libplugin_bridge.so $T/bin/dev/new.so; mv $T/bin/dev/new.so $T/bin/dev/plugin_bridge.so
+# A copy of its own for each build: servers that already run keep theirs.
+mkdir -p $T/work/live; cd $T/work/live; n=$(date +%s); cp -a ../shim/classes $n; ln -sfn $n now
+for d in [0-9]*; do [ $d = $n ] || pgrep -f "live/$d:" > /dev/null || rm -r $d; done; true

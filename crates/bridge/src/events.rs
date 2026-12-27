@@ -12,6 +12,7 @@ use crate::{
     ops::{place, text, uuid, world_name},
     state, vals,
 };
+use std::sync::atomic::Ordering;
 use std::{sync::Arc, time::{Duration, Instant}};
 
 pub const JOIN: u32 = 1;
@@ -1218,7 +1219,10 @@ pub fn handle(event_id: u32, e: &Event) -> Result<(), ()> {
         }
         151 => {
             let d = e.get_server_load()?;
-            ask("server-load", vals![key(d.load_type)]);
+            // Some plugins do all their work here; the server is not open yet.
+            crate::LOADING.store(true, Ordering::Relaxed);
+            if let Some(l) = crate::link() { l.call("event", &["server-load".into(), V::List(vals![key(d.load_type)])], Duration::from_secs(120)); }
+            crate::LOADING.store(false, Ordering::Relaxed);
         }
         152 => {
             let d = e.get_spawn_change()?;

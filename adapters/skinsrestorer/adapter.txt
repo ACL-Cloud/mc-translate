@@ -1,0 +1,3 @@
+needs net/skinsrestorer/bukkit/mappings/PaperMapping26_4
+drop net/skinsrestorer/bukkit/mappings/PaperMapping26_4
+drop net/skinsrestorer/bukkit/utils/BukkitPropertyApplier
