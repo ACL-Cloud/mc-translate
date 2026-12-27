@@ -93,18 +93,10 @@ public final class Main {
                 Host.cast("failed", u.description.getName(), String.valueOf(t));
             }
         }
-        for (JavaPlugin p : PLUGINS) {
-            long t = System.nanoTime();
-            try {
-                p.getLogger().info("Enabling " + p.getPluginMeta().getDisplayName());
-                server.getPluginManager().enablePlugin(p);
-            } catch (Throwable x) {
-                log.log(Level.SEVERE, "Error occurred while enabling " + p.getPluginMeta().getDisplayName() + " (Is it up to date?)", x);
-                Host.cast("failed", p.getName(), String.valueOf(x));
-                try { server.getPluginManager().disablePlugin(p); } catch (Throwable y) { log.log(Level.SEVERE, "disable", y); }
-            }
-            Host.cast("enabled", p.getName(), p.getPluginMeta().getVersion(), p.isEnabled(), (System.nanoTime() - t) / 1000);
-        }
+        for (JavaPlugin p : PLUGINS) if (p.getPluginMeta().getLoadOrder() == org.bukkit.plugin.PluginLoadOrder.STARTUP) enable(server, p);
+        // As on the original server, plugins see no world before this point: some take one for a reload.
+        server.worldsOpen = true;
+        for (JavaPlugin p : PLUGINS) if (p.getPluginMeta().getLoadOrder() != org.bukkit.plugin.PluginLoadOrder.STARTUP) enable(server, p);
         server.configuredGenerators(new File(server.getWorldContainer(),"bukkit.yml"));
         NScoreboard.start();
         collectCommands(ReloadableRegistrarEvent.Cause.INITIAL);
@@ -113,6 +105,19 @@ public final class Main {
         Net.check();
         Host.cast("ready");
         rpc.serve();
+    }
+
+    private static void enable(NServer server, JavaPlugin p) {
+        long t = System.nanoTime();
+        try {
+            p.getLogger().info("Enabling " + p.getPluginMeta().getDisplayName());
+            server.getPluginManager().enablePlugin(p);
+        } catch (Throwable x) {
+            log.log(Level.SEVERE, "Error occurred while enabling " + p.getPluginMeta().getDisplayName() + " (Is it up to date?)", x);
+            Host.cast("failed", p.getName(), String.valueOf(x));
+            try { server.getPluginManager().disablePlugin(p); } catch (Throwable y) { log.log(Level.SEVERE, "disable", y); }
+        }
+        Host.cast("enabled", p.getName(), p.getPluginMeta().getVersion(), p.isEnabled(), (System.nanoTime() - t) / 1000);
     }
 
     /** Asks plugins for the commands they give through the registrar, then writes the help of all of them. */

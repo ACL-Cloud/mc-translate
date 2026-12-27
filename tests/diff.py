@@ -95,6 +95,7 @@ def lines(d):
             if 'bettermodel' in d: got = sorted({re.sub(r'(BOSSBAR name \S+ \S+ \w+).*', r'\1', l) for l in got}) # one title a file, as fast as the machine goes
             if 'dynmap' in d: got = [re.sub(r', y:\d+', ', y:N', re.sub(r'(?<![\d.])(?!0\b)\d+(\.\d+)?|\b0\.\d+', 'N', l)) if re.search('processed=|queue size|hit rate|msec/chunk|_spawn_', l) else l for l in got] # how much is drawn so far
             if 'viaversion' in d: got = [re.sub(r'(dump\.viaversion\.com/)\w+', r'\1ID', l) for l in got] # an address of its own for each report
+            if '/gsit' in d and n != 'alice': got = [l for l in got if l != 'RIDE ArmorStand 0'] # the seat goes away in the same instant: nothing to see
             if 'tab-reborn' in d: got = [re.sub(r'(Time|Date) [^\\]*', 'CLOCK', re.sub(r'>> (\^\[[\d;]*m)*\w*_?', '>> TYPED', l)) if l.startswith('TABLIST') else l for l in got] # typed letter by letter, and time and date in turn, without end
             if 'lagfixer' in d: got = [re.sub(r'(?<=\dm)(?!0(\.0)?\^)\d+(\.\d+)?', 'N', l) if re.search('Tps|Mspt|Memory|Cpu', l) else l for l in got] # load of the machine
             if 'multiverse' in d: got = [re.sub(r'^(POS .*x: 0.5, y: )[\d.]+(.*overworld)', r'\1N\2', l) for l in got] # the tree that stands at the first point of the world

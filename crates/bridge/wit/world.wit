@@ -985,6 +985,8 @@ interface %world {
         /// Gets the block light level at the specified position relative to the chunk.
         /// X and Z must be in the range [0, 15].
         get-block-light: func(pos: block-pos) -> u8;
+        /// Gets the light of the whole chunk, x fastest, then z, then y: sky light in the high four bits, block light in the low ones.
+        get-light-levels: func() -> list<u8>;
         /// Sets a namespaced custom data value on this chunk.
         set-custom-data: func(namespace: string, key: string, value: nbt-tree);
         /// Returns a namespaced custom data value from this chunk, if set.

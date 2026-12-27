@@ -63,6 +63,7 @@ fn snapshot(w: &World, c: &world::Chunk, biomes: bool, light: bool, tiles: bool)
     let mut biome_data = Vec::new();
     let (min, max) = (w.get_min_y(), w.get_max_y());
     let mut ids = crate::blocks::ids(w, (c.get_x() * 16, min, c.get_z() * 16), (16, max - min, 16)).into_iter();
+    let mut levels = if light { c.get_light_levels() } else { Vec::new() }.into_iter();
     for y in min..max {
         for z in 0..16 {
             for x in 0..16 {
@@ -82,8 +83,8 @@ fn snapshot(w: &World, c: &world::Chunk, biomes: bool, light: bool, tiles: bool)
                 }
                 let mut packed = index;
                 if light {
-                    packed |=
-                        i32::from(c.get_sky_light(p)) << 16 | i32::from(c.get_block_light(p)) << 20;
+                    let l = i32::from(levels.next().unwrap_or(0));
+                    packed |= (l >> 4) << 16 | (l & 15) << 20;
                 }
                 blocks.push(packed.into());
                 if biomes && x % 4 == 0 && z % 4 == 0 && y % 4 == 0 {

@@ -154,6 +154,8 @@ public class NServer extends ServerMock {
     @Override public OfflinePlayer getOfflinePlayerIfCached(String n) { Player p = getPlayerExact(n); return p != null ? p : NOffline.cached(n); }
     @Override public OfflinePlayer[] getOfflinePlayers() { return NOffline.all().stream().map(o -> o.isOnline() ? o.getPlayer() : o).toArray(OfflinePlayer[]::new); }
     @Override public UUID getPlayerUniqueId(String n) { return getOfflinePlayer(n).getUniqueId(); }
+    volatile boolean worldsOpen;
+    @Override public List<World> getWorlds() { return worldsOpen ? super.getWorlds() : new java.util.ArrayList<>(); }
     @Override public World getWorld(String name) { for (World w : getWorlds()) if (w.getName().equalsIgnoreCase(name)) return w; return null; }
     @Override public World getWorld(UUID id) { for (World w : getWorlds()) if (w.getUID().equals(id)) return w; return null; }
     @Override public org.bukkit.entity.Entity getEntity(UUID id) { return NEntityLink.entity(Host.call("e.info", id.toString())); }

@@ -178,11 +178,11 @@ a say //rotate 90
 a say //paste -a
 a hash 100 100 100 112 105 112
 a say //sphere glowstone 3 @2
-a hash 100 97 100 112 109 112
+a hash 100 99 100 112 108 112
 a say //cyl gold_block 2 3
-a hash 100 97 100 112 109 112
+a hash 100 99 100 112 108 112
 a say //undo 2
-a hash 100 97 100 112 109 112
+a hash 100 99 100 112 108 112
 a say //schem save test
 a say //schem list
 a say //schem load test
@@ -330,7 +330,7 @@ c voice bob alice
 c tp bob0 100 200 100 @16
 c voice alice bob''',
 'fastasyncworldedit': '''a say /version FastAsyncWorldEdit
-a say //pos1 95,100,95
+a say //pos1 95,100,95 @9
 a say //pos2 98,103,98
 a say //set stone @3
 a block 96 101 96
@@ -345,9 +345,9 @@ a hash 95 100 95 98 103 98
 a say //copy @2
 a say /tp 105 100 105
 a say //paste @3
-a hash 100 97 100 112 109 112
+a hash 100 99 100 112 108 112
 a say //sphere glowstone 3 @3
-a hash 100 97 100 112 109 112
+a hash 100 99 100 112 108 112
 a say //undo 1 @3
 a say //schem save test @3
 a say //schem list @2
