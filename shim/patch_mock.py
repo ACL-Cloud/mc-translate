@@ -76,3 +76,37 @@ if 'ArgumentType<String> pattern' not in s:
     assert a in s
     s = s.replace(a, a + '\t@Override public ArgumentType<String> pattern(java.util.regex.Pattern p, @org.jspecify.annotations.Nullable Component c) { throw new UnimplementedOperationException(); }\n')
     open(root + p, 'w').write(s)
+
+# Instrument only methods using persisted fields. The monitor covers the actual
+# mutation as well as touch(), so an async setter cannot race a tick flush.
+import re
+from collections import defaultdict
+state = defaultdict(set)
+for cls, field in re.findall(r'bind\((\w+)\.class,"(\w+)"', open(sys.argv[1] + '/nativehost/EntityNbt.java').read()):
+    state[cls].add(field)
+state['DisplayMock'].add('transformationMatrix')
+state['ArmorStandMock'].update(('locks','disabledSlots'))
+state['HorseMock'].update(('color','style'))
+state['VexMock'].add('hasLimitedLife')
+state['ArrowMock'].update(('potionType','effects','color'))
+state['FoxMock'].update(('firstTrustedPlayer','secondTrustedPlayer'))
+state['ZombieMock'].add('converting')
+state['SkeletonMock'].add('isConverting')
+for cls in ('StorageMinecartMock','HopperMinecartMock','ChestBoatMock','LootableMinecart'):
+    state[cls].update(('inventory','loot'))
+method = re.compile(r'^(\t(?:@Override )?public (?!static )[^\n{;]+? (\w+)\([^\n{]*\)[^\n{]*(?:\n\t)?\{)([^\n}]*\}|.*?^\t\})',re.M|re.S)
+for cls, names in state.items():
+    p = root+'entity/'+cls+'.java'
+    s = open(p).read()
+    field = re.compile(r'\b(?:'+'|'.join(names)+r')\b')
+    def instrument(m):
+        signature, name, body = m.groups()
+        if not field.search(body) or name in ('getType','toString'): return m[0]
+        write = not name.startswith(('get','is','has','can')) or name in ('getInventory','getRecipes')
+        if name in ('text','description') and '()' in signature: write = False
+        hook = ' if (entityLink != null && stateDepth == 0) entityLink.touch('+str(write).lower()+');'
+        return signature.replace('public ', 'public synchronized ',1)+hook+body
+    s = method.sub(instrument,s)
+    open(p,'w').write(s)
+
+edit('util/EntitySnapshotMock.java', ('STATE = new State() {};','STATE = new nativehost.EntityNbt();'))

@@ -138,7 +138,8 @@ public final class Rpc {
         Object out = null;
         String error = null;
         try {
-            out = handler.handle(f.op, f.args);
+            try { out = handler.handle(f.op, f.args); }
+            finally { NEntityLink.flush(); }
         } catch (Throwable t) {
             Main.log.log(java.util.logging.Level.SEVERE, "Error while handling " + f.op, t);
             error = t.toString();

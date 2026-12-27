@@ -16,14 +16,111 @@ import org.mockbukkit.mockbukkit.attribute.AttributeInstanceMock;
 import org.mockbukkit.mockbukkit.inventory.EntityEquipmentMock;
 
 /** A row belongs to one tick. Only the identity survives a refresh. */
-final class NEntityLink implements EntityMock.EntityLink {
+class NEntityLink implements EntityMock.EntityLink {
     private static final Map<UUID, WeakReference<EntityMock>> cache = new WeakHashMap<>();
     private final EntityMock owner;
     private final String id;
     private List<Object> row;
     private int tick;
-    private boolean removed;
+    private volatile boolean removed;
     private NData data;
+
+    private static final Set<NEntityLink> dirty=java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private int loadedTick=-1;
+    private Map<String,Object> baseline;
+    private volatile Map<String,Object> source;
+
+    private Map<String,Object> fetch() {
+        byte[] bytes=(byte[])request("nbt");
+        if(bytes==null) throw new IllegalStateException("Missing NBT for "+id);
+        try { return Nbt.decode(bytes,false); }
+        catch(java.io.IOException ex) { throw new IllegalArgumentException("Invalid entity NBT",ex); }
+    }
+
+    private void merge(Map<String,Object> changes) {
+        try { request("merge",Nbt.encode(changes,false)); }
+        catch(java.io.IOException ex) { throw new IllegalArgumentException("Invalid entity patch",ex); }
+    }
+
+    public void touch(boolean write) {
+        // Generated accessors hold the owner monitor through the actual mutation.
+        if(removed) return;
+        if(loadedTick!=Main.ticks) {
+            flushOne();
+            load(fetch());
+        }
+        if(write) dirty.add(this);
+    }
+
+    private void load(Map<String,Object> tags) {
+        EntityNbt.read(owner,tags,true);
+        baseline=EntityNbt.write(owner);
+        source=tags;
+        loadedTick=Main.ticks;
+    }
+
+    Map<String,Object> snapshot() {
+        synchronized(owner) {
+            touch(false);
+            var original=source;
+            if(original==null) source=original=fetch(); // a live setter invalidated the earlier snapshot
+            var tags=new LinkedHashMap<>(original);
+            var now=EntityNbt.write(owner);
+            for(String key:baseline.keySet()) if(!now.containsKey(key)) tags.remove(key);
+            tags.putAll(now);
+            tags.put("id",owner.getType().getKey().asString());
+            return tags;
+        }
+    }
+
+    void restore(Map<String,Object> tags) {
+        synchronized(owner) {
+            merge(tags);
+            dirty.remove(this);
+            source=null;
+            loadedTick=-1;
+            tick=-1;
+        }
+    }
+
+    private void flushOne() {
+        synchronized(owner) {
+            if(!dirty.remove(this) || removed) return;
+            try {
+                var now=EntityNbt.write(owner);
+                var changes=new LinkedHashMap<>(now);
+                changes.entrySet().removeIf(x->Nbt.equal(baseline.get(x.getKey()),x.getValue()));
+                for(String key:baseline.keySet()) if(!now.containsKey(key)) {
+                    // Vanilla merge cannot delete a tag. Use the empty/default value where possible.
+                    switch(key) {
+                        case "background" -> changes.put(key,0x40000000);
+                        case "brightness","carriedBlockState","DisplayState","description" -> changes.put(key,Map.of());
+                        case "DeathLootTable","LootTable" -> changes.put(key,"minecraft:empty");
+                    }
+                }
+                if(!changes.isEmpty()) {
+                    merge(changes);
+                    var cached=source;
+                    if(cached!=null) cached.putAll(changes);
+                }
+                baseline=now;
+            } catch(RuntimeException ex) {
+                dirty.add(this);
+                throw ex;
+            }
+        }
+    }
+
+    static void flush() {
+        if(dirty.isEmpty()) return;
+        for(var link:dirty.toArray(NEntityLink[]::new)) link.flushOne();
+    }
+
+    static void before(String op) {
+        switch(op) {
+            case "w.summon","w.drop","w.explode","e.remove","e.tp","e.damage","e.sethealth","e.mount","e.unmount","e.eject","e.setinvisible","s.exec" -> flush();
+        }
+    }
 
     NEntityLink(NPlayer player) {
         owner=player;
@@ -31,7 +128,7 @@ final class NEntityLink implements EntityMock.EntityLink {
         tick=-1;
     }
 
-    private NEntityLink(EntityMock owner, List<Object> row) {
+    NEntityLink(EntityMock owner, List<Object> row) {
         this.owner = owner;
         id = owner.getUniqueId().toString();
         update(row);
@@ -117,6 +214,8 @@ final class NEntityLink implements EntityMock.EntityLink {
     }
 
     Object request(String op, Object... args) {
+        if(op.startsWith("set") || op.startsWith("add") || op.startsWith("del") || op.equals("tp")
+                || op.equals("rotation") || op.equals("damage") || op.equals("heal") || op.equals("cleareffects")) source=null;
         Object[] a = new Object[args.length+1];
         a[0] = id;
         for (int j=0;j<args.length;j++) a[j+1] = args[j] instanceof Entity e ? e.getUniqueId().toString() : args[j];

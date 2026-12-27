@@ -160,12 +160,12 @@ public class NWorld extends WorldMock {
         for(var t:EntityType.values()) if(t.getEntityClass()==cls) { type=t; break; }
         if(type==null) return null;
         T entity=cls.cast(spawnEntity(l,type,randomize));
-        if(entity!=null && init!=null) init.accept(entity);
+        if(entity!=null && init!=null) try { init.accept(entity); } finally { NEntityLink.flush(); }
         return entity;
     }
     private Item drop(Location l,ItemStack s,boolean natural,Consumer<? super Item> init) {
         Item e=(Item)NEntityLink.entity(Host.call("w.drop",name,place(l),item(s),natural));
-        if(e!=null && init!=null) init.accept(e);
+        if(e!=null && init!=null) try { init.accept(e); } finally { NEntityLink.flush(); }
         return e;
     }
     @Override public Item dropItem(Location l,ItemStack s) { return drop(l,s,false,null); }
