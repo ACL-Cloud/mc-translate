@@ -1,6 +1,7 @@
 package com.janboerman.invsee.spigot;
 
 import com.janboerman.invsee.spigot.api.*;
+import com.janboerman.invsee.spigot.api.placeholder.PlaceholderPalette;
 import com.janboerman.invsee.spigot.api.response.*;
 import com.janboerman.invsee.spigot.api.template.*;
 import com.janboerman.invsee.spigot.internal.InvseePlatform;
@@ -27,6 +28,13 @@ final class Online implements InvseePlatform, Listener {
                 else s.mirror.refresh();
             }
         },1L,2L);
+    }
+    public PlaceholderPalette getPlaceholderPalette(String theme) {
+        if ("empty".equalsIgnoreCase(theme)) return PlaceholderPalette.empty();
+        return new Palette("icons".equalsIgnoreCase(theme));
+    }
+    public CreationOptions<PlayerInventorySlot> defaultInventoryCreationOptions(Plugin plugin) {
+        return InvseePlatform.super.defaultInventoryCreationOptions(plugin).withPlaceholderPalette(new Palette(false));
     }
     private boolean online(SpectatorInventory<?> inv) {
         return plugin.getServer().getPlayer(inv.getSpectatedPlayerId()) == inv.getHolder() && inv.getHolder()!=null;
@@ -69,8 +77,14 @@ final class Online implements InvseePlatform, Listener {
         s.mirror.refresh();
         var before = s.mirror.display.getContents().clone();
         if (!Arrays.equals(previous,before)) { e.setCancelled(true); return; }
-        s.menu.click(e,s.mirror::accepts);
-        s.mirror.commit(before);
+        // The menu must never see a decorative stack, including during shift and number-key clicks.
+        var real = s.mirror.stripMarkers();
+        try {
+            s.menu.click(e,s.mirror::accepts);
+            s.mirror.commit(real);
+        } finally {
+            s.mirror.refresh();
+        }
         for (var other : sessions.values()) if (other.mirror.source==s.mirror.source) other.mirror.refresh();
     }
     private boolean show(Player viewer,MirrorInventory<?> mirror) {
