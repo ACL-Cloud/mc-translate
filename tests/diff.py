@@ -7,6 +7,8 @@ def norm(l):
     # The test client prints command errors in several ways and signed chat without its text.
     if re.match(r'CHAT <\w+> ', l): return ''
     if l.startswith(('SPAWN', 'SWARM', 'PAYLOAD', 'SOUND', 'HOLDS Item ')): return ''
+    # Errors of the game's own commands, in the colours of each server.
+    if '<--[HERE]' in l: l = re.sub(r'\^\[[\d;]*m', '', l)
     l = l.replace('^[m', '').replace('^[38;2;255;255;255m', '')
     # Pictures drawn with coloured text move all the time.
     if l.count('38;2;') > 60: l = re.sub(r'38;2;[\d;]+m', '#', l)
@@ -21,7 +23,9 @@ def lines(d):
     out = collections.defaultdict(list)
     for i, x in enumerate(a[m:]):
         for n, got in x['got'].items():
-            for l in dict.fromkeys(map(norm, got)):
+            # One message of several lines or several messages: the same on the screen.
+            seen = [y for l in got for y in (['CHAT ' + z for z in l[5:].split('\\n')] if l.startswith('CHAT ') else [l])]
+            for l in dict.fromkeys(map(norm, seen)):
                 if l: out[n].append((i, l))
     return [(x['who'], x['act']) for x in a[m:]], out
 

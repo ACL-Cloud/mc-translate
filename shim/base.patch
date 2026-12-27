@@ -827,24 +827,6 @@ index 754071f..fb1e99b 100644
  			return this;
  		}
  
-diff --git a/src/main/java/net/minecraft/commands/CommandSourceStack.java b/src/main/java/net/minecraft/commands/CommandSourceStack.java
-new file mode 100644
-index 0000000..79377a3
---- /dev/null
-+++ b/src/main/java/net/minecraft/commands/CommandSourceStack.java
-@@ -0,0 +1,12 @@
-+package net.minecraft.commands;
-+
-+import org.bukkit.command.CommandSender;
-+
-+/** Command libraries take the sender from this type. */
-+public abstract class CommandSourceStack implements io.papermc.paper.command.brigadier.CommandSourceStack
-+{
-+	public CommandSender getBukkitSender()
-+	{
-+		return getSender();
-+	}
-+}
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/MobGoalsMock.java b/src/main/java/org/mockbukkit/mockbukkit/MobGoalsMock.java
 new file mode 100644
 index 0000000..ee51d99

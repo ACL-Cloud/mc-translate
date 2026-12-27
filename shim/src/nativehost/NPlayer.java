@@ -69,11 +69,20 @@ public class NPlayer extends org.bukkit.craftbukkit.entity.CraftHumanEntity {
 
     // Text
     @Override public void sendMessage(Component m) { tell("p.msg", json(m), false); }
-    @Override public void sendRawMessage(String m) { if (m != null) sendMessage(LegacyComponentSerializer.legacySection().deserialize(m)); }
+    /** Each line is a message of its own, and goes on in the colour of the one before. */
+    @Override public void sendRawMessage(String m) {
+        if (m == null) return;
+        String codes = "";
+        for (String line : m.split("\n", -1)) {
+            line = codes + line;
+            sendMessage(LegacyComponentSerializer.legacySection().deserialize(line));
+            codes = org.bukkit.ChatColor.getLastColors(line);
+        }
+    }
     @Override public void sendRawMessage(UUID s, String m) { sendRawMessage(m); }
-    @Override public void sendMessage(String m) { sendRawMessage(m); }
-    @Override public void sendMessage(String... m) { for (String x : m) sendRawMessage(x); }
-    @Override public void sendMessage(UUID s, String m) { sendRawMessage(m); }
+    @Override public void sendMessage(String m) { if (!conversationTracker.isConversingModaly()) sendRawMessage(m); }
+    @Override public void sendMessage(String... m) { for (String x : m) sendMessage(x); }
+    @Override public void sendMessage(UUID s, String m) { sendMessage(m); }
     @Override public void sendMessage(UUID s, String... m) { sendMessage(m); }
     @Override public void sendActionBar(Component m) { tell("p.msg", json(m), true); }
     @Override public void sendActionBar(String m) { sendActionBar(LegacyComponentSerializer.legacySection().deserialize(m)); }
@@ -187,8 +196,16 @@ public class NPlayer extends org.bukkit.craftbukkit.entity.CraftHumanEntity {
     @Override public boolean isSprinting() { return live && num("sprinting") != 0; }
     @Override public boolean isOnGround() { return live && num("ground") != 0; }
     @Override public boolean isSleeping() { return live && num("sleeping") != 0; }
-    @Override public boolean isOp() { return live && connected && num("op") != 0; }
-    @Override public void setOp(boolean v) { if (live) { put("op", v ? 1 : 0); recalculatePermissions(); } }
+    // Asked thousands of times in a row by plugins that check what a player may use: the server's answer holds for one tick.
+    private boolean op;
+    private long opAsked = System.nanoTime() - 1_000_000_000;
+    @Override public boolean isOp() {
+        if (!live || !connected) return false;
+        long now = System.nanoTime();
+        if (now - opAsked > 50_000_000) { op = num("op") != 0; opAsked = now; }
+        return op;
+    }
+    @Override public void setOp(boolean v) { if (live) { put("op", v ? 1 : 0); op = v; recalculatePermissions(); } }
     @Override public GameMode getGameMode() { return live ? GameMode.valueOf((String) ask("p.mode")) : GameMode.SURVIVAL; }
     @Override public void setGameMode(GameMode m) { if (live) ask("p.setmode", m.name()); }
     @Override public String getLocale() { return (String) ask("p.locale"); }

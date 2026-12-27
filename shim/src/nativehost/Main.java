@@ -50,6 +50,7 @@ public final class Main {
         for (Object w : list(hello.get(1))) server.addWorld(new org.bukkit.craftbukkit.CraftWorld(list(w)));
         NOffline.open(pluginsDir);
         Net.open();
+        org.bukkit.util.permissions.DefaultPermissions.registerCorePermissions();
         Builtin.register(server);
         for (int n = 2; n < a.length; n++) PluginLoading.UNITS.add(new PluginLoading.Unit(server, new File(a[n]), pluginsDir));
         List<PluginLoading.Unit> order = PluginLoading.order(PluginLoading.UNITS);
