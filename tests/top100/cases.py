@@ -952,7 +952,8 @@ a say /portal create name:gate triggerblock:air destination:there @3
 a say /portal list @2
 a say /destination list @2
 a say /portal info gate @2
-a goto 109 100 109 @8
+c tp alice0 109 100 109 @2
+a jump @4
 a pos
 a say /portal remove gate @2
 a say /portal version''',
