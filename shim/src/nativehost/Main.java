@@ -127,6 +127,7 @@ public final class Main {
     static volatile int ticks;
 
     private static void tick() {
+        NEntityLink.flush();
         ++ticks;
         Host.runLater();
         Host.server.getScheduler().performOneTick();
@@ -212,6 +213,7 @@ public final class Main {
                 default -> throw new IllegalArgumentException("unknown request " + op);
             };
         } finally {
+            NEntityLink.flush();
             NInventory.flushAll();
             NScoreboard.flush();
             Menus.refresh();
