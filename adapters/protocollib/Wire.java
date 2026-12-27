@@ -67,6 +67,14 @@ public class Wire {
     long l(long x) { if (read) return b.readLong(); b.writeLong(x); return x; }
     float f(float x) { if (read) return b.readFloat(); b.writeFloat(x); return x; }
     double d(double x) { if (read) return b.readDouble(); b.writeDouble(x); return x; }
+    public CustomPacketPayloadWrapper payload(CustomPacketPayloadWrapper payload) {
+        String channel=str(payload.getId().getFullKey());
+        byte[] bytes=tail(payload.getPayload());
+        if (!read) return payload;
+        int split=channel.indexOf(':');
+        MinecraftKey key=split<0 ? new MinecraftKey(channel) : new MinecraftKey(channel.substring(0,split),channel.substring(split+1));
+        return new CustomPacketPayloadWrapper(bytes,key);
+    }
     UUID uuid(UUID x) {
         if (read) return new UUID(b.readLong(),b.readLong());
         b.writeLong(x.getMostSignificantBits()).writeLong(x.getLeastSignificantBits()); return x;

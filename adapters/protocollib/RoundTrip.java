@@ -35,6 +35,10 @@ public final class RoundTrip {
                 p.getSlotStackPairLists().write(0,List.of(new Pair<>(EnumWrappers.ItemSlot.HEAD,null)));
             check(f.type(),encode(p));
         }
+        check(PacketType.Play.Client.UPDATE_SIGN,new byte[]{62,0,0,0,0,0,0,0,0,1,65,0,0,0,1});
+        check(PacketType.Play.Client.WINDOW_CLICK,new byte[]{18,2,1,0,4,0,0,1,0,4,1,3,2,1,4,1,2,3,4,0,0});
+        check(PacketType.Play.Client.USE_ENTITY,new byte[]{26,24,1,0,1});
+        byte[] move=new byte[34]; move[0]=31; move[33]=3; check(PacketType.Play.Client.POSITION_LOOK,move);
         var watcher=new WrappedDataWatcher();
         watcher.setByte(0,(byte)64,true);
         watcher.setOptionalChatComponent(2,Optional.of(WrappedChatComponent.fromText("hey")),true);

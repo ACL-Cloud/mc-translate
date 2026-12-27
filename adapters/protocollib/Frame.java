@@ -40,6 +40,28 @@ public interface Frame extends Packet<Object> {
         new Format(9,Server.BLOCK_CHANGE,ClientboundBlockUpdatePacket::new),
         new Format(62,Server.OPEN_SIGN_EDITOR,ClientboundOpenSignEditorPacket::new),
         new Format(62,Client.UPDATE_SIGN,ServerboundSignUpdatePacket::new),
+        new Format(26,Client.USE_ENTITY,ServerboundInteractPacket::new),
+        new Format(67,Client.USE_ITEM,ServerboundUseItemPacket::new),
+        new Format(41,Client.BLOCK_DIG,ServerboundPlayerActionPacket::new),
+        new Format(66,Client.USE_ITEM_ON,ServerboundUseItemOnPacket::new),
+        new Format(46,Client.ARM_ANIMATION,ServerboundPunchPacket::new),
+        new Format(42,Client.ENTITY_ACTION,ServerboundPlayerCommandPacket::new),
+        new Format(30,Client.POSITION,ServerboundMovePlayerPacket.Pos::new),
+        new Format(31,Client.POSITION_LOOK,ServerboundMovePlayerPacket.PosRot::new),
+        new Format(32,Client.LOOK,ServerboundMovePlayerPacket.Rot::new),
+        new Format(18,Client.WINDOW_CLICK,ServerboundContainerClickPacket::new),
+        new Format(54,Client.HELD_ITEM_SLOT,ServerboundSetCarriedItemPacket::new),
+        new Format(14,Client.SETTINGS,ServerboundClientInformationPacket::new),
+        new Format(15,Client.TAB_COMPLETE,ServerboundCommandSuggestionPacket::new),
+        new Format(57,Client.SET_CREATIVE_SLOT,ServerboundSetCreativeModeSlotPacket::new),
+        new Format(12,Client.CLIENT_COMMAND,ServerboundClientCommandPacket::new),
+        new Format(25,Server.CUSTOM_PAYLOAD,net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket::new),
+        new Format(22,Client.CUSTOM_PAYLOAD,net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket::new),
+        new Format(87,Server.MULTI_BLOCK_CHANGE,ClientboundSectionBlocksUpdatePacket::new),
+        new Format(66,Server.ABILITIES,ClientboundPlayerAbilitiesPacket::new),
+        new Format(40,Server.GAME_STATE_CHANGE,ClientboundGameEventPacket::new),
+        new Format(106,Server.EXPERIENCE,ClientboundSetExperiencePacket::new),
+        new Format(107,Server.UPDATE_HEALTH,ClientboundSetHealthPacket::new),
         new Format(125,Server.SYSTEM_CHAT,ClientboundSystemChatPacket::new),
         new Format(67,Server.CHAT,ClientboundPlayerChatPacket::new),
         new Format(34,Server.DISGUISED_CHAT,ClientboundDisguisedChatPacket::new),
@@ -63,5 +85,10 @@ public interface Frame extends Packet<Object> {
         return frame;
     }
     static void encode(Object frame,ByteBuf b) { ((Frame)frame).transfer(new Wire(b,false)); }
+    static int wireId(PacketType t,Object handle) {
+        if (handle instanceof ServerboundInteractPacket packet &&
+            packet.action.getAction()==com.comphenix.protocol.wrappers.EnumWrappers.EntityUseAction.ATTACK) return 1;
+        return format(t).id();
+    }
     static int id(ByteBuf b,int value,boolean read) { return new Wire(b,read).v(value); }
 }

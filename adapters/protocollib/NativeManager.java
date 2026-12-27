@@ -32,6 +32,7 @@ final class NativeManager implements ProtocolManager,Listener {
 
     NativeManager() {
         for (var f:Frame.FORMATS) types.put(f.type().isServer()?f.id():~f.id(),f.type());
+        types.put(~1,PacketType.Play.Client.USE_ENTITY);
     }
     static ListeningWhitelist whitelist(PacketListener l,boolean out) {
         return out ? l.getSendingWhitelist() : l.getReceivingWhitelist();

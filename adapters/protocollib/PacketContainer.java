@@ -45,7 +45,19 @@ public class PacketContainer extends AbstractStructure implements Serializable {
     public StructureModifier<List<org.bukkit.inventory.ItemStack>> getItemListModifier() { return structureModifier.withType(List.class); }
     public StructureModifier<BlockPosition> getBlockPositionModifier() { return structureModifier.withType(BlockPosition.class); }
     public StructureModifier<WrappedBlockData> getBlockData() { return structureModifier.withType(WrappedBlockData.class); }
-    public int getId() { return Frame.format(type).id(); }
+
+    public StructureModifier<EnumWrappers.Hand> getHands() { return structureModifier.withType(EnumWrappers.Hand.class); }
+    public StructureModifier<EnumWrappers.Direction> getDirections() { return structureModifier.withType(EnumWrappers.Direction.class); }
+    public StructureModifier<EnumWrappers.PlayerDigType> getPlayerDigTypes() { return structureModifier.withType(EnumWrappers.PlayerDigType.class); }
+    public StructureModifier<EnumWrappers.PlayerAction> getPlayerActions() { return structureModifier.withType(EnumWrappers.PlayerAction.class); }
+    public StructureModifier<EnumWrappers.ClientCommand> getClientCommands() { return structureModifier.withType(EnumWrappers.ClientCommand.class); }
+    public StructureModifier<EnumWrappers.ChatVisibility> getChatVisibilities() { return structureModifier.withType(EnumWrappers.ChatVisibility.class); }
+    public StructureModifier<MovingObjectPositionBlock> getMovingBlockPositions() { return structureModifier.withType(MovingObjectPositionBlock.class); }
+    public StructureModifier<WrappedEnumEntityUseAction> getEnumEntityUseActions() { return structureModifier.withType(WrappedEnumEntityUseAction.class); }
+    public StructureModifier<CustomPacketPayloadWrapper> getCustomPacketPayloads() { return structureModifier.withType(CustomPacketPayloadWrapper.class); }
+    public StructureModifier<BlockPosition> getSectionPositions() { return structureModifier.withType(BlockPosition.class); }
+    public StructureModifier<WrappedBlockData[]> getBlockDataArrays() { return structureModifier.withType(WrappedBlockData[].class); }
+    public int getId() { return Frame.wireId(type,handle); }
     public PacketType getType() { return type; }
     public PacketContainer shallowClone() {
         PacketContainer copy=new PacketContainer(type);
