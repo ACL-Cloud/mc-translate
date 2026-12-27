@@ -744,13 +744,13 @@ a block 105 100 104''',
 a say /version VoidGen
 c mv create void NORMAL -g VoidGen @25
 a say /mv info void @2
-c gamemode creative alice0
+c execute in minecraft:void run forceload add 8 8 @3
+c execute in minecraft:void run fill 7 89 7 9 89 9 minecraft:stone @2
 c execute in minecraft:void run tp alice0 8 90 8 @8
 a pos
-a column 8 8 -64 100
-a column 40 40 -64 100
-c execute in minecraft:void run fill 7 89 7 9 89 9 minecraft:stone @2
-a block 8 89 8
+a column 8 8
+a column 40 40
+a block 8 0 8
 c execute in minecraft:overworld run tp alice0 100 100 100 @5
 a pos''',
 'clickvillagers': '''c summon villager 102 100 100 {NoAI:1b,VillagerData:{profession:"minecraft:farmer",level:1,type:"minecraft:plains"},Offers:{Recipes:[{buy:{id:"minecraft:wheat",count:20},sell:{id:"minecraft:emerald",count:1},maxUses:16,xp:2,rewardExp:1b}]}}
