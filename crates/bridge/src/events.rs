@@ -493,9 +493,10 @@ pub fn handle(event_id: u32, e: &Event) -> Result<(), ()> {
         }
         42 => {
             let mut d = e.get_server_list_ping()?;
-            if let Some(r) = ask("server-list-ping", vals![d.hostname.as_str(), d.address.host.as_str(), d.motd.to_json(), d.max_players, d.num_players, d.favicon.as_deref()]).filter(|r| !r.list().is_empty()) {
+            if let Some(r) = ask("server-list-ping", vals![d.hostname.as_str(), d.address.host.as_str(), d.motd.to_json(), d.max_players, d.num_players, d.favicon.as_deref(), d.sample.iter().map(|n| n.as_str().into()).collect::<Vec<V>>()]).filter(|r| !r.list().is_empty()) {
                 d.motd = text(r.at(1).str()); d.max_players = r.at(2).int() as u32; d.num_players = r.at(3).int() as u32;
                 d.favicon = (!r.at(4).is_null()).then(|| r.at(4).str().to_owned());
+                d.sample = r.at(5).list().iter().map(|n| n.str().to_owned()).collect();
                 e.set_server_list_ping(d)?;
             }
         }

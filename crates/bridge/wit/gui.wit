@@ -1,7 +1,8 @@
 // Generated from pumpkin-plugin-host by pumpkin-api-compiler.
 @since(version = 0.1.0)
 interface gui {
-    use common.{click-type, nbt-tree};
+    use common.{click-type};
+    use common.{nbt-tree};
     use screens.{screen};
     use inventory.{inventory};
     use item-stack.{item-stack};

@@ -7,6 +7,8 @@ def norm(l):
     if l.startswith(('SPAWN', 'SWARM', 'PAYLOAD', 'SOUND', 'HOLDS Item ', 'RIDE unknown')): return ''
     # Shown only when saving takes long.
     if 'Please wait... saving schematic' in l: return ''
+    # The test summoning something: the game's own command.
+    if '[Server: Summoned new ' in l: return ''
     # Errors of the game's own commands, in the colours of each server.
     if '<--[HERE]' in l: l = re.sub(r'\^\[[\d;]*m', '', l)
     l = l.replace('26.4.1-91-3e9f980', 'BUILD').replace('26.4.1-91-native', 'BUILD').replace('^[m', '').replace('^[38;2;255;255;255m', '')
@@ -70,7 +72,7 @@ def lines(d):
             # One message of several lines or several messages: the same on the screen.
             if 'betterrtp' in d: got = [re.sub(r'\bx=-?\d+ y=-?\d+ z=-?\d+', 'x=N y=N z=N', l) for l in got] # places drawn at random
             if 'pvpmanager' in d: got = [re.sub(r'(BOSSBAR progress) .*|\d+ (min|sec)\w* ?', r'\1 ', l) for l in got] # time left of a protection
-            if 'lagfixer' in d: got = [re.sub(r'\d+(\.\d)?(?=\D*$)|\d+(?=\^\[[\d;]*m/)', 'N', l) if re.search('Tps|Mspt|Memory|Cpu', l) else l for l in got] # load of the machine
+            if 'lagfixer' in d: got = [re.sub(r'(?<=\dm)(?!0(\.0)?\^)\d+(\.\d+)?', 'N', l) if re.search('Tps|Mspt|Memory|Cpu', l) else l for l in got] # load of the machine
             seen = [y for l in got for y in (['CHAT ' + z for z in l[5:].split('\\n')] if l.startswith('CHAT ') else [l])]
             for l in dict.fromkeys(map(norm, seen)):
                 # Drawn again with nothing new on the screen: animations do it at their own pace.

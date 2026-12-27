@@ -125,7 +125,8 @@ record NEvents(List<Object> a) {
             case PlayerLoginEvent e -> List.of(e.getResult()!=PlayerLoginEvent.Result.ALLOWED,json(e.kickMessage()));
             case AsyncPlayerPreLoginEvent e -> List.of(e.getLoginResult()!=AsyncPlayerPreLoginEvent.Result.ALLOWED,json(e.kickMessage()));
             case PlayerPreLoginEvent e -> List.of(e.getResult()!=PlayerPreLoginEvent.Result.ALLOWED,json(Component.text(e.getKickMessage())));
-            case PaperServerListPingEvent e -> Arrays.asList(cancel,json(e.motd()),e.getMaxPlayers(),e.shouldHidePlayers()?0:e.getNumPlayers(),e.getServerIcon()==null?null:e.getServerIcon().getData());
+            case PaperServerListPingEvent e -> Arrays.asList(cancel,json(e.motd()),e.getMaxPlayers(),e.shouldHidePlayers()?0:e.getNumPlayers(),e.getServerIcon()==null?null:e.getServerIcon().getData(),
+                e.shouldHidePlayers()?List.of():e.getListedPlayers().stream().map(PaperServerListPingEvent.ListedPlayerInfo::name).toList());
             case BlockRedstoneEvent e -> List.of(false,e.getNewCurrent());
             case BlockDamageEvent e -> List.of(cancel,e.getInstaBreak());
             case BlockGrowEvent e -> List.of(cancel,e.getNewState().getBlockData().getAsString());
@@ -222,12 +223,17 @@ record NEvents(List<Object> a) {
                 var from=new InetSocketAddress(address(str(1)),0);
                 var asked=InetSocketAddress.createUnresolved(str(0),Host.server.getPort());
                 CachedServerIcon icon=v(5)==null?null:() -> str(5);
-                return new PaperServerListPingEvent(new StatusClient() {
+                var ping=new PaperServerListPingEvent(new StatusClient() {
                     public InetSocketAddress getSocketAddress() { return from; }
                     public InetSocketAddress getAddress() { return from; }
                     public int getProtocolVersion() { return Net.PROTOCOL; }
                     public InetSocketAddress getVirtualHost() { return asked; }
                 },text(v(2)),num(4),num(3),Host.server.getMinecraftVersion(),Net.PROTOCOL,icon,"");
+                for(Object n:list(v(6))) {
+                    Player p=Host.server.getPlayerExact(n.toString());
+                    ping.getListedPlayers().add(new PaperServerListPingEvent.ListedPlayerInfo(n.toString(),p==null?new UUID(0,0):p.getUniqueId()));
+                }
+                return ping;
             }
             case "server-load": return new ServerLoadEvent(kind(0,ServerLoadEvent.LoadType.STARTUP));
             default: return worldEvent(name);

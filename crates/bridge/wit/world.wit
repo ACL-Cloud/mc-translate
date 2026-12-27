@@ -642,11 +642,9 @@ interface %world {
         /// Returns whether this entity has a namespaced custom data value.
         has-custom-data: func(namespace: string, key: string) -> bool;
         /// Returns the data this entity is saved with.
-        @since(version = 0.2.1)
         get-nbt: func() -> nbt-tree;
         /// Changes the data this entity is saved with, like `/data merge entity`. Tags that are not
         /// given keep their value. Players cannot be changed.
-        @since(version = 0.2.1)
         merge-nbt: func(value: nbt-tree) -> result<_, string>;
         /// Returns this entity as a living-entity if it has health and attributes, or none otherwise.
         as-living: func() -> option<living-entity>;

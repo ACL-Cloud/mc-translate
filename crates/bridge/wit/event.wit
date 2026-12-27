@@ -675,7 +675,9 @@ interface event {
         /// The current online player count.
         num-players: u32,
         /// The favicon as a data URI (if any).
-        favicon: option<string>
+        favicon: option<string>,
+        /// The lines shown when the client points at the player count, usually player names.
+        sample: list<string>
     }
 
     /// An event that fires once the server has finished loading.

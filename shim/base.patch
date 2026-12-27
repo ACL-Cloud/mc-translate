@@ -7297,7 +7297,7 @@ index eb666c4..d6c0d2d 100644
  
  	@Override
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/entity/EndermanMock.java b/src/main/java/org/mockbukkit/mockbukkit/entity/EndermanMock.java
-index ca7368f..ee3c802 100644
+index ca7368f..c85802f 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/entity/EndermanMock.java
 +++ b/src/main/java/org/mockbukkit/mockbukkit/entity/EndermanMock.java
 @@ -13,7 +13,6 @@ import org.jetbrains.annotations.Nullable;
@@ -7318,6 +7318,21 @@ index ca7368f..ee3c802 100644
  	}
  
  	@Override
+@@ -73,14 +71,12 @@ public class EndermanMock extends MonsterMock implements Enderman
+ 	@Override
+ 	public @Nullable BlockData getCarriedBlock()
+ 	{
+-		assertHasBlock();
+ 		return this.carriedBlock;
+ 	}
+ 
+ 	@Override
+ 	public void setCarriedBlock(@Nullable BlockData blockData)
+ 	{
+-		Preconditions.checkNotNull(blockData, "BlockData cannot be null");
+ 		this.carriedBlock = blockData;
+ 	}
+ 
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/entity/EntityMock.java b/src/main/java/org/mockbukkit/mockbukkit/entity/EntityMock.java
 index 6944a98..89c0a1d 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/entity/EntityMock.java
