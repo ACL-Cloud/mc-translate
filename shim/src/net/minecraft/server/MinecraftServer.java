@@ -20,4 +20,7 @@ public class MinecraftServer {
         return new net.minecraft.world.level.storage.LevelData.RespawnData(world.getHandle().dimension(),
             new net.minecraft.core.BlockPos(p.getBlockX(),p.getBlockY(),p.getBlockZ()));
     }
+    public java.nio.file.Path getWorldPath(net.minecraft.world.level.storage.LevelResource resource) {
+        return org.bukkit.Bukkit.getWorlds().getFirst().getWorldFolder().toPath();
+    }
 }

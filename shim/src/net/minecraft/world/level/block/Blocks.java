@@ -7,7 +7,8 @@ public final class Blocks {
     public static Block byName(String name) {
         return CACHE.computeIfAbsent(name,k -> {
             var def = nativehost.Blocks.of(k);
-            return def==null ? null : new Block(def);
+            if (def==null) return null;
+            return k.endsWith("_stained_glass") ? new StainedGlassBlock(def) : new Block(def);
         });
     }
     public static final Block ACACIA_LEAVES=byName("acacia_leaves"),
