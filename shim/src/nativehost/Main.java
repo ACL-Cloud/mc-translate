@@ -295,6 +295,7 @@ public final class Main {
                 log.log(Level.SEVERE, "Error occurred while disabling " + p.getName(), t);
             }
         }
+        NOffline.close();
         Host.rpc.stopped = true;
     }
 }

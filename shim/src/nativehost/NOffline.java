@@ -53,6 +53,17 @@ final class NOffline extends OfflinePlayerMock {
         if (was != null && !leaving && was.name.equals(p.getName())) return;
         StringBuilder b = new StringBuilder();
         for (Seen s : KNOWN.values()) b.append(s.id).append('\t').append(s.name).append('\t').append(s.first).append('\t').append(s.last).append('\n');
+        text = b.toString();
+        SAVING.execute(NOffline::save);
+    }
+
+    /** What the file must contain, null once written. Slow disks do not hold up the server. */
+    private static volatile String text;
+    private static final java.util.concurrent.ExecutorService SAVING = java.util.concurrent.Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r, "known players"); t.setDaemon(true); return t; });
+    private static synchronized String take() { String b = text; text = null; return b; }
+    private static void save() {
+        String b = take();
+        if (b == null) return;
         try {
             Path t = file.resolveSibling("players.new");
             Files.createDirectories(file.getParent());
@@ -61,6 +72,10 @@ final class NOffline extends OfflinePlayerMock {
         } catch (IOException e) {
             Main.log.warning("Cannot save the list of known players: " + e);
         }
+    }
+    static void close() {
+        SAVING.shutdown();
+        try { SAVING.awaitTermination(10, java.util.concurrent.TimeUnit.SECONDS); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
     }
 
     static NOffline of(UUID id) { Seen s = KNOWN.get(id); return new NOffline(id, s == null ? null : s.name); }
