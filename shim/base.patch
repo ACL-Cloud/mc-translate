@@ -19044,17 +19044,32 @@ index ae39337..430d0a9 100644
  
  	@Override
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/services/ServerBuildInfoMock.java b/src/main/java/org/mockbukkit/mockbukkit/services/ServerBuildInfoMock.java
-index 3679a53..df4f4aa 100644
+index 3679a53..19fba33 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/services/ServerBuildInfoMock.java
 +++ b/src/main/java/org/mockbukkit/mockbukkit/services/ServerBuildInfoMock.java
-@@ -18,10 +18,17 @@ public class ServerBuildInfoMock implements ServerBuildInfo
+@@ -18,10 +18,32 @@ public class ServerBuildInfoMock implements ServerBuildInfo
  	private static final Key BRAND_MOCKBUKKIT_ID = Key.key("mockbukkit:mockbukkit");
  	private static final String BUILD_DEV = "DEV";
  
-+	// The version of the server reads GAME-BUILD-COMMIT.
-+	private static String version(int part)
++	private final String presented;
++
++	public ServerBuildInfoMock()
 +	{
-+		String[] parts = org.bukkit.Bukkit.getVersion().split(" ")[0].split("-");
++		this(null);
++	}
++
++	/**
++	 * @param presented The version to announce, as GAME-BUILD-COMMIT, or null for the one of the server.
++	 */
++	public ServerBuildInfoMock(String presented)
++	{
++		this.presented = presented;
++	}
++
++	// The version of the server reads GAME-BUILD-COMMIT.
++	private String version(int part)
++	{
++		String[] parts = (presented != null ? presented : org.bukkit.Bukkit.getVersion().split(" ")[0]).split("-");
 +		return part < parts.length ? parts[part] : "";
 +	}
 +
@@ -19066,7 +19081,7 @@ index 3679a53..df4f4aa 100644
  	}
  
  	@Override
-@@ -33,7 +40,7 @@ public class ServerBuildInfoMock implements ServerBuildInfo
+@@ -33,7 +55,7 @@ public class ServerBuildInfoMock implements ServerBuildInfo
  	@Override
  	public @NotNull String brandName()
  	{
@@ -19075,12 +19090,12 @@ index 3679a53..df4f4aa 100644
  	}
  
  	@Override
-@@ -45,13 +52,13 @@ public class ServerBuildInfoMock implements ServerBuildInfo
+@@ -45,13 +67,13 @@ public class ServerBuildInfoMock implements ServerBuildInfo
  	@Override
  	public @NotNull String minecraftVersionName()
  	{
 -		return BuildParameters.PAPER_API_VERSION;
-+		return org.bukkit.Bukkit.getMinecraftVersion();
++		return presented != null ? version(0) : org.bukkit.Bukkit.getMinecraftVersion();
  	}
  
  	@Override
@@ -19091,7 +19106,7 @@ index 3679a53..df4f4aa 100644
  	}
  
  	@Override
-@@ -63,13 +70,13 @@ public class ServerBuildInfoMock implements ServerBuildInfo
+@@ -63,13 +85,13 @@ public class ServerBuildInfoMock implements ServerBuildInfo
  	@Override
  	public @NotNull Optional<String> gitBranch()
  	{

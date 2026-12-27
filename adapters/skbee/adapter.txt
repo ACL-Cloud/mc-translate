@@ -1,2 +1,3 @@
 needs com/shanebeestudios/skbee/SkBee
 presents 26.3 26.3.build.278-stable 26.3-278-3ea487e
+drop com/shanebeestudios/skbee/api/fastboard/base/
