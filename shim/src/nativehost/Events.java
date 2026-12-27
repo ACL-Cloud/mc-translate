@@ -376,7 +376,7 @@ public final class Events {
                 Net.left(p.getUniqueId());
                 return e.quitMessage() == null ? null : json(e.quitMessage());
             }
-            case "chat" -> { return chat(s.player(a.get(0)), (String) a.get(1)); }
+            case "chat" -> { return chat(s.player(a.get(0)), (String) a.get(1), false); }
             case "command" -> {
                 PlayerCommandPreprocessEvent e = new PlayerCommandPreprocessEvent(s.player(a.get(0)), (String) a.get(1), new HashSet<>(s.getOnlinePlayers()));
                 fire(e);
@@ -469,7 +469,7 @@ public final class Events {
     }
 
     /** null: refused. [message, null]: normal chat. [message, texts by player, console text]: format made by a plugin. */
-    private static Object chat(NPlayer p, String message) {
+    private static Object chat(NPlayer p, String message, boolean own) {
         NServer s = Host.server;
         ChatRenderer renderer = ChatRenderer.defaultRenderer();
         // The server would show the account name.
@@ -504,10 +504,20 @@ public final class Events {
             }
         }
         if (cancelled) return null;
-        if (!custom) return Arrays.asList(message, null, null);
+        if (!custom && !own) return Arrays.asList(message, null, null);
         List<Object> texts = new ArrayList<>();
         for (Player v : s.getOnlinePlayers()) texts.add(List.of(v.getUniqueId().toString(), json(renderer.render(p, p.displayName(), body, v))));
         return Arrays.asList(message, texts, json(renderer.render(p, p.displayName(), body, s.getConsoleSender())));
+    }
+
+    /** A plugin makes a player speak: the other plugins hear it as if it had been typed. */
+    static void say(NPlayer p, String message) {
+        if (!(chat(p, message, true) instanceof List<?> l)) return;
+        for (Object t : (List<?>) l.get(1)) {
+            Player to = Host.server.getPlayer(UUID.fromString((String) ((List<?>) t).get(0)));
+            if (to != null) to.sendMessage(text(((List<?>) t).get(1)));
+        }
+        Host.server.getConsoleSender().sendMessage(text(l.get(2)));
     }
 
     private record Unsigned(UUID who, String message) implements net.kyori.adventure.chat.SignedMessage {

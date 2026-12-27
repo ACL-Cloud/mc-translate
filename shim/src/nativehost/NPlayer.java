@@ -257,7 +257,9 @@ public class NPlayer extends NView {
     @Override public void kick() { kick(Component.translatable("multiplayer.disconnect.kicked")); }
     @Override public void kick(Component m) { ask("p.kick", json(m == null ? Component.empty() : m)); }
     @Override public void kick(Component m, PlayerKickEvent.Cause c) { kick(m); }
-    @Override public void chat(String m) { ask("p.chat", m); }
+    @Override public void chat(String m) {
+        if (m.startsWith("/")) ask("p.chat", m); else Events.say(this, m);
+    }
     @Override public boolean performCommand(String c) { return Host.server.dispatchCommand(this, c); }
     @Override public void updateCommands() { allowed = null; Main.allow(this); }
     /** Commands this player may use, as last told to the server. */
