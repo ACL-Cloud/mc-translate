@@ -31,15 +31,16 @@ public final class PaperChunkSnapshotProviderFactory implements ChunkSnapshotPro
         public boolean sectionEmpty(int index) { return index<0 || index>=getHeight/16 || data.isSectionEmpty(index); }
         public BlockState getBlockState(BlockPos p) {
             int x=p.getX()&15,y=p.getY(),z=p.getZ()&15;
-            if (y<getMinY || y>getMaxY()) return new BlockState(0);
+            if (y<getMinY || y>getMaxY()) return EmptySectionHolder.AIR;
             var def=Blocks.of(data.getBlockType(x,y,z).getKey().getKey());
-            if (def==null) return new BlockState(0);
+            if (def==null) return EmptySectionHolder.AIR;
             int id=def.count==1 ? def.normal : Blocks.id(data.getBlockData(x,y,z).getAsString());
             return new BlockState(id<0 ? def.normal : id);
         }
         public FluidState getFluidState(BlockPos p) { return getBlockState(p).getFluidState(); }
         public Holder<Biome> getNoiseBiome(int x,int y,int z) {
-            return Biome.of(data.getBiome((x&3)<<2,Math.clamp(y<<2,getMinY,getMaxY()),(z&3)<<2));
+            var biome=data.getBiome((x&3)<<2,Math.clamp(y<<2,getMinY,getMaxY()),(z&3)<<2);
+            return biome==null ? EmptySectionHolder.defaultBiome : Biome.of(biome);
         }
         public Holder<Biome> uniformBiome(int y) { return null; }
     }

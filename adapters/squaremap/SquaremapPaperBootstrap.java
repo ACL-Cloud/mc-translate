@@ -14,6 +14,11 @@ public final class SquaremapPaperBootstrap extends JavaPlugin {
     private SquaremapPaper platform;
 
     public void onEnable() {
+        // Squaremap reads climateSettings.downfall reflectively. Prep registers named platform types.
+        try {
+            Class.forName("net.minecraft.world.level.biome.Biome");
+            Class.forName("net.minecraft.world.level.biome.Biome$Climate");
+        } catch (ClassNotFoundException e) { throw new IllegalStateException(e); }
         var modules=SquaremapModulesBuilder.forPlatform(SquaremapPaper.class);
         modules.withModule(new PaperModule(this)).squaremapJarAccess(Resources.class);
         modules.worldManager(PaperWorldManager.class).mapWorld(PaperMapWorld.class).entityScheduler(PaperEntityScheduler.class);

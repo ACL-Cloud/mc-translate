@@ -8,3 +8,6 @@ drop xyz/jpenilla/squaremap/common/chunksnapshot/ChunkSnapshotFactory
 drop xyz/jpenilla/squaremap/common/chunksnapshot/ChunkSnapshotImpl
 drop xyz/jpenilla/squaremap/common/chunksnapshot/SectionDecoder
 drop xyz/jpenilla/squaremap/common/chunksnapshot/ChunkMapAccess
+drop xyz/jpenilla/squaremap/common/chunksnapshot/SectionData
+drop xyz/jpenilla/squaremap/common/chunksnapshot/ChunkSnapshotEligibility
+drop xyz/jpenilla/squaremap/common/chunksnapshot/HeightmapSnapshot
