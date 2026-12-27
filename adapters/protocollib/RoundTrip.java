@@ -104,7 +104,9 @@ public final class RoundTrip {
         sample(Client.CLIENT_COMMAND,"0c 01");
         check(PacketType.Play.Client.UPDATE_SIGN,new byte[]{62,0,0,0,0,0,0,0,0,1,65,0,0,0,1});
         check(PacketType.Play.Client.WINDOW_CLICK,new byte[]{18,2,1,0,4,0,0,1,0,4,1,3,2,1,4,1,2,3,4,0,0});
-        check(PacketType.Play.Client.USE_ENTITY,new byte[]{26,24,1,0,1});
+        var interaction=check(Client.USE_ENTITY,new byte[]{26,24,1,0,1});
+        interaction.getHands().write(0,EnumWrappers.Hand.MAIN_HAND);
+        if (!Arrays.equals(encode(interaction),new byte[]{26,24,0,0,1})) throw new AssertionError();
         byte[] move=new byte[34]; move[0]=31; move[33]=3; check(PacketType.Play.Client.POSITION_LOOK,move);
         byte[] tag={10,8,0,1,97,0,1,98,0};
         var block=check(PacketType.Play.Server.TILE_ENTITY_DATA,Packets.blockEntity(new org.bukkit.Location(null,1,2,3),4,tag));
@@ -162,6 +164,15 @@ public final class RoundTrip {
         chat.getChatComponents().write(0,WrappedChatComponent.fromText("ok"));
         chat.getBooleans().write(0,true);
         if (!Arrays.equals(encode(chat),Packets.chat(Component.text("ok"),true))) throw new AssertionError();
+        var constructed=com.comphenix.protocol.injector.PacketConstructor.DEFAULT.withPacket(Server.SYSTEM_CHAT,new Object[0])
+            .createPacket(WrappedChatComponent.fromText("ok"),true);
+        if (!Arrays.equals(encode(constructed),encode(chat))) throw new AssertionError();
+        var codec=com.comphenix.protocol.injector.packet.PacketRegistry.getStreamCodec(constructed.getHandle().getClass());
+        ByteBuf stream=Unpooled.buffer();
+        try {
+            codec.encode(stream,constructed.getHandle());
+            if (!Arrays.equals(encode(PacketContainer.fromPacket(codec.decode(stream))),encode(chat))) throw new AssertionError();
+        } finally { stream.release(); }
         com.comphenix.protocol.ListenerTest.run();
         for (var f:Frame.FORMATS) if (!tested.contains(f.type())) throw new AssertionError("Missing sample "+f.type().name());
         System.out.println(tested.size()+" independent samples and "+Frame.FORMATS.size()+" construction round trips OK");

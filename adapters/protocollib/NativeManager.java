@@ -177,7 +177,8 @@ final class NativeManager implements ProtocolManager,Listener {
                 original.release();
                 return replacement;
             } catch (RuntimeException | LinkageError e) {
-                if (t!=null && warned.add(t)) ProtocolLibrary.getPlugin().getLogger().log(Level.WARNING,"Passing through "+t.name(),e);
+                if (t!=null && warned.add(t) && ProtocolLibrary.getPlugin()!=null)
+                    ProtocolLibrary.getPlugin().getLogger().warning("Passing through "+t.name()+" ("+e.getClass().getSimpleName()+")");
                 return msg;
             }
         }

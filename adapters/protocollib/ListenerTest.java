@@ -3,6 +3,8 @@ package com.comphenix.protocol;
 import com.comphenix.protocol.events.*;
 import io.netty.buffer.*;
 import io.netty.channel.embedded.EmbeddedChannel;
+import io.netty.channel.ChannelInboundHandlerAdapter;
+import io.papermc.paper.network.ChannelInitializeListenerHolder;
 import java.util.Arrays;
 import java.util.concurrent.*;
 import nativehost.Packets;
@@ -41,7 +43,13 @@ public final class ListenerTest implements PacketListener {
         manager.addPacketListener(monitor); manager.addPacketListener(listener);
         manager.addPacketListener(listener);
         if (manager.getPacketListeners().size()!=2) throw new AssertionError();
-        EmbeddedChannel game=new EmbeddedChannel(manager.new Hook(null)),status=new EmbeddedChannel(manager.new Hook(null,true));
+        manager.start();
+        EmbeddedChannel game=new EmbeddedChannel(manager.new Hook(null)),status=new EmbeddedChannel();
+        status.pipeline().addLast("decoder",new ChannelInboundHandlerAdapter());
+        ChannelInitializeListenerHolder.callListeners(status);
+        ByteBuf hello=Unpooled.wrappedBuffer(new byte[]{0,(byte)139,6,1,65,99,(byte)221,1});
+        if (!status.writeInbound(hello) || status.readInbound()!=hello) throw new AssertionError();
+        hello.release();
         try (var executor=Executors.newSingleThreadExecutor()) {
             Component text=Component.text("hello");
             ByteBuf before=Unpooled.wrappedBuffer(Packets.chat(text,false));
@@ -52,6 +60,9 @@ public final class ListenerTest implements PacketListener {
             after.release();
             ByteBuf command=Unpooled.wrappedBuffer(new byte[]{7,1,65});
             if (game.writeInbound(command) || command.refCnt()!=0) throw new AssertionError();
+            ByteBuf truncated=Unpooled.wrappedBuffer(new byte[]{7,6,65});
+            if (!game.writeInbound(truncated) || game.readInbound()!=truncated || truncated.readerIndex()!=0) throw new AssertionError();
+            truncated.release();
             ByteBuf unknown=Unpooled.wrappedBuffer(new byte[]{28,42});
             if (!game.writeInbound(unknown) || game.readInbound()!=unknown) throw new AssertionError();
             unknown.release();
@@ -61,7 +72,7 @@ public final class ListenerTest implements PacketListener {
             status.writeOutbound(Unpooled.wrappedBuffer(new byte[]{0,2,123,125}));
             ByteBuf response=status.readOutbound();
             response.skipBytes(1);
-            var ping=(PacketContainer.fromPacket(PacketContainer.deserializeFromBuffer(PacketType.Status.Server.SERVER_INFO,response)));
+            var ping=PacketContainer.fromPacket(PacketContainer.deserializeFromBuffer(PacketType.Status.Server.SERVER_INFO,response));
             if (ping.getServerPings().read(0).getPlayersOnline()!=42) throw new AssertionError();
             response.release();
             manager.removePacketListener(listener);
