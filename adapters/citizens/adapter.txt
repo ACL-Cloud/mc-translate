@@ -1,3 +1,4 @@
 needs net/citizensnpcs/nms/v26_4_R1/util/NMSImpl
 drop net/citizensnpcs/nms/
 drop net/citizensnpcs/npc/skin/profile/ProfileFetchThread
+drop net/citizensnpcs/api/util/Messaging$
