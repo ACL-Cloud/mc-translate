@@ -1,4 +1,5 @@
 #!/bin/bash
+# The API classes are built apart from those of the development runs, which may be rebuilt during a translation.
 # nat.sh: rebuilds what changed and restarts the translation service, with everything the rehearsals recorded.
 . /opt/mc-translate/env.sh; cd $T
 repo/cargo.sh build --release -p plugin-translate -p plugin-bridge -j 6 2>&1 | grep -E "^error" -A9 && exit 1
@@ -7,7 +8,7 @@ FAST=1 repo/shim/build.sh $T/repo/shim $MB $LIBS $EXTRA $T/work/shim $JDK || exi
 rm -rf libs-clean; python3 -I repo/tools/clean_libs.py libs libs-clean
 cp=$T/work/shim/classes$(ls $T/libs/*.jar | sed 's/^/:/' | tr -d '\n'); repo/tools/prep/build.sh $T/work/prep "$cp" $JDK/bin || exit 1
 chmod -R a+rX captured # the build runs under an account of its own
-ln -sfn $T/work/prep home/prep; ln -sfn $T/repo/adapters home/adapters; ln -sfn $T/captured home/captured
+rm -rf home/adapters; cp -r repo/adapters home/; ln -sfn $T/work/prep home/prep; ln -sfn $T/captured home/captured
 # Copies: a rehearsal that was cut short leaves its lock.
 rm -rf work/agent-in; i=(); n=0; for f in $(find work/agent work/agent-base -name reachability-metadata.json -size +0); do d=work/agent-in/$((n++)); mkdir -p $d; cp $f $d; i+=(--input-dir=$d); done
 mkdir -p work/agent-all; $JDK/bin/native-image-utils generate "${i[@]}" --output-dir=work/agent-all || exit 1
