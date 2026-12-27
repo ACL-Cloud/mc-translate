@@ -167,7 +167,7 @@ public final class Rpc {
         return Thread.currentThread() == main && !serving.isEmpty() ? serving.peek() : 0;
     }
 
-    /** Asks the server and waits for the answer (20 s at most). */
+    /** Asks the server and waits for the answer (60 s at most: a chunk to generate takes long on a small server). */
     public Object call(String op, Object... args) {
         if (TRACE) System.err.println("call " + op + " " + java.util.Arrays.asList(args));
         int id = ids.incrementAndGet();
@@ -178,11 +178,11 @@ public final class Rpc {
                 CompletableFuture<Frame> w = new CompletableFuture<>();
                 waiting.put(id, w);
                 send(CALL, id, parent(), op, java.util.Arrays.asList(args));
-                r = w.get(20, TimeUnit.SECONDS);
+                r = w.get(60, TimeUnit.SECONDS);
             } else {
                 send(CALL, id, parent(), op, java.util.Arrays.asList(args));
                 ArrayDeque<Frame> later = null;
-                long end = System.nanoTime() + 20_000_000_000L;
+                long end = System.nanoTime() + 60_000_000_000L;
                 // What the operation itself causes is handled now. Anything else waits for its turn, as plugins expect,
                 // unless the operation takes long: the server may need that answer to get on with it.
                 long patience = System.nanoTime() + 10_000_000L;

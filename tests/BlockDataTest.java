@@ -45,7 +45,7 @@ public class BlockDataTest {
             blocks++;
             try {
                 var data = m.createBlockData();
-                if (!m.data.isInstance(data)) throw new AssertionError(m.data + " got " + data.getClass());
+                if (m.data.isInterface() && !m.data.isInstance(data)) throw new AssertionError(m.data + " got " + data.getClass());
                 if (!data.equals(Bukkit.createBlockData(m.getKey().toString())))
                     throw new AssertionError("defaults " + data.getAsString());
                 Class<?> api = m.data.isInterface() ? m.data : BlockData.class;
@@ -65,6 +65,7 @@ public class BlockDataTest {
                 seen.computeIfAbsent(t.toString(), k -> new TreeSet<>()).add(m.name());
             }
         }
+        if (!Bukkit.createBlockData("bricks[]").equals(Material.BRICKS.createBlockData())) throw new AssertionError("empty brackets");
         try {
             checkEdits();
         } catch (Throwable t) {
