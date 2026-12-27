@@ -33,12 +33,12 @@ class NEntityLink implements EntityMock.EntityLink {
     private Map<String,Object> fetch() {
         byte[] bytes=(byte[])request("nbt");
         if(bytes==null) throw new IllegalStateException("Missing NBT for "+id);
-        try { return Nbt.decode(bytes,false); }
+        try { return Nbt.decode(bytes,true); }
         catch(java.io.IOException ex) { throw new IllegalArgumentException("Invalid entity NBT",ex); }
     }
 
     private void merge(Map<String,Object> changes) {
-        try { request("merge",Nbt.encode(changes,false)); }
+        try { request("merge",Nbt.encode(changes,true)); }
         catch(java.io.IOException ex) { throw new IllegalArgumentException("Invalid entity patch",ex); }
     }
 
