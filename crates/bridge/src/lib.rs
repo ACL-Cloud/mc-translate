@@ -252,6 +252,7 @@ fn run(program: &Path, dir: &Path, jars: &[PathBuf]) -> Result<(), String> {
     // Plugins expect the server's list of command aliases to be there, and some add theirs.
     let aliases = server.join("commands.yml");
     if !aliases.exists() { std::fs::write(&aliases, "command-block-overrides: []\nignore-vanilla-permissions: false\naliases:\n  icanhasbukkit:\n  - version $1-\n").map_err(s)?; }
+    sandbox::own_folders(jars, &server);
     let mut cmd = Process::new(program);
     if let Some(d) = sandbox::libraries(program).first().and_then(|l| l.parent()) { cmd.arg(format!("-Djava.library.path={}", d.display())); }
     cmd.arg(format!("-Xmx{memory}m")).arg(format!("-Djava.io.tmpdir={}", tmp.display())).arg(short).arg(dir).args(jars).current_dir(&server).env_clear()

@@ -35,6 +35,17 @@ pub fn libraries(program: &Path) -> Vec<PathBuf> {
     dir.and_then(|d| d.read_dir().ok()).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "so")).collect()
 }
 
+/// Plugins that keep a folder of this name beside `plugins/`, where Bukkit lets them write.
+const OWN: [&str; 1] = ["bluemap"];
+
+/// Makes these folders for the plugins that are there: the program itself may not.
+pub fn own_folders(jars: &[PathBuf], server: &Path) {
+    for own in OWN {
+        let there = jars.iter().filter_map(|j| j.file_name()).any(|n| n.to_string_lossy().to_lowercase().contains(own));
+        if there { let _ = std::fs::create_dir_all(server.join(own)); }
+    }
+}
+
 /// Prepares the rules in the server and applies them in the child, between fork and exec.
 /// Returns whether file access is confined.
 pub fn confine(cmd: &mut Command, program: &Path, plugins: &Path, server: &Path) -> bool {
@@ -54,6 +65,7 @@ pub fn confine(cmd: &mut Command, program: &Path, plugins: &Path, server: &Path)
         allow(&r, plugins, r.1 & !FS_EXECUTE);
         // Plugins that manage worlds copy and delete them.
         allow(&r, &server.join("world"), r.1 & !FS_EXECUTE);
+        for own in OWN { allow(&r, &server.join(own), r.1 & !FS_EXECUTE); }
         allow(&r, &server.join("commands.yml"), read | FS_WRITE_FILE | 1 << 14);
         allow(&r, program, read | FS_EXECUTE);
         for lib in libraries(program) { allow(&r, &lib, read | FS_EXECUTE); }
