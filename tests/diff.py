@@ -90,6 +90,7 @@ def lines(d):
             if 'betterrtp' in d: got = [re.sub(r'\bx=-?\d+ y=-?\d+ z=-?\d+', 'x=N y=N z=N', l) for l in got] # places drawn at random
             if 'coreprotect' in d: got = [re.sub(r'\d+ items? in queue', 'N items in queue', re.sub(r'\d+\.\d+/m ago', 'N/m ago', re.sub(r'\(x-?\d/y11\d/z-?\d/world\)', 'SPAWN', l))) for l in got] # joined at a random place around the first point
             if '/graves' in d: got = [re.sub(r'(\| ).*?3(\^\[[\d;]*m)?h.*|(\| ).*?2(\^\[[\d;]*m)?h.*59.*', '| 3h', l) if 'LABEL' in l else l for l in got] # what is left of three hours, to the second
+            if '/citizens' in d: got = [re.sub(r'(^TEAM .*\[).*"ID".*\]', r'\1"ID"]', l) for l in got] # former names of the NPC, which nobody bears any more
             if 'pvpmanager' in d: got = [re.sub(r'(BOSSBAR progress) .*|\d+ (min|sec)\w* ?', r'\1 ', l) for l in got] # time left of a protection
             if 'lagfixer' in d: got = [re.sub(r'(?<=\dm)(?!0(\.0)?\^)\d+(\.\d+)?', 'N', l) if re.search('Tps|Mspt|Memory|Cpu', l) else l for l in got] # load of the machine
             if 'multiverse' in d: got = [re.sub(r'^(POS .*x: 0.5, y: )[\d.]+(.*overworld)', r'\1N\2', l) for l in got] # the tree that stands at the first point of the world

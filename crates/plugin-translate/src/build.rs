@@ -62,15 +62,18 @@ pub fn build(jars: &[&Jar], home: &Path, work: &Path, progress: &mut dyn FnMut(&
     if !confined(&jdk.join("bin/java"), &args, &ready, "4G", &log)?.status().map_err(io)?.success() { return Err(first("the plugins could not be read")); }
     cp.extend(jars_of(&ready)?);
     let mut args: Vec<String> = [
-        "-march=x86-64-v2", "--gc=serial", "--enable-url-protocols=http,https,jar", "-H:+UnlockExperimentalVMOptions", "-H:+AddAllCharsets", "-J-Xmx14g",
+        "-march=x86-64-v2", "--gc=serial", "--enable-url-protocols=http,https,jar", "-H:+UnlockExperimentalVMOptions", "-H:+AddAllCharsets",
         "--add-opens=java.base/java.net=ALL-UNNAMED", "--add-opens=java.base/java.lang=ALL-UNNAMED",
     ].map(String::from).to_vec();
     args.push(format!("-O{}", std::env::var("PLUGIN_TRANSLATE_OPT").unwrap_or_else(|_| "1".into())));
+    // GiB for the compiler: enough for some fifteen plugins; the largest one, Geyser, wants more by itself.
+    let memory: u32 = std::env::var("PLUGIN_TRANSLATE_MEMORY").ok().and_then(|m| m.parse().ok()).unwrap_or(14);
+    args.push(format!("-J-Xmx{memory}g"));
     if let Ok(n) = std::env::var("PLUGIN_TRANSLATE_JOBS") { args.push(format!("--parallelism={n}")); }
     args.push(format!("-H:ConfigurationFileDirectories={},{}", home.join("meta").display(), ready.display()));
     args.extend(["-cp".into(), path_list(&cp), "nativehost.Main".into(), "program".into()]);
     let out = work.join("out");
-    let mut c = confined(&jdk.join("bin/native-image"), &args, &out, "16G", &log)?;
+    let mut c = confined(&jdk.join("bin/native-image"), &args, &out, &format!("{}G", memory + 2), &log)?;
     let mut child = c.spawn().map_err(io)?;
     let mut said = 0;
     let status = loop {
