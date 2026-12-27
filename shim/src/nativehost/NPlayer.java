@@ -149,7 +149,13 @@ public class NPlayer extends NView {
     void putBack() { ask("p.tp", place(getLocation()), "PLUGIN"); }
 
     // Place
-    @Override public Location getLocation() { return live && connected ? place(ask("p.loc")) : super.getLocation(); }
+    private volatile Location last;
+    /** Where the player was seen last, for one who has just left. */
+    @Override public Location getLocation() {
+        Object now = live && connected ? ask("p.loc") : null;
+        if (now != null) last = place(now);
+        return last == null ? super.getLocation() : last.clone();
+    }
     @Override public Location getLocation(Location l) { Location n = getLocation(); if (l != null) { l.set(n.getX(), n.getY(), n.getZ()); l.setWorld(n.getWorld()); l.setYaw(n.getYaw()); l.setPitch(n.getPitch()); } return l; }
     @Override public WorldMock getWorld() { return (WorldMock) getLocation().getWorld(); }
     @Override public Location getEyeLocation() { return getLocation().add(0, 1.62, 0); }

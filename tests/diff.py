@@ -4,7 +4,7 @@ A line counts as the same when the other side shows it within two actions: serve
 import collections, json, os, re, sys
 
 def norm(l):
-    if l.startswith(('SPAWN', 'SWARM', 'PAYLOAD', 'SOUND', 'HOLDS Item ', 'RIDE unknown', 'RIDE Spider')): return ''
+    if l.startswith(('SPAWN', 'SWARM', 'PAYLOAD', 'SOUND', 'HOLDS Item ', 'LABEL  ', 'RIDE unknown', 'RIDE Spider')): return ''
     # Shown only when saving takes long.
     if 'Please wait... saving schematic' in l: return ''
     # The test summoning something: the game's own command.
@@ -88,6 +88,7 @@ def lines(d):
             # One message of several lines or several messages: the same on the screen.
             got = teams(got)
             if 'betterrtp' in d: got = [re.sub(r'\bx=-?\d+ y=-?\d+ z=-?\d+', 'x=N y=N z=N', l) for l in got] # places drawn at random
+            if 'coreprotect' in d: got = [re.sub(r'\d+ items? in queue', 'N items in queue', re.sub(r'\d+\.\d+/m ago', 'N/m ago', re.sub(r'\(x-?\d/y11\d/z-?\d/world\)', 'SPAWN', l))) for l in got] # joined at a random place around the first point
             if 'pvpmanager' in d: got = [re.sub(r'(BOSSBAR progress) .*|\d+ (min|sec)\w* ?', r'\1 ', l) for l in got] # time left of a protection
             if 'lagfixer' in d: got = [re.sub(r'(?<=\dm)(?!0(\.0)?\^)\d+(\.\d+)?', 'N', l) if re.search('Tps|Mspt|Memory|Cpu', l) else l for l in got] # load of the machine
             if 'multiverse' in d: got = [re.sub(r'^(POS .*x: 0.5, y: )[\d.]+(.*overworld)', r'\1N\2', l) for l in got] # the tree that stands at the first point of the world
