@@ -628,7 +628,8 @@ public final class Packets {
                     if (old==null) return;
                     Inventory target = upper ? player.getInventory() : top;
                     int limit = upper ? 36 : n;
-                    for (int pass=0;pass<2 && old!=null;pass++) for (int i=0;i<limit;i++) {
+                    for (int pass=0;pass<2 && old!=null;pass++) for (int k=0;k<limit;k++) {
+                        int i = upper ? (44-k)%36 : k; // from the last slot shown, like the game
                         if (!upper && !allowed.test(i,old)) continue;
                         ItemStack dest = target.getItem(i);
                         if (dest!=null && dest.isEmpty()) dest=null;
