@@ -3,7 +3,7 @@ package com.comphenix.protocol;
 import com.comphenix.protocol.error.*;
 import com.comphenix.protocol.metrics.Statistics;
 import com.comphenix.protocol.scheduler.*;
-import com.comphenix.protocol.utility.MinecraftVersion;
+import com.comphenix.protocol.utility.NativePackages;
 import org.bukkit.plugin.java.JavaPlugin;
 
 public class ProtocolLib extends JavaPlugin {
@@ -22,7 +22,7 @@ public class ProtocolLib extends JavaPlugin {
     private ProtocolConfig config;
     private ProtocolScheduler scheduler;
     public void onLoad() {
-        MinecraftVersion.setCurrentVersion(new MinecraftVersion(26,4,1));
+        NativePackages.initialize();
         config=new ProtocolConfig(this);
         scheduler=new DefaultScheduler(this);
         manager=new NativeManager();

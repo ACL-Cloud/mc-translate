@@ -32,10 +32,7 @@ public final class RoundTrip {
         } finally { b.release(); }
     }
     public static void main(String[] args) throws Exception {
-        MinecraftVersion.setCurrentVersion(new MinecraftVersion(26,4,1));
-        // No CraftServer exists in the standalone test.
-        var root=MinecraftReflection.class.getDeclaredField("MINECRAFT_FULL_PACKAGE");
-        root.setAccessible(true); root.set(null,"net.minecraft");
+        NativePackages.initialize();
         for (var f:Frame.FORMATS) {
             var p=new PacketContainer(f.type());
             if (f.type()==PacketType.Play.Server.ENTITY_EQUIPMENT)
