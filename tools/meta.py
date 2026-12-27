@@ -1,7 +1,7 @@
 """meta.py AGENT.json SHIM_CLASSES OUT.json API_JAR...: keeps what our side needs (not what the test plugins used) and adds every data file."""
 import json, os, sys, zipfile
 d = json.load(open(sys.argv[1])); root = sys.argv[2]
-own = ('org.mockbukkit.', 'org.bukkit.', 'io.papermc.', 'com.destroystokyo.', 'org.spigotmc.', 'net.kyori.', 'java.', 'javax.', 'sun.', 'jdk.', 'com.mojang.', 'com.google.', 'org.yaml.', 'org.slf4j.', 'org.apache.', 'nativehost.', 'com.sun.', '[')
+own = ('org.mockbukkit.', 'org.bukkit.', 'io.papermc.', 'com.destroystokyo.', 'org.spigotmc.', 'net.kyori.', 'java.', 'javax.', 'sun.', 'jdk.', 'com.mojang.', 'com.google.', 'org.yaml.', 'org.slf4j.', 'org.apache.', 'nativehost.', 'com.sun.', 'io.netty.', '[')
 def keep(e):
     t = e.get('type')
     if isinstance(t, dict): return True
