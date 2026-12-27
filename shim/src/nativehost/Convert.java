@@ -18,7 +18,7 @@ public final class Convert {
     static double d(Object o) { return ((Number) o).doubleValue(); }
     static float f(Object o) { return ((Number) o).floatValue(); }
     static int i(Object o) { return ((Number) o).intValue(); }
-    static boolean b(Object o) { return (Boolean) o; }
+    static boolean b(Object o) { return Boolean.TRUE.equals(o); }
     @SuppressWarnings("unchecked") static List<Object> list(Object o) { return (List<Object>) o; }
 
     static List<Object> place(Location l) {

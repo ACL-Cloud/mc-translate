@@ -6,6 +6,7 @@ import io.papermc.paper.chat.ChatRenderer;
 import io.papermc.paper.event.player.AsyncChatEvent;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -325,12 +326,13 @@ public final class Events {
 
     private Events() {}
 
+    private static final Map<Class<?>, HandlerList> LISTS = new HashMap<>();
+
     static boolean used(Class<? extends Event> c) {
-        try {
-            return ((HandlerList) c.getMethod("getHandlerList").invoke(null)).getRegisteredListeners().length > 0;
-        } catch (ReflectiveOperationException e) {
-            return false;
-        }
+        HandlerList l = LISTS.computeIfAbsent(c, k -> {
+            try { return (HandlerList) k.getMethod("getHandlerList").invoke(null); } catch (ReflectiveOperationException e) { return new HandlerList(); }
+        });
+        return l.getRegisteredListeners().length > 0;
     }
 
     static List<Object> wanted() {

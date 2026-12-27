@@ -57,6 +57,8 @@ pub struct State {
     pub worlds: Mutex<HashMap<String, Arc<api::pumpkin::plugin::world::World>>>,
     /// Teleports asked by plugins, by player: cause, then "refused".
     pub causes: Mutex<HashMap<String, String>>,
+    /// Last teleport told to plugins, by player: moves sent before it are not theirs to see.
+    pub teleports: Mutex<HashMap<String, (Instant, (f64, f64, f64))>>,
     /// Last time a teleport command was typed.
     pub teleport_command: Mutex<Option<Instant>>,
     /// Dead players, and when they came back to life.

@@ -279,16 +279,27 @@ pub fn handle(event_id: u32, e: &Event) -> Result<(), ()> {
             let typed = state().teleport_command.lock().unwrap().is_some_and(|t| t.elapsed() < Duration::from_millis(250));
             if returning && cause.is_none() && !typed { return Ok(()); }
             let (w, yaw, pitch) = (d.player.get_world(), d.player.get_yaw(), d.player.get_pitch());
+            state().teleports.lock().unwrap().insert(who.clone(), (Instant::now(), d.to_position));
             let args = vals![who.as_str(), place(&w, d.from_position, yaw, pitch), place(&w, d.to_position, yaw, pitch), cause.as_deref().unwrap_or(if typed { "COMMAND" } else { "UNKNOWN" })];
             if let Some(r) = ask("teleport", args) {
                 d.cancelled |= r.at(0).bool();
                 if !r.at(1).is_null() { d.to_position = pos(r.at(1)); }
             }
+            if d.cancelled { state().teleports.lock().unwrap().remove(&who); } else { state().teleports.lock().unwrap().insert(who.clone(), (Instant::now(), d.to_position)); }
             if d.cancelled && cause.is_some() { state().causes.lock().unwrap().insert(who, "refused".into()); }
             e.set_player_teleport(d)?;
         }
         15 => {
             let mut d = e.get_player_move()?;
+            // Sent by the client before it knew of the teleport plugins were just told about.
+            {
+                let (who, mut all) = (uuid(d.player.get_id()), state().teleports.lock().unwrap());
+                if let Some((at, to)) = all.get(&who) {
+                    let (dx, dy, dz) = (d.from_position.0 - to.0, d.from_position.1 - to.1, d.from_position.2 - to.2);
+                    if dx * dx + dy * dy + dz * dz > 1.0 && at.elapsed() < Duration::from_secs(3) { return Ok(()); }
+                    all.remove(&who);
+                }
+            }
             let (w, yaw, pitch) = (d.player.get_world(), d.player.get_yaw(), d.player.get_pitch());
             if let Some(r) = ask("move", vec![id(&d.player), place(&w, d.from_position, yaw, pitch), place(&w, d.to_position, yaw, pitch), V::Null]) {
                 d.cancelled |= r.at(0).bool();
