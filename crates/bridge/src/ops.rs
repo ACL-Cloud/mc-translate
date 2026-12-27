@@ -309,7 +309,7 @@ pub fn exec(op: &str, a: &[V]) -> R {
             let p = player(id)?;
             let content = gui.get_inventory();
             p.open_gui(gui);
-            state().menus.lock().unwrap().insert(id.into(), content);
+            state().menus.lock().unwrap().insert(id.into(), Arc::new(content));
         }
         "p.guiall" => return Ok(menu(id)),
         "p.guiset" => if let Some(g) = state().menus.lock().unwrap().get(id) {
@@ -403,7 +403,8 @@ fn get(p: &Player, what: &str) -> R {
 fn set(p: &Player, what: &str, v: &V) -> Result<(), String> {
     let (n, f) = (v.int() as i32, v.num() as f32);
     match what {
-        "health" => p.set_health(f),
+        // As in Bukkit, no health left is a death like any other, with its message.
+        "health" => { if f <= 0.0 { p.damage(f32::MAX, DamageType::Generic); } if f > 0.0 || p.get_health() > 0.0 { p.set_health(f); } }
         "food" => {
             // Food given by a plugin raises no event, else a plugin which sets it in that event never ends.
             FOOD_SET.store(true, std::sync::atomic::Ordering::Relaxed);

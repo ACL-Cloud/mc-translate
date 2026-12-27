@@ -11,3 +11,11 @@ version = "0.1.0"
 lto = "thin"
 panic = "unwind"
 strip = "debuginfo"
+
+# For tests: a rebuild takes a minute instead of ten.
+[profile.quick]
+inherits = "release"
+lto = false
+opt-level = 1
+codegen-units = 64
+incremental = true

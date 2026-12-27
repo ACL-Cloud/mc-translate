@@ -61,7 +61,7 @@ pub struct State {
     pub teleport_command: Mutex<Option<Instant>>,
     /// Dead players, and when they came back to life.
     pub dead: Mutex<HashMap<String, Option<Instant>>>,
-    pub menus: Mutex<HashMap<String, Inventory>>,
+    pub menus: Mutex<HashMap<String, Arc<Inventory>>>,
     commands: Mutex<Vec<String>>,
     events: Mutex<HashSet<u32>>,
     ready: Mutex<Option<Sender<()>>>,
