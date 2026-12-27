@@ -44,10 +44,19 @@ class ServerboundUseItemOnPacket implements Frame {
 class ServerboundPlayerActionPacket implements Frame {
     public BlockPosition position=BlockPosition.ORIGIN;
     public Direction direction=Direction.DOWN;
+    private static final PlayerDigType[] DIG={PlayerDigType.START_DESTROY_BLOCK,null,PlayerDigType.ABORT_DESTROY_BLOCK,
+        PlayerDigType.STOP_DESTROY_BLOCK,PlayerDigType.DROP_ALL_ITEMS,PlayerDigType.DROP_ITEM,PlayerDigType.RELEASE_USE_ITEM,
+        null,PlayerDigType.SWAP_HELD_ITEMS,null};
     public PlayerDigType action=PlayerDigType.START_DESTROY_BLOCK;
+    public Integer extendedAction;
     public int sequence;
     public void transfer(Wire w) {
-        action=PlayerDigType.values()[w.v(action.ordinal())]; position=w.pos(position);
+        if (w.read) {
+            int code=w.v(0);
+            action=DIG[code];
+            if (action==null) extendedAction=code;
+        } else w.v(action==null ? extendedAction : java.util.Arrays.asList(DIG).indexOf(action));
+        position=w.pos(position);
         direction=Direction.values()[w.u(direction.ordinal())]; sequence=w.v(sequence);
     }
 }

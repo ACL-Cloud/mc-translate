@@ -35,14 +35,7 @@ class ClientboundPlayerInfoUpdatePacket implements Frame {
             if ((bits&1)!=0) {
                 String name=w.str(w.read ? null : profile.getName());
                 if (w.read) profile=new WrappedGameProfile(id,name);
-                var props=profile.getProperties();
-                int count=w.count(props.size());
-                if (w.read) for (int j=0;j<count;j++) {
-                    String key=w.str(null),value=w.str(null);
-                    props.put(key,new WrappedSignedProperty(key,value,w.flag(false)?w.str(null):null));
-                } else for (var p:props.values()) {
-                    w.str(p.getName()); w.str(p.getValue()); if (w.flag(p.hasSignature())) w.str(p.getSignature());
-                }
+                w.properties(profile);
             }
             byte[] session=null;
             if ((bits&2)!=0) {

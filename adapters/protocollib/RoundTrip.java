@@ -60,6 +60,13 @@ public final class RoundTrip {
         check(PacketType.Play.Server.SET_SLOT,Packets.slot(2,132,5,null));
         check(PacketType.Play.Server.OPEN_WINDOW,Packets.screen(3,6,Component.text("Test")));
         UUID id=UUID.randomUUID();
+        check(PacketType.Play.Server.ENTITY_METADATA,new Packets.Meta(1).profile(12,id,"Alex",List.of(),"skin",null,null,"slim").build());
+        check(PacketType.Play.Server.ENTITY_METADATA,new Packets.Meta(2).profile(12,null,"Bob",List.of(),null,null,null,null).build());
+        for (int action=0;action<10;action++) {
+            byte[] dig=new byte[12]; dig[0]=41; dig[1]=(byte)action;
+            var packet=check(PacketType.Play.Client.BLOCK_DIG,dig);
+            if (action==3 && packet.getPlayerDigTypes().read(0)!=EnumWrappers.PlayerDigType.STOP_DESTROY_BLOCK) throw new AssertionError();
+        }
         var profile=new Packets.Profile(id,"Alex",List.of(new Packets.Skin("textures","value","signature")),2,true,400,Component.text("A"),7,true);
         var info=check(PacketType.Play.Server.PLAYER_INFO,Packets.info(255,List.of(profile)));
         if (info.getPlayerInfoDataLists().read(1).get(0).getLatency()!=400) throw new AssertionError();

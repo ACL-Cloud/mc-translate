@@ -77,6 +77,17 @@ public class Wire {
         int split=channel.indexOf(':');
         return split<0 ? new MinecraftKey(channel) : new MinecraftKey(channel.substring(0,split),channel.substring(split+1));
     }
+    String optionalString(String x) { return flag(x!=null) ? str(x) : null; }
+    void properties(WrappedGameProfile profile) {
+        var props=profile.getProperties();
+        int n=count(props.size());
+        if (read) for (int j=0;j<n;j++) {
+            String key=str(null);
+            props.put(key,new WrappedSignedProperty(key,str(null),optionalString(null)));
+        } else for (var p:props.values()) {
+            str(p.getName()); str(p.getValue()); optionalString(p.getSignature());
+        }
+    }
     UUID uuid(UUID x) {
         if (read) return new UUID(b.readLong(),b.readLong());
         b.writeLong(x.getMostSignificantBits()).writeLong(x.getLeastSignificantBits()); return x;

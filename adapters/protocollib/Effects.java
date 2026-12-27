@@ -48,13 +48,19 @@ class ClientboundSoundPacket implements Frame {
     }
 }
 class ClientboundLevelParticlesPacket implements Frame {
-    public WrappedParticle<?> particle=WrappedParticle.wire(0,new byte[0]);
+    public WrappedParticle<?> particle=ParticleData.of(0,new byte[0]);
     public boolean force,important;
     public double x,y,z;
     public float offsetX,offsetY,offsetZ,speedX,speedY,speedZ;
     public int count,randomization;
     public void transfer(Wire w) {
-        int id=w.v(particle.wireId());
+        particle=particle(w,particle);
+        force=w.flag(force); important=w.flag(important);
+        x=w.d(x); y=w.d(y); z=w.d(z); offsetX=w.f(offsetX); offsetY=w.f(offsetY); offsetZ=w.f(offsetZ);
+        speedX=w.f(speedX); speedY=w.f(speedY); speedZ=w.f(speedZ); count=w.v(count); randomization=w.v(randomization);
+    }
+    static WrappedParticle<?> particle(Wire w,WrappedParticle<?> particle) {
+        int id=w.v(w.read ? 0 : ParticleData.id(particle));
         if (w.read) {
             int start=w.b.readerIndex();
             switch (id) {
@@ -73,10 +79,8 @@ class ClientboundLevelParticlesPacket implements Frame {
                 }
                 case 60 -> { w.b.skipBytes(28); w.v(0); }
             }
-            particle=WrappedParticle.wire(id,ByteBufUtil.getBytes(w.b,start,w.b.readerIndex()-start));
-        } else w.b.writeBytes(particle.wireData());
-        force=w.flag(force); important=w.flag(important);
-        x=w.d(x); y=w.d(y); z=w.d(z); offsetX=w.f(offsetX); offsetY=w.f(offsetY); offsetZ=w.f(offsetZ);
-        speedX=w.f(speedX); speedY=w.f(speedY); speedZ=w.f(speedZ); count=w.v(count); randomization=w.v(randomization);
+            particle=ParticleData.of(id,ByteBufUtil.getBytes(w.b,start,w.b.readerIndex()-start));
+        } else w.b.writeBytes(ParticleData.bytes(particle));
+        return particle;
     }
 }

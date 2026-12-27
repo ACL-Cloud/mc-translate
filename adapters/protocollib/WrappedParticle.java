@@ -39,12 +39,12 @@ public class WrappedParticle<T> {
         if (id<0) throw new IllegalArgumentException(particle.name());
         return new WrappedParticle<>(id,data);
     }
-    public static WrappedParticle<?> wire(int id,byte[] bytes) {
+    static WrappedParticle<?> wire(int id,byte[] bytes) {
         if (id<0 || id>=NAMES.size()) throw new IllegalArgumentException("Invalid particle id");
         return new WrappedParticle<>(id,bytes.length==0 ? null : bytes);
     }
-    public int wireId() { return id; }
-    public byte[] wireData() {
+    int wireId() { return id; }
+    byte[] wireData() {
         if (data==null) return new byte[0];
         if (data instanceof byte[] bytes) return bytes;
         ByteBuf b=Unpooled.buffer();
