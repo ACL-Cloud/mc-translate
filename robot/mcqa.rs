@@ -266,8 +266,9 @@ async fn ctl(bot: Client) {
             }
             "attack" | "interact" => {
                 let want = a[1].to_lowercase();
+                let me = Some(bot.uuid()); // the list starts with the robot itself
                 if let Ok(v) = bot.nearest_entities::<()>() {
-                    if let Some(x) = v.iter().find(|x| x.kind().map(|k| format!("{k:?}").to_lowercase() == want).unwrap_or(false)) {
+                    if let Some(x) = v.iter().filter(|x| x.uuid().ok() != me).find(|x| x.kind().map(|k| format!("{k:?}").to_lowercase() == want).unwrap_or(false)) {
                         let _ = x.look_at();
                         if c == "attack" { x.attack() } else { x.interact() }
                         println!("{c} {:?}", x.position().ok());

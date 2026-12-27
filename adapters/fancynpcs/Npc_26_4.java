@@ -28,11 +28,11 @@ public final class Npc_26_4 extends Npc {
     private final Map<String,String> attributes = new ConcurrentHashMap<>();
     private final Set<UUID> seated = ConcurrentHashMap.newKeySet();
     private final Map<UUID,EntityType> shown = new ConcurrentHashMap<>();
-    private final Map<UUID,List<Packets.Skin>> skins = new ConcurrentHashMap<>();
 
     public Npc_26_4(NpcData data) { super(data); }
     @Override public void create() {
         attributes.clear();
+        if (!player()) isTeamCreated.clear();
         data.applyAllAttributes(this);
     }
     public void setAttribute(String name, String value) {
@@ -112,34 +112,43 @@ public final class Npc_26_4 extends Npc {
         if (Packets.channel(viewer).pipeline().get("fancynpcs") == null) listen(viewer);
         render(viewer,true,false);
     }
+    private Packets.Profile profile(Player viewer, Component label) {
+        return new Packets.Profile(uuid,local,skin(viewer),0,data.isShowInTab(),0,label,-1,true);
+    }
     private synchronized void render(Player viewer, boolean spawn, boolean swing) {
         attributes.clear();
         data.getAttributes().forEach((a,value) -> setAttribute(a.getName(),value));
         UUID v = viewer.getUniqueId();
         Component label = name(viewer);
         Location at = data.getLocation();
-        var list = new ArrayList<byte[]>();
-        var skin = player() ? skin(viewer) : List.<Packets.Skin>of();
-        EntityType old = shown.get(v);
-        boolean replace = old != null && (spawn || old != data.getType() || !skin.equals(skins.get(v)));
-        if (replace) clear(v,list);
-        boolean add = old == null || replace;
-        if (player()) {
-            var profile = new Packets.Profile(uuid,local,skin,0,data.isShowInTab(),0,label,0,true);
-            list.add(Packets.info(add ? 0x3d : 0x38,List.of(profile)));
-            skins.put(v,skin);
+        // What the player list is told: the name shown, and that the entry is listed when it has to stay.
+        int told = 0x20 | (data.isShowInTab() ? 8 : 0);
+        if (spawn) {
+            var list = new ArrayList<byte[]>();
+            if (shown.containsKey(v)) hide(v,list);
+            if (player()) list.add(Packets.info(told | 1,List.of(profile(viewer,null))));
+            list.add(Packets.add(id,uuid,data.getType(),at,at.getYaw(),0,null));
+            shown.put(v,data.getType());
+            isVisibleForPlayer.put(v,true);
+            int delay = fancyNpcsPlugin.getFancyNpcConfig().getRemoveNpcsFromPlayerlistDelay();
+            if (!data.isShowInTab() && delay > 0) fancyNpcsPlugin.getNpcThread().schedule(
+                () -> Packets.send(viewer,Packets.forget(List.of(uuid))),delay,java.util.concurrent.TimeUnit.MILLISECONDS);
+            Packets.bundle(viewer,list);
         }
+        var list = new ArrayList<byte[]>();
+        if (player()) list.add(Packets.info(told,List.of(profile(viewer,label))));
         int color = data.getGlowingColor() == null ? -1 : COLORS.indexOf(data.getGlowingColor());
-        var team = new Packets.Team(Component.text(teamName),player() ? label : null,null,label == null ? 1 : 0,
+        String name = "npc-" + local;
+        var team = new Packets.Team(Component.text(name),player() ? label : null,null,label == null ? 1 : 0,
             data.isCollidable() ? 0 : 1,color,0);
-        list.add(Packets.team(teamName,add ? 0 : 2,team,List.of(player() ? local : uuid.toString())));
-        if (add) list.add(Packets.add(id,uuid,data.getType(),at,at.getYaw(),0,null));
+        boolean known = isTeamCreated.getOrDefault(v,false);
+        list.add(Packets.team(name,known ? 2 : 0,team,List.of(player() ? local : uuid.toString())));
+        isTeamCreated.put(v,true);
         list.add(metadata(viewer,label));
         if (player() || data.getType().isAlive()) {
             Map<Integer,ItemStack> slots = new LinkedHashMap<>();
-            for (int i=0; i<6; i++) slots.put(i,null);
-            data.getEquipment().forEach((slot,item) -> slots.put(slot.ordinal(),item));
-            list.add(Packets.equipment(id,slots));
+            if (data.getEquipment() != null) data.getEquipment().forEach((slot,item) -> slots.put(slot.ordinal(),item));
+            if (!slots.isEmpty()) list.add(Packets.equipment(id,slots));
             list.add(Packets.attributes(id,Map.of(30,(double)data.getScale())));
         }
         if (sitting() && seated.add(v)) {
@@ -150,25 +159,18 @@ public final class Npc_26_4 extends Npc {
         } else if (!sitting() && seated.remove(v)) list.add(Packets.remove(seat));
         position(list,swing);
         Packets.bundle(viewer,list);
-        shown.put(v,data.getType());
-        isTeamCreated.put(v,true);
-        isVisibleForPlayer.put(v,true);
     }
     private Location support() { return data.getLocation().clone().subtract(0,0.3,0); }
-    private void clear(UUID viewer, List<byte[]> list) {
+    private void hide(UUID viewer, List<byte[]> list) {
+        if (shown.remove(viewer) == EntityType.PLAYER) list.add(Packets.forget(List.of(uuid)));
         list.add(Packets.remove(id));
         if (seated.remove(viewer)) list.add(Packets.remove(seat));
-        if (shown.remove(viewer) == EntityType.PLAYER) list.add(Packets.forget(List.of(uuid)));
-        skins.remove(viewer);
-        list.add(Packets.team(teamName,1,null,List.of()));
-        isTeamCreated.remove(viewer);
-        isVisibleForPlayer.remove(viewer);
-        isLookingAtPlayer.remove(viewer);
+        isVisibleForPlayer.put(viewer,false);
     }
     @Override public synchronized void remove(Player viewer) {
         if (!shown.containsKey(viewer.getUniqueId())) return;
         var list = new ArrayList<byte[]>();
-        clear(viewer.getUniqueId(),list);
+        hide(viewer.getUniqueId(),list);
         Packets.bundle(viewer,list);
     }
     @Override public void update(Player viewer, boolean swing) {
