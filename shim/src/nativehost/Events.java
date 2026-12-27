@@ -208,7 +208,7 @@ public final class Events {
         SUPPORTED.put("server-list-ping", List.of(ServerListPingEvent.class, com.destroystokyo.paper.event.server.PaperServerListPingEvent.class));
         SUPPORTED.put("chunk-load", List.of(ChunkLoadEvent.class));
         SUPPORTED.put("entity-death", List.of(EntityDeathEvent.class));
-        SUPPORTED.put("entity-spawn", List.of(EntitySpawnEvent.class));
+        SUPPORTED.put("entity-spawn", List.of(EntitySpawnEvent.class, CreatureSpawnEvent.class, ItemSpawnEvent.class, ProjectileLaunchEvent.class));
         SUPPORTED.put("creature-spawn", List.of(CreatureSpawnEvent.class));
         SUPPORTED.put("entity-combust", List.of(EntityCombustEvent.class));
         SUPPORTED.put("entity-explode", List.of(EntityExplodeEvent.class));
@@ -255,11 +255,9 @@ public final class Events {
         SUPPORTED.put("enchant-item", List.of(EnchantItemEvent.class));
         SUPPORTED.put("leaves-decay", List.of(LeavesDecayEvent.class));
         SUPPORTED.put("entity-change-block", List.of(EntityChangeBlockEvent.class));
-        SUPPORTED.put("entity-damage-by-entity", List.of(EntityDamageByEntityEvent.class));
         SUPPORTED.put("entity-drop-item", List.of(EntityDropItemEvent.class));
         SUPPORTED.put("entity-target-living-entity", List.of(EntityTargetLivingEntityEvent.class));
         SUPPORTED.put("projectile-hit", List.of(ProjectileHitEvent.class));
-        SUPPORTED.put("projectile-launch", List.of(ProjectileLaunchEvent.class));
         SUPPORTED.put("async-player-pre-login", List.of(AsyncPlayerPreLoginEvent.class));
         SUPPORTED.put("player-advancement-done", List.of(PlayerAdvancementDoneEvent.class));
         SUPPORTED.put("player-changed-world", List.of(PlayerChangedWorldEvent.class));
@@ -268,7 +266,6 @@ public final class Events {
         SUPPORTED.put("player-statistic-increment", List.of(PlayerStatisticIncrementEvent.class));
         SUPPORTED.put("player-swap-hands", List.of(PlayerSwapHandItemsEvent.class));
         SUPPORTED.put("player-velocity", List.of(PlayerVelocityEvent.class));
-        SUPPORTED.put("item-spawn", List.of(ItemSpawnEvent.class));
         SUPPORTED.put("entity-regain-health", List.of(EntityRegainHealthEvent.class));
         SUPPORTED.put("entity-air-change", List.of(EntityAirChangeEvent.class));
         SUPPORTED.put("entity-mount", List.of(EntityMountEvent.class));
@@ -312,7 +309,6 @@ public final class Events {
         SUPPORTED.put("vehicle-block-collision", List.of(VehicleBlockCollisionEvent.class));
         SUPPORTED.put("vehicle-entity-collision", List.of(VehicleEntityCollisionEvent.class));
         SUPPORTED.put("player-portal", List.of(PlayerPortalEvent.class));
-        SUPPORTED.put("entity-damage-by-block", List.of(EntityDamageByBlockEvent.class));
         SUPPORTED.put("player-login", List.of(PlayerLoginEvent.class));
         SUPPORTED.put("server-load", List.of(ServerLoadEvent.class));
         SUPPORTED.put("spawn-change", List.of(SpawnChangeEvent.class));
@@ -342,8 +338,32 @@ public final class Events {
         return out;
     }
 
+    /** For the people who look for a fault: every event and whether a plugin refused it. */
+    static final boolean SHOW = new java.io.File(Host.server.getPluginsFolder(), ".show-events").exists();
+
+    /** Of the same kind as on the original server: by an entity, by a block or neither. */
+    private static EntityDamageEvent damage(org.bukkit.entity.Entity victim, EntityDamageEvent.DamageCause cause, double amount, List<Object> a) {
+        if (NEntityLink.entity(a.get(3)) instanceof org.bukkit.entity.Entity by) {
+            if (by instanceof org.bukkit.entity.Projectile shot && a.get(4) != null && shot.getShooter() == null && org.bukkit.Bukkit.getEntity(UUID.fromString((String) a.get(4))) instanceof org.bukkit.projectiles.ProjectileSource who) shot.setShooter(who);
+            cause = switch (cause) {
+                case BLOCK_EXPLOSION, ENTITY_EXPLOSION -> EntityDamageEvent.DamageCause.ENTITY_EXPLOSION;
+                case THORNS, SONIC_BOOM, FALLING_BLOCK, LIGHTNING, FALL, DRAGON_BREATH, MAGIC -> cause;
+                default -> by instanceof org.bukkit.entity.Projectile ? EntityDamageEvent.DamageCause.PROJECTILE : EntityDamageEvent.DamageCause.ENTITY_ATTACK;
+            };
+            return new org.bukkit.event.entity.EntityDamageByEntityEvent(by, victim, cause, amount);
+        }
+        boolean block = switch (cause) { case LAVA, CONTACT, HOT_FLOOR, BLOCK_EXPLOSION, FIRE, CAMPFIRE -> true; default -> a.get(5) != null; };
+        if (!block) return new EntityDamageEvent(victim, cause, amount);
+        List<Object> at = a.get(5) == null ? null : list(a.get(5));
+        Location in = victim.getLocation();
+        Block by = at != null ? in.getWorld().getBlockAt(i(at.get(0)), i(at.get(1)), i(at.get(2))) : cause == EntityDamageEvent.DamageCause.BLOCK_EXPLOSION ? null
+            : cause == EntityDamageEvent.DamageCause.HOT_FLOOR ? in.getBlock().getRelative(BlockFace.DOWN) : in.getBlock();
+        return new org.bukkit.event.entity.EntityDamageByBlockEvent(by, victim, cause, amount);
+    }
+
     static void fire(Event e) {
         Host.server.getPluginManager().callEvent(e);
+        if (SHOW) System.err.println("event " + e.getEventName() + (e instanceof org.bukkit.event.Cancellable c && c.isCancelled() ? " cancelled" : "") + (e instanceof EntityDamageEvent d ? " " + d.getEntity().getType() + " " + d.getCause() : ""));
         if (e instanceof EntityDamageEvent d && !d.isCancelled()) d.getEntity().setLastDamageCause(d);
     }
 
@@ -409,7 +429,9 @@ public final class Events {
                 NPlayer p = s.player(a.get(0));
                 Block at = a.get(3) == null ? null : block(a, 2);
                 EquipmentSlot hand = b(a.get(7)) ? EquipmentSlot.OFF_HAND : EquipmentSlot.HAND;
-                PlayerInteractEvent e = new PlayerInteractEvent(p, Action.valueOf((String) a.get(1)), p.getInventory().getItem(hand), at,
+                ItemStack held = p.getInventory().getItem(hand);
+                // No item for an empty hand.
+                PlayerInteractEvent e = new PlayerInteractEvent(p, Action.valueOf((String) a.get(1)), held == null || held.isEmpty() ? null : held, at,
                     a.get(6) == null ? BlockFace.SELF : BlockFace.valueOf((String) a.get(6)), hand);
                 fire(e);
                 return e.useInteractedBlock() == Event.Result.DENY || e.useItemInHand() == Event.Result.DENY && at == null;
@@ -418,7 +440,7 @@ public final class Events {
                 var p = NEntityLink.entity(a.get(0));
                 EntityDamageEvent.DamageCause cause;
                 try { cause = EntityDamageEvent.DamageCause.valueOf((String) a.get(1)); } catch (IllegalArgumentException x) { cause = EntityDamageEvent.DamageCause.CUSTOM; }
-                EntityDamageEvent e = new EntityDamageEvent(p, cause, d(a.get(2)));
+                EntityDamageEvent e = damage(p, cause, d(a.get(2)), a);
                 fire(e);
                 return Arrays.asList(e.isCancelled(), e.getFinalDamage());
             }

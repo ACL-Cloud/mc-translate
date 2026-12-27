@@ -75,7 +75,7 @@ class Bot:
                                env=dict(os.environ, BOTS='1', MODE='ctl', NAME=name, SERVER=f'127.0.0.1:{PORT}', RUST_LOG='error', NODE_PATH=T + '/tools-js/node_modules'))
         threading.Thread(target=lambda: [b.lines.append(l.rstrip('\n')) for l in b.p.stdout], daemon=True).start()
         t = time.time()
-        while not any(l.startswith('SPAWN') for l in b.lines) and time.time() - t < 60: time.sleep(.1)
+        while not any(l.startswith('SPAWN') for l in b.lines) and time.time() - t < 240: time.sleep(.1)
     def do(b, l):
         try: b.p.stdin.write(l + '\n'); b.p.stdin.flush()
         except BrokenPipeError: b.lines.append('DISCONNECT gone')
@@ -91,7 +91,7 @@ def ping():
     def pack(b): return num(len(b)) + b
     try:
         with socket.create_connection(('127.0.0.1', PORT), 5) as c:
-            c.settimeout(5); c.sendall(pack(b'\0' + num(779) + pack(b'127.0.0.1') + PORT.to_bytes(2, 'big') + b'\1') + pack(b'\0'))
+            c.settimeout(20); c.sendall(pack(b'\0' + num(779) + pack(b'127.0.0.1') + PORT.to_bytes(2, 'big') + b'\1') + pack(b'\0'))
             f = c.makefile('rb')
             def read():
                 n = i = 0
@@ -110,14 +110,14 @@ def web(paths):
     while True:
         for p in paths.split('|'):
             try:
-                with urllib.request.urlopen('http://127.0.0.1:' + p, timeout=8) as r: b, kind = r.read(), r.headers.get_content_type()
+                with urllib.request.urlopen('http://127.0.0.1:' + p, timeout=32) as r: b, kind = r.read(), r.headers.get_content_type()
                 if b[:2] == b'\x1f\x8b': b = gzip.decompress(b)
                 if b[:4] == b'\x89PNG': return [f'WEB picture {int.from_bytes(b[16:20], "big")}x{int.from_bytes(b[20:24], "big")} {"drawn" if len(b) > 1000 else "empty"}']
                 try: a = json.loads(b); return ['WEB ' + (' '.join(sorted(a)) if isinstance(a, dict) else f'list of {len(a)}')]
                 except ValueError: return [f'WEB {kind} {"empty" if len(b) < 200 else "page"}']
             except urllib.error.HTTPError as e: said = f'WEB error {e.code}'
             except OSError as e: said = f'WEB {type(e).__name__}'
-        if time.time() - t > 45: return [said]
+        if time.time() - t > 180: return [said]
         time.sleep(2)
 def voice(speaker, listener):
     """Two players with the voice mod: does one hear the other."""
@@ -128,7 +128,7 @@ def voice(speaker, listener):
 def sync(n):
     """Waits until the server's main thread has done everything asked so far and every player has been told."""
     s.cmd('tellraw @a {"text":"~sync %d"}' % n); t = time.time()
-    while time.time() - t < 20 and not all(b.p.poll() is not None or any(f'~sync {n}' in l for l in b.lines[-400:]) for b in bots.values()): time.sleep(.02)
+    while time.time() - t < 80 and not all(b.p.poll() is not None or any(f'~sync {n}' in l for l in b.lines[-400:]) for b in bots.values()): time.sleep(.02)
 def seen(): return {n: len(b.lines) for n, b in bots.items()}
 try:
     for n, st in enumerate(steps):

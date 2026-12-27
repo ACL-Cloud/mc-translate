@@ -6,61 +6,52 @@ import kr.toxicity.model.api.bone.RenderedBone;
 import kr.toxicity.model.api.bukkit.platform.*;
 import kr.toxicity.model.api.nms.*;
 import kr.toxicity.model.api.platform.*;
-import kr.toxicity.model.api.tracker.EntityTracker;
 import nativehost.Packets;
 import net.kyori.adventure.text.Component;
-import org.bukkit.Location;
 import org.bukkit.entity.*;
+import kr.toxicity.model.api.bone.BoneMovement;
+import kr.toxicity.model.api.bone.BonePosition;
+import kr.toxicity.model.api.tracker.EntityProperty;
+import org.joml.Vector3f;
 
 final class ModelNametagImpl implements ModelNametag {
     private final int id = Packets.nextId();
     private final UUID uuid = UUID.randomUUID();
-    private final Map<UUID,Player> viewers = new ConcurrentHashMap<>();
+    private final RenderedBone bone;
+    private final BoneMovement movement = new BoneMovement();
+    private final Set<UUID> viewers = ConcurrentHashMap.newKeySet();
+    private final Map<UUID,byte[]> shown = new ConcurrentHashMap<>();
     private boolean always;
     private Component name;
-    private Location at;
+    private PlatformLocation location;
+
+    ModelNametagImpl(RenderedBone bone) { this.bone = bone; }
+
     private byte[] metadata() {
         return new Packets.Meta(id).bits(15,3).integer(10,2).component(23,name).bits(27,always ? 3 : 1).build();
     }
-    private void update() {
-        byte[] data = metadata();
-        viewers.values().forEach(p -> Packets.send(p,data));
-    }
-    public void alwaysVisible(boolean value) { always=value; update(); }
-    public void component(Component value) { name=value; update(); }
-    public void teleport(PlatformLocation location) {
-        var next = ((BukkitLocation)location).source().clone();
-        next.setPitch(0); next.setYaw(0);
-        if (next.equals(at)) return;
-        at=next;
-        var packet = Packets.teleport(id,at,null,0,false);
-        viewers.values().forEach(p -> Packets.send(p,packet));
-    }
-    private void sync(EntityTracker tracker,RenderedBone bone) {
-        if (viewers.isEmpty()) return;
-        viewers.entrySet().removeIf(entry -> {
-            if (entry.getValue().isOnline() && tracker.isSpawned(entry.getKey())) return false;
-            Packets.send(entry.getValue(),Packets.remove(id));
-            return true;
-        });
-        if (viewers.isEmpty()) return;
-        move(tracker,bone);
-        tracker.location().taskLater(2,() -> sync(tracker,bone));
-    }
-    private void move(EntityTracker tracker,RenderedBone bone) {
-        var pos = bone.worldPosition();
-        teleport(tracker.location().add(pos.x,pos.y,pos.z));
-    }
-    void follow(EntityTracker tracker,RenderedBone bone,PlatformPlayer viewer) {
-        boolean start = viewers.isEmpty();
-        move(tracker,bone);
-        send(viewer);
-        if (start) tracker.location().taskLater(2,() -> sync(tracker,bone));
-    }
+    public void alwaysVisible(boolean value) { always=value; }
+    public void component(Component value) { name=value; }
+    public void teleport(PlatformLocation value) { location=value; }
+    /** Asked by the tracker of the model for every player near it. */
     public void send(PlatformPlayer viewer) {
+        if (location==null || name==null || name.equals(Component.empty())) return;
         Player p = ((BukkitPlayer)viewer).source();
-        if (at==null || viewers.put(viewer.uuid(),p)==p) return;
-        Packets.bundle(p,List.of(Packets.add(id,uuid,EntityType.TEXT_DISPLAY,at,0,0,null),metadata()));
+        if (always || EntityProperty.isCustomNameVisible(viewer,location)) {
+            var pos = bone.worldPosition(new BonePosition(new Vector3f(),bone.getGroup().getHitboxPosition().localOffset(),viewer.uuid()),movement);
+            var at = ((BukkitLocation)location).source().clone().add(pos.x,pos.y,pos.z);
+            at.setYaw(0); at.setPitch(0);
+            byte[] data = metadata();
+            if (viewers.add(viewer.uuid())) Packets.bundle(p,List.of(Packets.add(id,uuid,EntityType.TEXT_DISPLAY,at,0,0,null),data));
+            else {
+                Packets.send(p,Packets.teleport(id,at,null,0,false));
+                if (!Arrays.equals(data,shown.get(viewer.uuid()))) Packets.send(p,data);
+            }
+            shown.put(viewer.uuid(),data);
+        } else if (viewers.remove(viewer.uuid())) {
+            shown.remove(viewer.uuid());
+            Packets.send(p,Packets.remove(id));
+        }
     }
     public void remove(PacketBundler packets) { PacketBundlerImpl.add(packets,Packets.remove(id)); }
 }

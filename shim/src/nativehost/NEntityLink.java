@@ -37,6 +37,12 @@ class NEntityLink implements EntityMock.EntityLink {
         catch(java.io.IOException ex) { throw new IllegalArgumentException("Invalid entity NBT",ex); }
     }
 
+    /** Who shot it, as the server has it. */
+    static void owner(org.bukkit.entity.Projectile shot) {
+        Object id=((NEntityLink)((EntityMock)shot).entityLink).fetch().get("Owner");
+        if(id!=null && org.bukkit.Bukkit.getEntity(EntityNbt.uuid(id)) instanceof org.bukkit.projectiles.ProjectileSource who) shot.setShooter(who);
+    }
+
     private void merge(Map<String,Object> changes) {
         try { request("merge",Nbt.encode(changes,true)); }
         catch(java.io.IOException ex) { throw new IllegalArgumentException("Invalid entity patch",ex); }
@@ -248,7 +254,7 @@ class NEntityLink implements EntityMock.EntityLink {
             case "setvel" -> { Vector v=(Vector)args[0]; request(op,v.getX(),v.getY(),v.getZ()); tick=-1; yield null; }
             case "custom","name" -> { Object v=request(op); yield v==null ? null : text(v); }
             case "setcustom" -> request(op,args[0]==null ? null : json((net.kyori.adventure.text.Component)args[0]));
-            case "tags" -> new HashSet<>(list(request(op)));
+            case "tags" -> request(op) instanceof List<?> l ? new HashSet<>(l) : null;
             case "vehicle","target" -> entity(request(op));
             case "passengers","near" -> entities(request(op,args));
             case "box" -> {

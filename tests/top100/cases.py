@@ -393,7 +393,6 @@ a say /crawl @2
 a say /crawl @2
 c setblock 101 100 100 oak_stairs
 a use 101 100 100 @2
-a pos
 a sneak 1
 a sneak 0 @2
 a say /gsitreload @2''',
@@ -461,7 +460,6 @@ a say /citizens version''',
 'npc-plugin-by-oliverhd': '''a say /npc create guard @3
 a say /npc list
 a say /npc info guard
-a say /npc skin guard Notch @4
 a say /npc displayname guard <gold>Guard @2
 a say /npc equipment guard set mainhand diamond_sword @2
 a say /npc turn_to_player guard true @2
@@ -469,6 +467,7 @@ a say /npc glowing guard red @2
 a say /npc action guard any_click add message <green>Hello! @2
 a ents
 a interact player @2
+a say /npc skin guard Notch @4
 a say /npc type guard zombie @3
 a say /npc copy guard guard2 @2
 a say /npc move_here guard @2
@@ -1032,17 +1031,17 @@ a say /mcrank @2''',
 'essentialsxprotect': '''a say /version EssentialsProtect
 b sleep 6
 c summon creeper 101 100 103 {ignited:1b,Fuse:20} @4
-a hash 95 98 95 108 100 108
+a hash 95 99 95 108 100 108
 b pos
 c summon tnt 101 100 103 {fuse:20} @4
-a hash 95 98 95 108 100 108
+a hash 95 99 95 108 100 108
 b pos
 c tp bob0 103 114 100 @3
 b pos
 c gamemode survival alice0
 c tp alice0 101 100 100 -90 0 @1
 c setblock 97 100 97 water @4
-a hash 95 98 95 99 100 99
+a hash 95 99 95 99 100 99
 c setblock 97 100 97 air @1
 c summon cow 104 100 104 @1
 a ents
@@ -1051,16 +1050,16 @@ b pos
 c setblock 103 100 100 air @1
 c list''',
 'squaremap': '''a say /squaremap help
-a say /squaremap radiusrender world 64 @8
+a say /squaremap radiusrender minecraft:overworld 64 @30
 a say /squaremap progresslogging
 a say /squaremap hide @2
 a say /squaremap show @2
-a say /squaremap cancelrender world
-a say /squaremap reload @3
+a say /squaremap cancelrender minecraft:overworld
+a say /squaremap reload @8
 c web 8124/index.html
 c web 8124/tiles/settings.json
-c web 8124/tiles/world/settings.json
-c web 8124/tiles/world/3/0_0.png
+c web 8124/tiles/minecraft_overworld/settings.json
+c web 8124/tiles/minecraft_overworld/3/0_0.png
 c web 8124/tiles/players.json''',
 'zmenu': '''a say /zmenu version
 a say /zmenu list
@@ -1128,7 +1127,7 @@ a menu
 a close
 a say /lagfixer monitor @2
 a say /lagfixer clear @2
-a say /lagfixer reload @3
+a say /lagfixer reload @20
 a say /lagfixer map''',
 'dh-support': '''a say /dhs
 a say /dhs status @2
@@ -1151,7 +1150,8 @@ a say /ei show @2''',
 'bettermodel': '''c gamemode creative @a @1
 a say /bettermodel version @3
 a say /bettermodel reload @25
-a say /bettermodel spawn demon_knight @4
+a say /bettermodel spawn demon_knight @0.6
+c data merge entity @e[type=husk,limit=1] {NoAI:1b} @3
 a ents
 a say /bettermodel limb
 a say /bettermodel play demon_knight idle @4

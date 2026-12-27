@@ -79,6 +79,7 @@ record NEvents(List<Object> a) {
         it.setLocation(owner.getLocation());
         return it;
     }
+    private static int told=-1;
     private org.bukkit.damage.DamageSource source() {
         return org.bukkit.damage.DamageSource.builder(org.bukkit.damage.DamageType.GENERIC).build();
     }
@@ -94,6 +95,12 @@ record NEvents(List<Object> a) {
         catch(IllegalArgumentException ex) { return InetAddress.getLoopbackAddress(); }
     }
     Object dispatch(String name) {
+        Net.Login login=null;
+        if(name.equals("async-player-pre-login") && str(5).indexOf(0)>=0) {
+            login=Net.login(((Number)v(4)).longValue(),str(5),str(0),UUID.fromString(str(1)));
+            if(login!=null && login.kick()!=null) return List.of(true,json(Component.text(login.kick())));
+            if(login!=null) { a.set(0,login.name()); a.set(1,login.id().toString()); }
+        }
         Event event=make(name);
         if(event==null) return null;
         Events.fire(event);
@@ -123,7 +130,8 @@ record NEvents(List<Object> a) {
             case PlayerEggThrowEvent e -> List.of(cancel,e.isHatching(),e.getNumHatches(),e.getHatchingType().getKey().getKey());
             case PlayerKickEvent e -> List.of(cancel,e.getReason());
             case PlayerLoginEvent e -> List.of(e.getResult()!=PlayerLoginEvent.Result.ALLOWED,json(e.kickMessage()));
-            case AsyncPlayerPreLoginEvent e -> List.of(e.getLoginResult()!=AsyncPlayerPreLoginEvent.Result.ALLOWED,json(e.kickMessage()));
+            case AsyncPlayerPreLoginEvent e -> login==null ? List.of(e.getLoginResult()!=AsyncPlayerPreLoginEvent.Result.ALLOWED,json(e.kickMessage()))
+                : Arrays.asList(e.getLoginResult()!=AsyncPlayerPreLoginEvent.Result.ALLOWED,json(e.kickMessage()),login.name(),login.id().toString(),login.textures(),login.signature());
             case PlayerPreLoginEvent e -> List.of(e.getResult()!=PlayerPreLoginEvent.Result.ALLOWED,json(Component.text(e.getKickMessage())));
             case PaperServerListPingEvent e -> Arrays.asList(cancel,json(e.motd()),e.getMaxPlayers(),e.shouldHidePlayers()?0:e.getNumPlayers(),e.getServerIcon()==null?null:e.getServerIcon().getData(),
                 e.shouldHidePlayers()?List.of():e.getListedPlayers().stream().map(PaperServerListPingEvent.ListedPlayerInfo::name).toList());
@@ -162,7 +170,12 @@ record NEvents(List<Object> a) {
             case "player-toggle-sneak": return new PlayerToggleSneakEvent(player(0),flag(1));
             case "player-toggle-flight": return new PlayerToggleFlightEvent(player(0),flag(1));
             case "player-toggle-sprint": return new PlayerToggleSprintEvent(player(0),flag(1));
-            case "player-item-consume": return new PlayerItemConsumeEvent(player(0),stack(1));
+            case "player-item-consume": {
+                var hand=flag(2)?EquipmentSlot.OFF_HAND:EquipmentSlot.HAND;
+                var held=player(0).getInventory().getItem(hand);
+                // As a copy, and the bare item if another plugin took it away meanwhile.
+                return new PlayerItemConsumeEvent(player(0),held!=null && held.getType()==material(1)?held.clone():stack(1),hand);
+            }
             case "player-drop-item": return new PlayerDropItemEvent(player(0),dropped(player(0)));
             case "player-bed-enter": return new PlayerBedEnterEvent(player(0),local(1),PlayerBedEnterEvent.BedEnterResult.OK,new BedEnterAction() {
                 public BedRuleResult canSleep() { return BedRuleResult.ALLOWED; }
@@ -315,20 +328,22 @@ record NEvents(List<Object> a) {
     }
 
     private Event entityEvent(String name) {
-        if(name.equals("entity-damage-by-entity")) {
-            Entity damager=entity(2),target=entity(1);
-            if(target==null || damager==null) return null;
-            if(damager instanceof Projectile projectile && byUuid(3) instanceof ProjectileSource shooter) projectile.setShooter(shooter);
-            return new EntityDamageByEntityEvent(damager,target,damager instanceof Projectile?EntityDamageEvent.DamageCause.PROJECTILE:cause(5),d(v(4)));
-        }
-        if(name.equals("entity-damage-by-block")) return v(1)==null?null:new EntityDamageByBlockEvent(block(0,2),entity(1),cause(4),d(v(3)));
         if(name.equals("entity-explode")) return v(1)==null?null:new EntityExplodeEvent(entity(1),at(world(0),2),blocks(4),f(v(3)),ExplosionResult.DESTROY);
         Entity e=entity(0);
         if(e==null || name.startsWith("vehicle-") && !(e instanceof Vehicle)) return null;
         switch(name) {
             case "entity-death": return e instanceof LivingEntity l && !(l instanceof Player)?new EntityDeathEvent(l,source(),new ArrayList<>(),num(1)):null;
-            case "entity-spawn": return new EntitySpawnEvent(e);
-            case "creature-spawn": return e instanceof LivingEntity l?new CreatureSpawnEvent(l,kind(4,CreatureSpawnEvent.SpawnReason.DEFAULT)):null;
+            case "entity-spawn":
+                // Plugins know this one already, with its reason.
+                if (told==e.getEntityId()) { told=-1; return null; }
+                return switch(e) {
+                    case ArmorStand stand -> new EntitySpawnEvent(stand);
+                    case LivingEntity l -> new CreatureSpawnEvent(l,CreatureSpawnEvent.SpawnReason.DEFAULT);
+                    case Item item -> new ItemSpawnEvent(item);
+                    case Projectile shot -> { NEntityLink.owner(shot); yield new ProjectileLaunchEvent(shot); }
+                    default -> new EntitySpawnEvent(e);
+                };
+            case "creature-spawn": told=e.getEntityId(); return e instanceof LivingEntity l?new CreatureSpawnEvent(l,kind(4,CreatureSpawnEvent.SpawnReason.DEFAULT)):null;
             case "entity-combust": return new EntityCombustEvent(e,f(v(1)));
             case "entity-pickup-item": return e instanceof LivingEntity l?new EntityPickupItemEvent(l,dropped(e),0):null;
             case "entity-target": return new EntityTargetEvent(e,entity(1),kind(2,EntityTargetEvent.TargetReason.UNKNOWN));
@@ -341,12 +356,6 @@ record NEvents(List<Object> a) {
                 Entity hit=entity(2);
                 return new ProjectileHitEvent(projectile,hit,hit==null?at(e,1).getBlock():null);
             }
-            case "projectile-launch": {
-                if(!(e instanceof Projectile projectile)) return null;
-                if(entity(1) instanceof ProjectileSource shooter) projectile.setShooter(shooter);
-                return new ProjectileLaunchEvent(projectile);
-            }
-            case "item-spawn": return e instanceof Item item?new ItemSpawnEvent(item,at(e,1)):null;
             case "entity-regain-health": return new EntityRegainHealthEvent(e,d(v(1)),EntityRegainHealthEvent.RegainReason.CUSTOM);
             case "entity-air-change": return new EntityAirChangeEvent(e,num(1));
             case "entity-mount": return new EntityMountEvent(e,entity(1));

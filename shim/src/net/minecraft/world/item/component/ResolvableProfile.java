@@ -27,7 +27,7 @@ public class ResolvableProfile {
 
     public static ResolvableProfile of(PlayerProfile p) {
         if (p == null) return null;
-        PropertyMap map = new PropertyMap();
+        PropertyMap map = new PropertyMap(com.google.common.collect.LinkedHashMultimap.create());
         for (ProfileProperty x : p.getProperties()) map.put(x.getName(), new Property(x.getName(), x.getValue(), x.getSignature()));
         return new ResolvableProfile(new GameProfile(p.getId() == null ? NONE : p.getId(), p.getName() == null ? "" : p.getName(), map));
     }

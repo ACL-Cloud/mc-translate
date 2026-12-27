@@ -92,11 +92,18 @@ def lines(d):
             if '/graves' in d: got = [re.sub(r'(\| ).*?3(\^\[[\d;]*m)?h.*|(\| ).*?2(\^\[[\d;]*m)?h.*59.*', '| 3h', l) if 'LABEL' in l else l for l in got] # what is left of three hours, to the second
             if '/citizens' in d: got = [re.sub(r'(^TEAM .*\[).*"ID".*\]', r'\1"ID"]', l).replace('["Bob", "Joe"]', '["Joe", "Bob"]') for l in got] # in any order, without the names the NPC no longer has
             if 'pvpmanager' in d: got = [re.sub(r'(BOSSBAR progress) .*|\d+ (min|sec)\w* ?', r'\1 ', l) for l in got] # time left of a protection
-            if 'bettermodel' in d: got = sorted({re.sub(r'(BOSSBAR name \S+ \S+ \w+).*', r'\1', l) for l in got}) # one title a file, as fast as the machine goes
+            if 'bettermodel' in d: # the bar tells each file of the pack, as fast as the machine goes; the hit box and its carrier follow a bone that moves
+                got = [re.sub(r'BOSSBAR (name|progress).*', 'BOSSBAR of the pack', re.sub(r'(ENT Some\((?:Interaction|ItemDisplay)\).*x: \d+)[\d.]*(.*z: \d+)[\d.]*', r'\1\2', l)) for l in got]
+                got = sorted(set(got))
             if 'dynmap' in d: got = [re.sub(r', y:\d+', ', y:N', re.sub(r'(?<![\d.])(?!0\b)\d+(\.\d+)?|\b0\.\d+', 'N', l)) if re.search('processed=|queue size|hit rate|msec/chunk|_spawn_', l) else l for l in got] # how much is drawn so far
             if 'viaversion' in d: got = [re.sub(r'(dump\.viaversion\.com/)\w+', r'\1ID', l) for l in got] # an address of its own for each report
             if '/gsit' in d and n != 'alice': got = [l for l in got if l != 'RIDE ArmorStand 0'] # the seat goes away in the same instant: nothing to see
+            if 'libsdisguises' in d: got = [re.sub(r'^CHAT (?=.*Currently disguised)', 'ACTIONBAR ', re.sub(r'(§L§D|\\u00a7L\\u00a7D)(?:(?:§|\\u00a7)\w)+', r'\1ID', l)) for l in got] # the same, and hidden names drawn at random
+            if 'auraskills' in d: got = [re.sub(r'^CHAT (?=.*❤.* Mana)', 'ACTIONBAR ', l) for l in got] # above the hotbar for the player: the original server may send it as a chat message marked so, which the robot does not tell apart
             if 'tab-reborn' in d: got = [re.sub(r'(Time|Date) [^\\]*', 'CLOCK', re.sub(r'>> (\^\[[\d;]*m)*\w*_?', '>> TYPED', l)) if l.startswith('TABLIST') else l for l in got] # typed letter by letter, and time and date in turn, without end
+            if 'lagfixer' in d: got = [re.sub(r'(?<=\dm)\d+', 'N', l) if re.search('Chunks|Entities|Creatures|Items|Tile entities', l) else l for l in got] # what happens to live around the players
+            if 'npc-plugin' in d: # hidden team names drawn at random; a name shown empty and filled in the same instant
+                got = [re.sub(r'\["(?:(?:§|\\u00a7)\w)+"\]', '["ID"]', l) for l in got if not (re.fullmatch(r'LISTED \S+ ', l) and any(o.startswith(l) and o != l for o in got))]
             if 'lagfixer' in d: got = [re.sub(r'(?<=\dm)(?!0(\.0)?\^)\d+(\.\d+)?', 'N', l) if re.search('Tps|Mspt|Memory|Cpu', l) else l for l in got] # load of the machine
             if 'multiverse' in d: got = [re.sub(r'^(POS .*x: 0.5, y: )[\d.]+(.*overworld)', r'\1N\2', l) for l in got] # the tree that stands at the first point of the world
             seen = [y for l in got for y in (['CHAT ' + z for z in l[5:].split('\\n')] if l.startswith('CHAT ') else [l])]

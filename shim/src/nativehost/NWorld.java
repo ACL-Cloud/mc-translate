@@ -282,6 +282,7 @@ public class NWorld extends WorldMock {
     @Override public RayTraceResult rayTraceBlocks(Position p,Vector dir,double max,FluidCollisionMode fluid,boolean ignore,Predicate<? super Block> test) {
         if(max<0 || dir.isZero()) return null;
         Vector origin=start(p), unit=dir.clone().normalize(), end=origin.clone().add(unit.clone().multiply(max));
+        if(Events.SHOW) System.err.println("ray "+origin+" "+unit+" "+max+" "+Host.call("w.rayblock",name,coords(origin),coords(end),false));
         Vector from=origin.clone();
         while(from.distanceSquared(origin)<=max*max) {
             Object value=Host.call("w.rayblock",name,coords(from),coords(end),!ignore && fluid!=FluidCollisionMode.NEVER);

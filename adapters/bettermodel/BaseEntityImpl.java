@@ -19,7 +19,10 @@ public class BaseEntityImpl implements BaseBukkitEntity {
     public UUID uuid() { return platform.uuid(); }
     public int id() { return entity().getEntityId(); }
     public PersistentDataContainer getPersistentDataContainer() { return entity().getPersistentDataContainer(); }
-    public Component customName() { return entity().customName(); }
+    public Component customName() {
+        var name = entity().customName();
+        return name==null && entity() instanceof Player p ? p.name() : name;
+    }
     public boolean dead() { return entity().isDead(); }
     public boolean ground() { return entity().isOnGround(); }
     public boolean invisible() { return entity() instanceof LivingEntity e && e.isInvisible(); }

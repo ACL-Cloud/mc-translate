@@ -16,7 +16,7 @@ print(f"""# Les 100 plugins les plus utilisés sur notre serveur sans Java
 for s in ['passe', 'partiel', 'équivalent', 'échec', 'à tester']:
     n, w = sums.get(s, (0, 0)); print(f"| {s} | {n} sur 100 | {w / total * 100:.1f} % |")
 print("""
-""" + open(h + 'method.md').read() + """
+""" + open(h + 'state.md').read() + "\n" + open(h + 'method.md').read() + """
 ## Tableau
 
 | Rang | Plugin | Version essayée | Serveurs | État | Essai et raison |

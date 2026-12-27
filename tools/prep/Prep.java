@@ -4,6 +4,7 @@ import java.util.*;
 import java.util.zip.*;
 import org.objectweb.asm.*;
 import org.objectweb.asm.commons.*;
+import org.objectweb.asm.tree.*;
 
 /**
  * Prepares plugin jars for the compiler: Prep PLATFORM(':'-separated) RENAMES OUT_DIR CAPTURED_DIR JAR...
@@ -319,6 +320,78 @@ public final class Prep {
         }
     }
 
+    /** A start-up method that fills a table of thousands of entries takes the compiler memory by the square of its calls: it becomes a row of short methods. */
+    static byte[] split(byte[] b) {
+        int[] calls = {0};
+        new ClassReader(b).accept(new ClassVisitor(Opcodes.ASM9) {
+            @Override public MethodVisitor visitMethod(int access, String name, String desc, String signature, String[] exceptions) {
+                return !name.equals("<clinit>") ? null : new MethodVisitor(Opcodes.ASM9) { @Override public void visitMethodInsn(int op, String owner, String n, String d, boolean i) { calls[0]++; } };
+            }
+        }, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        if (calls[0] < 1000) return b;
+        ClassNode c = new ClassNode();
+        new ClassReader(b).accept(c, ClassReader.EXPAND_FRAMES);
+        if ((c.access & Opcodes.ACC_INTERFACE) != 0) return b; // its fields have to stay final
+        MethodNode m = c.methods.stream().filter(x -> x.name.equals("<clinit>")).findFirst().orElseThrow();
+        if (!m.tryCatchBlocks.isEmpty()) return b;
+        AbstractInsnNode[] all = m.instructions.toArray();
+        BitSet empty = new BitSet();
+        AnalyzerAdapter stack = new AnalyzerAdapter(c.name, m.access, m.name, m.desc, null);
+        for (int i = 0; i < all.length; i++) {
+            empty.set(i, stack.stack != null && stack.stack.isEmpty());
+            all[i].accept(stack);
+        }
+        // Nothing crosses a cut: no value on the stack, no jump, no variable used on both sides.
+        BitSet crossed = new BitSet();
+        Map<Integer, int[]> variables = new HashMap<>();
+        for (int i = 0; i < all.length; i++) {
+            int v = all[i] instanceof VarInsnNode x ? x.var : all[i] instanceof IincInsnNode x ? x.var : -1, at = i;
+            if (v >= 0) variables.computeIfAbsent(v, k -> new int[]{at, at})[1] = i;
+            if (all[i] instanceof TableSwitchInsnNode || all[i] instanceof LookupSwitchInsnNode || all[i].getOpcode() == Opcodes.RETURN && i < all.length - 3 && Arrays.stream(all, i + 1, all.length).anyMatch(x -> x.getOpcode() >= 0)) return b;
+            if (all[i] instanceof JumpInsnNode j) { int to = m.instructions.indexOf(j.label); crossed.set(Math.min(i, to) + 1, Math.max(i, to) + 1); }
+        }
+        for (int[] r : variables.values()) crossed.set(r[0] + 1, r[1] + 1);
+        List<Integer> cuts = new ArrayList<>(List.of(0));
+        for (int i = 1, n = 0; i < all.length; i++) {
+            if (n >= 200 && !crossed.get(i) && empty.get(i) && all[i].getOpcode() >= 0 && all[i].getOpcode() != Opcodes.RETURN) { cuts.add(i); n = 0; }
+            if (all[i] instanceof MethodInsnNode) n++;
+        }
+        cuts.add(all.length);
+        MethodNode start = new MethodNode(Opcodes.ACC_STATIC, "<clinit>", "()V", null, null);
+        for (int k = 0; k + 1 < cuts.size(); k++) {
+            int from = cuts.get(k), to = cuts.get(k + 1);
+            MethodNode part = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC | Opcodes.ACC_SYNTHETIC, "nativehost$start" + k, "()V", null, null);
+            part.maxLocals = m.maxLocals; part.maxStack = m.maxStack;
+            for (int i = from; i < to; i++) {
+                AbstractInsnNode x = all[i];
+                m.instructions.remove(x);
+                if (x instanceof LineNumberNode) continue;
+                if (x instanceof FrameNode f) {
+                    // Variables of the other parts are not there.
+                    List<Object> own = new ArrayList<>();
+                    int slot = 0;
+                    for (Object l : f.local) {
+                        int[] r = variables.get(slot);
+                        boolean wide = l == Opcodes.LONG || l == Opcodes.DOUBLE;
+                        if (r != null && r[0] >= from && r[0] < i) own.add(l); else { own.add(Opcodes.TOP); if (wide) own.add(Opcodes.TOP); }
+                        slot += wide ? 2 : 1;
+                    }
+                    f.local = own;
+                }
+                if (x instanceof FieldInsnNode f && f.getOpcode() == Opcodes.PUTSTATIC && f.owner.equals(c.name)) for (FieldNode d : c.fields) if (d.name.equals(f.name) && d.desc.equals(f.desc)) d.access &= ~Opcodes.ACC_FINAL;
+                part.instructions.add(x);
+            }
+            if (to < all.length) part.instructions.add(new InsnNode(Opcodes.RETURN));
+            c.methods.add(part);
+            start.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, c.name, part.name, "()V", false));
+        }
+        start.instructions.add(new InsnNode(Opcodes.RETURN));
+        c.methods.set(c.methods.indexOf(m), start);
+        ClassWriter w = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        c.accept(w);
+        return w.toByteArray();
+    }
+
     /** What the declared libraries hold besides classes, without what is made for other machines. */
     static void files(Plugin p, Path captured) throws IOException {
         List<Path> jars = new ArrayList<>();
@@ -397,6 +470,8 @@ public final class Prep {
         }
         // Who already wrote a class: identical copies are written once.
         Set<String> written = new HashSet<>(), instantiable = new HashSet<>();
+        // Packages with native methods: their C side looks up classes, fields and methods by name, there and below.
+        Set<String> jni = new HashSet<>();
         int n = 0;
         for (Plugin p : all) {
             StringBuilder names = new StringBuilder();
@@ -407,8 +482,14 @@ public final class Prep {
                     names.append(e.getKey().replace('/', '.')).append(c.equals(e.getKey()) ? "" : " " + c.replace('/', '.')).append('\n');
                     if (!written.add(c)) continue;
                     byte[] b;
-                    try { b = rewrite(p, e.getValue()); } catch (RuntimeException x) { System.err.println(p.name + " " + c + ": " + x); continue; }
+                    try { b = split(rewrite(p, e.getValue())); } catch (RuntimeException x) { System.err.println(p.name + " " + c + ": " + x); continue; }
                     if ((new ClassReader(b).getAccess() & 0x600) == 0) instantiable.add(c);
+                    if (!jni.contains(pack(c))) new ClassReader(b).accept(new ClassVisitor(Opcodes.ASM9) {
+                        @Override public MethodVisitor visitMethod(int access, String name, String desc, String signature, String[] exceptions) {
+                            if ((access & Opcodes.ACC_NATIVE) != 0) jni.add(pack(c));
+                            return null;
+                        }
+                    }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG);
                     z.putNextEntry(new ZipEntry(c + ".class")); z.write(b);
                 }
                 for (var e : p.services.entrySet()) {
@@ -433,7 +514,7 @@ public final class Prep {
             w.print("{\"reflection\":[");
             String sep = "";
             for (String c : written) {
-                w.print(sep + "\n{\"type\":\"" + c.replace('/', '.') + "\",\"allDeclaredConstructors\":true,\"allDeclaredMethods\":true,\"allDeclaredFields\":true,\"allPublicMethods\":true" + (instantiable.contains(c) ? ",\"unsafeAllocated\":true}" : "}"));
+                w.print(sep + "\n{\"type\":\"" + c.replace('/', '.') + "\"" + (jni.stream().anyMatch(c::startsWith) ? ",\"jniAccessible\":true" : "") + ",\"allDeclaredConstructors\":true,\"allDeclaredMethods\":true,\"allDeclaredFields\":true,\"allPublicMethods\":true" + (instantiable.contains(c) ? ",\"unsafeAllocated\":true}" : "}"));
                 sep = ",";
             }
             for (String c : named) {

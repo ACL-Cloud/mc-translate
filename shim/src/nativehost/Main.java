@@ -96,6 +96,8 @@ public final class Main {
         for (JavaPlugin p : PLUGINS) if (p.getPluginMeta().getLoadOrder() == org.bukkit.plugin.PluginLoadOrder.STARTUP) enable(server, p);
         // As on the original server, plugins see no world before this point: some take one for a reload.
         server.worldsOpen = true;
+        for (var w : server.getWorlds()) Events.fire(new org.bukkit.event.world.WorldInitEvent(w));
+        for (var w : server.getWorlds()) Events.fire(new org.bukkit.event.world.WorldLoadEvent(w));
         for (JavaPlugin p : PLUGINS) if (p.getPluginMeta().getLoadOrder() != org.bukkit.plugin.PluginLoadOrder.STARTUP) enable(server, p);
         server.configuredGenerators(new File(server.getWorldContainer(),"bukkit.yml"));
         NScoreboard.start();

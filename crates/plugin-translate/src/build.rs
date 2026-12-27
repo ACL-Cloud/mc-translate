@@ -27,7 +27,7 @@ fn confined(program: &Path, args: &[String], out: &Path, memory: &str, log: &fs:
         c.arg("-p").arg(p);
     }
     if let Ok(cpus) = std::env::var("PLUGIN_TRANSLATE_CPUS") { c.arg("-p").arg(format!("AllowedCPUs={cpus}")); }
-    c.arg("-p").arg(format!("MemoryMax={memory}")).arg("-p").arg(format!("ReadWritePaths={}", out.display())).arg("-p").arg(format!("WorkingDirectory={}", out.display()));
+    c.arg("-p").arg("Nice=19").arg("-p").arg(format!("MemoryMax={memory}")).arg("-p").arg(format!("ReadWritePaths={}", out.display())).arg("-p").arg(format!("WorkingDirectory={}", out.display()));
     c.arg("--").arg(program).args(args).stdin(Stdio::null()).stdout(log.try_clone().map_err(io)?).stderr(log.try_clone().map_err(io)?);
     Ok(c)
 }

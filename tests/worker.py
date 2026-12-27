@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""worker.py: runs the lines "KIND KEY" of work/queue, as many at a time as work/workers says (3) and never the same one twice at once, until work/queue is removed.
+"""worker.py: runs the lines "KIND KEY" of work/queue, as many at a time as work/workers says (1) and never the same one twice at once, until work/queue is removed.
 Add work with: echo "dev KEY" >> /opt/mc-translate/work/queue. One line is printed for each run."""
 import fcntl, os, subprocess, threading, time
 T = '/opt/mc-translate'; Q = T + '/work/queue'; busy, lock = set(), threading.Lock()
@@ -13,7 +13,7 @@ def take():
 
 def room():
     try: return int(open(T + '/work/workers').read())
-    except (OSError, ValueError): return 3
+    except (OSError, ValueError): return 1
 
 def work(i):
     while os.path.exists(Q):
@@ -23,7 +23,7 @@ def work(i):
             if x: busy.add(x)
         if not x: time.sleep(3); continue
         kind, key = x.split()
-        r = subprocess.run(['python3', T + '/repo/tests/top.py', kind, '-j', '1', key], env=dict(os.environ, SLOT=str(100 + i)), capture_output=True, text=True)
+        r = subprocess.run(['flock', '-o', T + '/work/heavy.lock', 'nice', '-n', '19', 'python3', T + '/repo/tests/top.py', kind, '-j', '1', key], env=dict(os.environ, SLOT=str(100 + i)), capture_output=True, text=True)
         print(time.strftime('%H:%M'), kind, r.stdout.strip(), r.stderr.strip()[-300:], flush=True)
         with lock: busy.discard(x)
 

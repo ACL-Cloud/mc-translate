@@ -270,7 +270,7 @@ public final class EntityNbt implements org.mockbukkit.mockbukkit.util.EntitySna
         long a=id.getMostSignificantBits(), b=id.getLeastSignificantBits();
         return new int[]{(int)(a>>>32),(int)a,(int)(b>>>32),(int)b};
     }
-    private static UUID uuid(Object value) {
+    static UUID uuid(Object value) {
         if(value instanceof String s) return UUID.fromString(s);
         int[] a=(int[])value;
         return new UUID(((long)a[0]<<32)|Integer.toUnsignedLong(a[1]),((long)a[2]<<32)|Integer.toUnsignedLong(a[3]));

@@ -96,11 +96,9 @@ pub const TABLE: &[(&str, u32, EventType)] = &[
     ("enchant-item", 89, EventType::EnchantItem),
     ("leaves-decay", 90, EventType::LeavesDecay),
     ("entity-change-block", 91, EventType::EntityChangeBlock),
-    ("entity-damage-by-entity", 92, EventType::EntityDamageByEntity),
     ("entity-drop-item", 93, EventType::EntityDropItem),
     ("entity-target-living-entity", 94, EventType::EntityTargetLivingEntity),
     ("projectile-hit", 95, EventType::ProjectileHit),
-    ("projectile-launch", 96, EventType::ProjectileLaunch),
     ("async-player-pre-login", 97, EventType::AsyncPlayerPreLogin),
     ("player-advancement-done", 98, EventType::PlayerAdvancementDone),
     ("player-changed-world", 99, EventType::PlayerChangedWorld),
@@ -109,7 +107,6 @@ pub const TABLE: &[(&str, u32, EventType)] = &[
     ("player-statistic-increment", 102, EventType::PlayerStatisticIncrement),
     ("player-swap-hands", 103, EventType::PlayerSwapHands),
     ("player-velocity", 104, EventType::PlayerVelocity),
-    ("item-spawn", 105, EventType::ItemSpawn),
     ("entity-regain-health", 106, EventType::EntityRegainHealth),
     ("entity-air-change", 107, EventType::EntityAirChange),
     ("entity-mount", 108, EventType::EntityMount),
@@ -155,7 +152,6 @@ pub const TABLE: &[(&str, u32, EventType)] = &[
     ("vehicle-block-collision", 146, EventType::VehicleBlockCollision),
     ("vehicle-entity-collision", 147, EventType::VehicleEntityCollision),
     ("player-portal", 148, EventType::PlayerPortal),
-    ("entity-damage-by-block", 149, EventType::EntityDamageByBlock),
     ("player-login", 150, EventType::PlayerLogin),
     ("server-load", 151, EventType::ServerLoad),
     ("spawn-change", 152, EventType::SpawnChange),
@@ -346,7 +342,18 @@ pub fn handle(event_id: u32, e: &Event) -> Result<(), ()> {
                 "falling_block" | "falling_anvil" | "falling_stalactite" => "FALLING_BLOCK", "dry_out" => "DRYOUT",
                 _ => "CUSTOM",
             };
-            if let Some(r) = ask("damage", vec![victim, cause.into(), d.damage.into()]) {
+            // One event for plugins, of the kind that fits the source.
+            let source = d.target_world.get_damage_source(d.entity_id);
+            let (damager, behind, at) = source.map_or((V::Null, V::Null, V::Null), |s| (
+                s.damager.map(|x| {
+                    // Primed TNT has left the world when it hurts.
+                    let known = row(Some(&d.target_world), x.id);
+                    if known.is_null() { V::List(vals![uuid(x.uuid), x.id, x.entity_type.as_str(), world_name(&d.target_world), x.position.0, x.position.1, x.position.2, 0f32, 0f32, 0f64, 0f64, 0f64, false, true]) } else { known }
+                }).into(),
+                s.cause.map(uuid).into(),
+                s.block.map(block).into(),
+            ));
+            if let Some(r) = ask("damage", vec![victim, cause.into(), d.damage.into(), damager, behind, at, world_name(&d.target_world).into()]) {
                 d.cancelled |= r.at(0).bool();
                 d.damage = r.at(1).num() as f32;
             }
@@ -565,7 +572,7 @@ pub fn handle(event_id: u32, e: &Event) -> Result<(), ()> {
         }
         52 => {
             let mut d = e.get_player_item_consume()?;
-            if let Some(r) = ask("player-item-consume", vals![id(&d.player), d.item_name.as_str()]).filter(|r| !r.list().is_empty()) {
+            if let Some(r) = ask("player-item-consume", vals![id(&d.player), d.item_name.as_str(), d.off_hand]).filter(|r| !r.list().is_empty()) {
                 d.cancelled |= r.at(0).bool(); d.item_name = r.at(1).str().into();
                 e.set_player_item_consume(d)?;
             }
@@ -834,13 +841,6 @@ pub fn handle(event_id: u32, e: &Event) -> Result<(), ()> {
                 e.set_entity_change_block(&d)?;
             }
         }
-        92 => {
-            let mut d = e.get_entity_damage_by_entity()?;
-            if let Some(r) = ask("entity-damage-by-entity", vals![world_name(&d.target_world), row(Some(&d.target_world),d.entity_id), row(Some(&d.target_world),d.damager_id), d.shooter_uuid.map(uuid), d.damage, d.cause.as_str()]).filter(|r| !r.list().is_empty()) {
-                d.cancelled |= r.at(0).bool(); d.damage = r.at(1).num() as f32;
-                e.set_entity_damage_by_entity(d)?;
-            }
-        }
         93 => {
             let mut d = e.get_entity_drop_item()?;
             if let Some(r) = ask("entity-drop-item", vals![row(None,d.entity_id), d.item_name.as_str(), i32::from(d.count)]).filter(|r| !r.list().is_empty()) {
@@ -862,17 +862,16 @@ pub fn handle(event_id: u32, e: &Event) -> Result<(), ()> {
                 e.set_projectile_hit(d)?;
             }
         }
-        96 => {
-            let mut d = e.get_projectile_launch()?;
-            if let Some(r) = ask("projectile-launch", vals![row(None,d.entity_id), d.shooter_id.map(|v|row(None,v))]).filter(|r| !r.list().is_empty()) {
-                d.cancelled |= r.at(0).bool();
-                e.set_projectile_launch(d)?;
-            }
-        }
         97 => {
             let mut d = e.get_async_player_pre_login()?;
-            if let Some(r) = ask("async-player-pre-login", vals![d.player_name.as_str(), d.player_uuid.as_str(), d.ip_address.as_str(), d.kick_message.to_json()]).filter(|r| !r.list().is_empty()) {
+            if let Some(r) = ask("async-player-pre-login", vals![d.player_name.as_str(), d.player_uuid.as_str(), d.ip_address.as_str(), d.kick_message.to_json(), d.connection_id as i64, d.server_address.as_str()]).filter(|r| !r.list().is_empty()) {
                 d.cancelled |= r.at(0).bool(); d.kick_message = text(r.at(1).str());
+                // A plugin answers for this player: another name and account, without asking the client to prove them.
+                if r.list().len() > 2 && !r.at(3).is_null() {
+                    d.verified_name = Some(r.at(2).str().into()); d.verified_uuid = Some(r.at(3).str().into());
+                    let skin = |i| Some(r.at(i)).filter(|t| !t.is_null()).map(|t| t.str().into());
+                    (d.textures, d.textures_signature) = (skin(4), skin(5));
+                }
                 e.set_async_player_pre_login(d)?;
             }
         }
@@ -920,13 +919,6 @@ pub fn handle(event_id: u32, e: &Event) -> Result<(), ()> {
             if let Some(r) = ask("player-velocity", vals![id(&d.player), point(d.velocity)]).filter(|r| !r.list().is_empty()) {
                 d.cancelled |= r.at(0).bool(); d.velocity = xyz(r.at(1));
                 e.set_player_velocity(d)?;
-            }
-        }
-        105 => {
-            let mut d = e.get_item_spawn()?;
-            if let Some(r) = ask("item-spawn", vals![row(None,d.entity_id), point(d.position), d.item_name.as_str()]).filter(|r| !r.list().is_empty()) {
-                d.cancelled |= r.at(0).bool();
-                e.set_item_spawn(&d)?;
             }
         }
         106 => {
@@ -1224,13 +1216,6 @@ pub fn handle(event_id: u32, e: &Event) -> Result<(), ()> {
             if let Some(r) = ask("player-portal", vals![id(&d.player), block(d.from_pos), d.to_pos.map(block)]).filter(|r| !r.list().is_empty()) {
                 d.cancelled |= r.at(0).bool();
                 e.set_player_portal(d)?;
-            }
-        }
-        149 => {
-            let mut d = e.get_entity_damage_by_block()?;
-            if let Some(r) = ask("entity-damage-by-block", vals![world_name(&d.target_world), row(Some(&d.target_world),d.entity_id), d.damager_pos.map(block), d.damage, d.cause.as_str()]).filter(|r| !r.list().is_empty()) {
-                d.cancelled |= r.at(0).bool(); d.damage = r.at(1).num() as f32;
-                e.set_entity_damage_by_block(d)?;
             }
         }
         150 => {

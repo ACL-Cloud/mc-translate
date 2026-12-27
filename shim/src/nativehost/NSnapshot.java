@@ -8,7 +8,7 @@ import org.bukkit.block.Biome;
 import org.bukkit.block.data.BlockData;
 import net.kyori.adventure.key.Key;
 
-final class NSnapshot implements ChunkSnapshot {
+public final class NSnapshot implements ChunkSnapshot {
     private final int x,z,min,max;
     private final String name;
     private final Key key;
@@ -22,7 +22,9 @@ final class NSnapshot implements ChunkSnapshot {
         name=w.getName(); key=w.key();
         time=((Number)data.get(3)).longValue();
         palette=list(data.get(0)).stream().map(s->Host.server.createBlockData((String)s)).toArray(BlockData[]::new);
-        cells=list(data.get(1)).stream().mapToInt(Convert::i).toArray();
+        var packed=java.nio.ByteBuffer.wrap((byte[])data.get(1)).order(java.nio.ByteOrder.LITTLE_ENDIAN).asIntBuffer();
+        cells=new int[packed.remaining()];
+        packed.get(cells);
         biomes=list(data.get(2)).stream().map(NWorld::biome).toArray(Biome[]::new);
     }
     public int getX() { return x; }
@@ -30,6 +32,9 @@ final class NSnapshot implements ChunkSnapshot {
     public String getWorldName() { return name; }
     public Key getWorldKey() { return key; }
     public long getCaptureFullTime() { return time; }
+    /** The place of a block in {@link #palette()}: for code that reads whole chunks. */
+    public int index(int x,int y,int z) { return cell(x,y,z)&65535; }
+    public BlockData[] palette() { return palette; }
     private int cell(int x,int y,int z) { return cells[(y-min)*256+16*z+x]; }
     public Material getBlockType(int x,int y,int z) { return palette[cell(x,y,z)&65535].getMaterial(); }
     public BlockData getBlockData(int x,int y,int z) { return palette[cell(x,y,z)&65535].clone(); }

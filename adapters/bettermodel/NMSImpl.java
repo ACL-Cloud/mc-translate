@@ -38,7 +38,7 @@ public final class NMSImpl implements NMS {
         init.accept(display);
         return display;
     }
-    public ModelNametag createNametag(RenderedBone bone) { return new ModelNametagImpl(); }
+    public ModelNametag createNametag(RenderedBone bone) { return new ModelNametagImpl(bone); }
     public HitBox createHitBox(BaseEntity base,RenderedBone bone,ModelBoundingBox box,MountController mount,HitBoxListener listener) {
         return new HitBoxImpl(base,bone,box,mount,listener);
     }
@@ -91,10 +91,6 @@ public final class NMSImpl implements NMS {
         var options = registry.hideOption(channel.uuid());
         if (channel instanceof PlayerChannelHandlerImpl handler) handler.tracked.put(registry.entity().id(),options);
         visibility(channel,registry,options);
-        for (var tracker : registry.trackers()) if (tracker.isSpawned(channel.uuid())) {
-            for (var bone : tracker.bones()) if (bone.getNametag() instanceof ModelNametagImpl tag)
-                tag.follow(tracker,bone,channel.player());
-        }
     }
     private void visibility(PlayerChannelHandler channel,EntityTrackerRegistry registry,EntityHideOption options) {
         var base = registry.entity();
@@ -190,6 +186,9 @@ public final class NMSImpl implements NMS {
         public boolean isModEnabled() { return false; }
         public void sendEntityData(EntityTrackerRegistry registry) {
             tracked.remove(registry.entity().id());
+            // What rides the entity itself, without the parts of the model.
+            Packets.send(player,Packets.passengers(registry.entity().id(),
+                ((BukkitEntity)registry.entity().platform()).source().getPassengers().stream().mapToInt(Entity::getEntityId).toArray()));
             visibility(this,registry,EntityHideOption.FALSE);
         }
         public void close() {

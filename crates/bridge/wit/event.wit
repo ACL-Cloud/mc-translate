@@ -1097,6 +1097,8 @@ interface event {
         player: player,
         /// The registry name of the item being consumed.
         item-name: string,
+        /// Whether the player holds it in the off hand.
+        off-hand: bool,
         cancelled: bool
     }
 
@@ -2597,6 +2599,18 @@ interface event {
         ip-address: string,
         /// The kick message if the connection is rejected.
         kick-message: text-component,
+        /// The number of the connection, as in its packet events; 0 for a Bedrock client.
+        connection-id: u64,
+        /// The address the client asked for. Programs that forward players append their data to it.
+        server-address: string,
+        /// The unique ID a plugin vouches for. The client then does not have to prove its account.
+        verified-uuid: option<string>,
+        /// The username that goes with `verified_uuid`.
+        verified-name: option<string>,
+        /// The skin that goes with `verified_uuid`.
+        textures: option<string>,
+        /// The signature of `textures`.
+        textures-signature: option<string>,
         cancelled: bool
     }
 

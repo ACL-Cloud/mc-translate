@@ -158,5 +158,30 @@
   "passe",
   "Programme natif, 27/12 10:09 UTC : 9 actions de robots, 9 résultats identiques à Paper, 0 différence, 415 Mio au total.",
   ""
+ ],
+ "luckperms": [
+  "passe",
+  "Programme natif, 27/12 11:07 UTC : 19 actions de robots, 23 résultats identiques à Paper, 0 différence, 423 Mio au total.",
+  ""
+ ],
+ "worldedit": [
+  "passe",
+  "Programme natif, 27/12 11:09 UTC : 46 actions de robots, 68 résultats identiques à Paper, 0 différence, 443 Mio au total.",
+  ""
+ ],
+ "multiverse-core": [
+  "passe",
+  "Programme natif, 27/12 11:10 UTC : 20 actions de robots, 43 résultats identiques à Paper, 0 différence, 475 Mio au total.",
+  ""
+ ],
+ "decentholograms": [
+  "passe",
+  "Programme natif, 27/12 11:13 UTC : 15 actions de robots, 42 résultats identiques à Paper, 0 différence, 418 Mio au total.",
+  ""
+ ],
+ "discordsrv": [
+  "partiel",
+  "Programme natif : charge et répond à ses commandes comme sur Paper (9 résultats identiques, 0 différence).",
+  "Le relais avec Discord, sa fonction principale, ne peut pas être essayé sans jeton de bot."
  ]
 }

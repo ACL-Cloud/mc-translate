@@ -3,6 +3,7 @@ package org.dynmap.bukkit.helper.v121_4;
 import java.util.*;
 import java.util.function.Supplier;
 import nativehost.Blocks;
+import nativehost.NSnapshot;
 import org.bukkit.*;
 import org.dynmap.DynmapChunk;
 import org.dynmap.bukkit.helper.*;
@@ -22,12 +23,18 @@ public final class MapChunkCache121_4 extends GenericMapChunkCache {
     protected Supplier<GenericChunk> getLoadedChunkAsync(DynmapChunk c) { return () -> getLoadedChunk(c); }
     protected Supplier<GenericChunk> loadChunkAsync(DynmapChunk c) { return () -> loadChunk(c); }
 
+    private static DynmapBlockState state(org.bukkit.block.data.BlockData block) {
+        var def = Blocks.of(block.getMaterial().getKey().getKey());
+        if (def==null) return DynmapBlockState.AIR;
+        int id = def.count>1 ? Blocks.id(block.getAsString()) : def.normal;
+        return BukkitVersionHelper.stateByID[id<0 ? def.normal : id];
+    }
     private GenericChunk read(DynmapChunk pos) {
         Chunk chunk = world.getChunkAt(pos.x,pos.z,false);
-        ChunkSnapshot data = chunk.getChunkSnapshot(true,true,false,true);
+        var data = (NSnapshot)chunk.getChunkSnapshot(true,true,false,true);
         int min = world.getMinHeight(), max = world.getMaxHeight();
         var result = new GenericChunk.Builder(min,max).coords(pos.x,pos.z).chunkStatus("full").inhabitedTicks(chunk.getInhabitedTime());
-        Map<String,DynmapBlockState> palette = new HashMap<>();
+        var palette = Arrays.stream(data.palette()).map(MapChunkCache121_4::state).toArray(DynmapBlockState[]::new);
         for (int base=min;base<max;base+=16) {
             var section = new GenericChunkSection.Builder();
             byte[] sky = new byte[2048], light = new byte[2048];
@@ -40,16 +47,7 @@ public final class MapChunkCache121_4 extends GenericMapChunkCache {
                 if (((x|y|z)&3)==0) section.xyzBiome(x>>2,y>>2,z>>2,
                     BiomeMap.byBiomeResourceLocation(data.getBiome(x,h,z).getKey().toString()));
                 if (empty) continue;
-                var def = Blocks.of(data.getBlockType(x,h,z).getKey().getKey());
-                var state = def==null ? DynmapBlockState.AIR : BukkitVersionHelper.stateByID[def.normal];
-                if (def!=null && def.count>1) {
-                    var fallback = state;
-                    state = palette.computeIfAbsent(data.getBlockData(x,h,z).getAsString(),s -> {
-                        int id = Blocks.id(s);
-                        return id<0 ? fallback : BukkitVersionHelper.stateByID[id];
-                    });
-                }
-                section.xyzBlockState(x,y,z,state);
+                section.xyzBlockState(x,y,z,palette[data.index(x,h,z)]);
             }
             result.addSection(base>>4,section.skyLight(sky).emittedLight(light).build());
         }

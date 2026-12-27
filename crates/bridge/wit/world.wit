@@ -286,6 +286,21 @@ interface %world {
         id: u16,
     }
 
+    /// The direct source of a damage. It may have left the world already, like primed TNT.
+    record damager {
+        id: s32,
+        uuid: uuid,
+        entity-type: string,
+        position: position,
+    }
+
+    /// Where a damage comes from: an entity, the entity behind it when that is another one, or a block.
+    record damage-source {
+        damager: option<damager>,
+        cause: option<uuid>,
+        block: option<block-pos>,
+    }
+
     /// A block's registry name and its property key-value pairs for a state ID.
     record block-state-info {
         name: string,
@@ -821,6 +836,8 @@ interface %world {
         get-entities: func() -> list<entity>;
         /// Finds an entity in this world by its runtime entity ID.
         get-entity-by-id: func(id: s32) -> option<entity>;
+        /// Where the damage comes from that this entity takes, while its damage event is handled.
+        get-damage-source: func(entity-id: s32) -> option<damage-source>;
         /// Finds an entity in this world by its UUID.
         get-entity-by-uuid: func(id: uuid) -> option<entity>;
         /// Returns all entities (including players) within the axis-aligned bounding box defined by `min` and `max`.

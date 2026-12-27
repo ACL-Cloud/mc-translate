@@ -9,7 +9,7 @@ public record GameProfile(UUID id, String name, PropertyMap properties) {
         if (id == null) throw new NullPointerException("Profile ID must not be null");
         if (name == null) throw new NullPointerException("Profile name must not be null");
     }
-    public GameProfile(UUID id, String name) { this(id, name, new PropertyMap()); }
+    public GameProfile(UUID id, String name) { this(id, name, new PropertyMap(com.google.common.collect.LinkedHashMultimap.create())); }
     public UUID getId() { return id; }
     public String getName() { return name; }
     public PropertyMap getProperties() { return properties; }

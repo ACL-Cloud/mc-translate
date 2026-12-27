@@ -22,6 +22,9 @@ public final class HitBoxImpl implements HitBox {
     static final Map<Integer,HitBoxImpl> ACTIVE = new ConcurrentHashMap<>();
     private final int id = Packets.nextId();
     private final UUID uuid = UUID.randomUUID();
+    /** Carries the hit box: its moves are smooth for the player, those of an interaction entity are not. */
+    private final int carrier = Packets.nextId();
+    private final UUID carrierUuid = UUID.randomUUID();
     private final BaseEntity base;
     private final RenderedBone bone;
     private final ModelBoundingBox box;
@@ -81,12 +84,15 @@ public final class HitBoxImpl implements HitBox {
             visible.add(v.uuid());
             if (viewers.put(v.uuid(),p)!=p) {
                 var spawn = new ArrayList<byte[]>();
+                spawn.add(Packets.add(carrier,carrierUuid,EntityType.ITEM_DISPLAY,at,0,0,null));
+                spawn.add(new Packets.Meta(carrier).integer(10,3).build());
                 spawn.add(Packets.add(id,uuid,EntityType.INTERACTION,at,0,0,null));
                 spawn.add(dimensions());
+                spawn.add(Packets.passengers(carrier,id));
                 if (!riders.isEmpty()) spawn.add(passengers());
                 Packets.bundle(p,spawn);
             } else {
-                if (moved) Packets.send(p,Packets.teleport(id,at,null,0,false));
+                if (moved) Packets.send(p,Packets.teleport(carrier,at,null,0,false));
                 if (resized) Packets.send(p,dimensions());
             }
         });
@@ -95,7 +101,7 @@ public final class HitBoxImpl implements HitBox {
     }
     private void forget(UUID key) {
         Player p = viewers.remove(key);
-        if (p!=null) Packets.send(p,Packets.remove(id));
+        if (p!=null) Packets.send(p,Packets.remove(id,carrier));
     }
     public void hide(PlatformPlayer player) { hidden.add(player.uuid()); forget(player.uuid()); }
     public void show(PlatformPlayer player) { hidden.remove(player.uuid()); }

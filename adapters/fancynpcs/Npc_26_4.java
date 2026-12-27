@@ -66,7 +66,7 @@ public final class Npc_26_4 extends Npc {
         };
         var m = new Packets.Meta(id).bits(0,flags | (pose == 5 ? 2 : 0)).bool(4,enabled("silent"))
             .bool(5,true).pose(6,pose).integer(7,enabled("shaking") ? 140 : 0);
-        if (player()) m.bits(16,127).bed(14,pose == 2 ? data.getLocation() : null);
+        if (player()) m.decimal(9,20).bits(16,127).bed(14,pose == 2 ? data.getLocation() : null);
         else {
             m.optional(2,label).bool(3,label != null);
             if (data.getType() == EntityType.MANNEQUIN)

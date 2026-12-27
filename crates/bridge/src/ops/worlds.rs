@@ -57,7 +57,7 @@ fn prepare(dir: &std::path::Path, chunks: &std::path::Path, settings: &[u8]) -> 
 
 fn snapshot(w: &World, c: &world::Chunk, biomes: bool, light: bool, tiles: bool) -> V {
     let mut palette = HashMap::new();
-    let mut blocks = Vec::new();
+    let mut blocks: Vec<u8> = Vec::new();
     let mut names = Vec::new();
     let mut locations = Vec::new();
     let mut biome_data = Vec::new();
@@ -86,7 +86,7 @@ fn snapshot(w: &World, c: &world::Chunk, biomes: bool, light: bool, tiles: bool)
                     let l = i32::from(levels.next().unwrap_or(0));
                     packed |= (l >> 4) << 16 | (l & 15) << 20;
                 }
-                blocks.push(packed.into());
+                blocks.extend_from_slice(&packed.to_le_bytes());
                 if biomes && x % 4 == 0 && z % 4 == 0 && y % 4 == 0 {
                     biome_data.push(key(c.get_biome(p)).into());
                 }
@@ -96,7 +96,7 @@ fn snapshot(w: &World, c: &world::Chunk, biomes: bool, light: bool, tiles: bool)
     if tiles {
         V::List(locations)
     } else {
-        V::List(vals![names, blocks, biome_data, w.get_time_of_day() as i64])
+        V::List(vals![names, V::Bytes(blocks), biome_data, w.get_time_of_day() as i64])
     }
 }
 pub fn exec(op: &str, a: &[V]) -> R {

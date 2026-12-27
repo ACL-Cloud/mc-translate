@@ -57,6 +57,7 @@ final class Menus {
     }
 
     static void close(NPlayer p, boolean tell) {
+        tell &= p.isOnline(); // plugins also close menus while they stop, when nobody is left
         if (tell && p.menu != null) pull(p, Host.call("p.guiall", p.getUniqueId().toString()));
         if (p.menu == null) {
             if (tell) Host.call("p.closegui", p.getUniqueId().toString());

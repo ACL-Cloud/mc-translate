@@ -142,6 +142,8 @@ fn tick() {
     if n % 20 == 19 { held::tick() }
     if n % 200 == 199 && std::env::var_os("PLUGIN_BRIDGE_STATS").is_some() {
         log(1, &format!("plugin tick: mean {} us, max {} us", s.tick_ns.swap(0, Ordering::Relaxed) / 200_000, s.tick_max.swap(0, Ordering::Relaxed) / 1000));
+        let (n, ns, max) = packets::STATS.take();
+        if n > 0 { log(1, &format!("plugin packets: {n}, mean {} us, max {} us", ns / n / 1000, max / 1000)); }
     }
 }
 

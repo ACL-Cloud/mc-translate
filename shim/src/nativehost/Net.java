@@ -49,8 +49,16 @@ public final class Net {
 
     /** Nothing starts for plugins that never look at connections. */
     static synchronized EventLoop loop() {
-        if (loop == null) loop = new DefaultEventLoop(r -> { Thread t = new Thread(r, "Netty Server IO #0"); t.setDaemon(true); return t; });
+        if (loop == null) loop = thread(0);
         return loop;
+    }
+    /** The connections share these, each one stays on the same. */
+    private static final EventLoop[] SHARED = new EventLoop[2];
+    private static EventLoop thread(int n) { return new DefaultEventLoop(r -> { Thread t = new Thread(r, "Netty Server IO #" + n); t.setDaemon(true); return t; }); }
+    private static synchronized EventLoop loop(Client c) {
+        int n = (int) (c.id & 1);
+        if (SHARED[n] == null) SHARED[n] = thread(n + 1);
+        return SHARED[n];
     }
 
     /** Before plugins load, when one of them has code for connections. */
@@ -63,11 +71,29 @@ public final class Net {
 
     /** Asks for packets once a plugin has put something in a pipeline. */
     static void check() {
-        if (on) return;
+        if (on) { versions(); return; }
         if (server == null) { if (!Skins.any()) return; open(); }
         boolean want = Skins.any() || !ChannelInitializeListenerHolder.getListeners().isEmpty() || server.pipeline().names().size() > server.own;
         for (Client c : CLIENTS.values()) want |= c.pipeline().names().size() > c.own;
         if (want) { on = true; Host.cast("packets"); }
+    }
+
+    private static Object told;
+    /** Tells the server which other versions of the game it may let in: those a plugin translates. */
+    private static void versions() {
+        var via = Host.server.getPluginManager().getPlugin("ViaVersion");
+        if (via == null || !via.isEnabled()) return;
+        try {
+            Object api = Class.forName("com.viaversion.viaversion.api.Via").getMethod("getAPI").invoke(null);
+            Object all = Class.forName("com.viaversion.viaversion.api.ViaAPI").getMethod("getSupportedVersions").invoke(api);
+            if (all.equals(told)) return;
+            told = all;
+            List<Object> l = new ArrayList<>();
+            for (Object v : (Iterable<?>) all) if (!v.equals(PROTOCOL)) l.add(v);
+            if (!l.isEmpty()) Host.call("net.versions", l);
+        } catch (ReflectiveOperationException | IllegalArgumentException e) { // not ready before the first ticks
+            if (SHOWN.add("versions")) Main.log.log(java.util.logging.Level.FINE, "versions", e);
+        }
     }
 
     static ServerPlayer handle(NPlayer p) {
@@ -88,6 +114,37 @@ public final class Net {
         return c;
     }
 
+    /** Who a plugin says this client is; null: nobody knows better. */
+    record Login(UUID id, String name, String textures, String signature, String kick) {}
+
+    /**
+     * A client whose address carries what another program says about its player: the plugin of that program reads it from the two first
+     * packets, as objects, and answers with a profile it vouches for.
+     */
+    static Login login(long id, String address, String name, UUID claimed) {
+        if (server == null || server.pipeline().names().size() == server.own && ChannelInitializeListenerHolder.getListeners().isEmpty()) return null;
+        Client c = new Client(id, new InetSocketAddress("127.0.0.1", 1));
+        if (CLIENTS.putIfAbsent(id, c) != null) return null;
+        c.accept();
+        c.begun = true;
+        var listener = new net.minecraft.server.network.ServerLoginPacketListenerImpl();
+        c.connection.packetListener = listener;
+        c.eventLoop().execute(() -> {
+            c.pipeline().fireChannelRead(new net.minecraft.network.protocol.handshake.ClientIntentionPacket(PROTOCOL, address, Host.server.getPort(), net.minecraft.network.protocol.handshake.ClientIntent.LOGIN));
+            c.pipeline().fireChannelRead(new net.minecraft.network.protocol.login.ServerboundHelloPacket(name, claimed));
+        });
+        var profile = listener.answer(10);
+        if (listener.kick != null) return new Login(claimed, name, null, null, listener.kick);
+        UUID who = profile == null || profile.id() == null ? claimed : profile.id();
+        String called = profile == null || profile.name() == null ? name : profile.name();
+        c.begun = false;
+        c.begin(who, called);
+        if (profile == null) return null;
+        String[] skin = {null, null};
+        profile.properties().get("textures").stream().findFirst().ifPresent(t -> { skin[0] = t.value(); skin[1] = t.signature(); });
+        return new Login(who, called, skin[0], skin[1], null);
+    }
+
     static void left(UUID who) {
         Skins.left(who);
         Client c = BY_PLAYER.remove(who);
@@ -96,7 +153,7 @@ public final class Net {
 
     /** pkt.in / pkt.out: connection, player or null, bytes, state. Answer: true to keep, null to drop, or the packets to use instead. */
     private static final java.util.Set<String> SHOWN = java.util.concurrent.ConcurrentHashMap.newKeySet();
-    private static final boolean DEBUG = Boolean.getBoolean("nativehost.net");
+    private static final boolean DEBUG = Boolean.getBoolean("nativehost.net") || new java.io.File(Main.pluginsDir, ".show-packets").exists();
     static Object packet(boolean in, List<Object> a) {
         long id = ((Number) a.get(0)).longValue();
         Client c = CLIENTS.get(id);
@@ -118,11 +175,30 @@ public final class Net {
             String state = (String) a.get(3);
             if (!state.equals("handshake")) c.pass(true, c.hello(((Number) a.get(4)).intValue(), state.equals("status") ? 1 : 2));
         }
+        c.who = (String) a.get(1);
         byte[] b = (byte[]) a.get(2);
-        List<byte[]> out = c.pass(in, in || !Skins.any() || !"play".equals(a.get(3)) && a.get(1) == null ? b : Skins.change(b));
-        if (DEBUG && (out.size() != 1 || out.get(0)[0] != b[0] || out.get(0).length != b.length)) System.err.println("net " + (in ? "in " : "out ") + a.get(3) + " id " + b[0] + " length " + b.length + " -> " + out.stream().map(x -> x[0] + ":" + x.length).toList() + " " + c.pipeline().names());
+        return answer(in, a, b, c.pass(in, seen(in, a, b)));
+    }
+
+    private static byte[] seen(boolean in, List<Object> a, byte[] b) { return in || !Skins.any() || a.get(1) == null && !"play".equals(a.get(3)) ? b : Skins.change(b); }
+    private static Object answer(boolean in, List<Object> a, byte[] b, List<byte[]> out) {
+        if (DEBUG && (a.get(1) == null || out.size() != 1 || out.get(0)[0] != b[0] || out.get(0).length != b.length)) System.err.println("net " + (in ? "in " : "out ") + a.get(3) + " id " + b[0] + " length " + b.length + " became " + out.size());
         if (out.size() == 1 && java.util.Arrays.equals(out.get(0), b)) return true;
         return out.isEmpty() ? null : out;
+    }
+
+    /** The same for a connection plugins know already, without a thread that waits. False: not such a one. */
+    static boolean packet(boolean in, List<Object> a, int request, java.util.function.Consumer<Object> done) {
+        Client c = CLIENTS.get(((Number) a.get(0)).longValue());
+        if (c == null || !c.begun || c.who == null || !c.who.equals(a.get(1))) return false;
+        byte[] b = (byte[]) a.get(2);
+        c.eventLoop().execute(() -> {
+            Object out = true;
+            try { out = answer(in, a, b, c.go(in, seen(in, a, b), request)); }
+            catch (Throwable t) { Main.log.log(java.util.logging.Level.WARNING, "A packet was not shown to plugins", t); }
+            done.accept(out);
+        });
+        return true;
     }
 
     /** Bytes the server made, on their way through the pipeline. */
@@ -154,7 +230,7 @@ public final class Net {
         final int own;
         Server() {
             pipeline().addLast("ServerBootstrap$ServerBootstrapAcceptor#0", new ChannelInboundHandlerAdapter() {
-                @Override public void channelRead(ChannelHandlerContext ctx, Object msg) { loop().register((Channel) msg); }
+                @Override public void channelRead(ChannelHandlerContext ctx, Object msg) { loop((Client) msg).register((Channel) msg); }
             });
             own = pipeline().names().size();
         }
@@ -173,7 +249,10 @@ public final class Net {
         final Connection connection;
         private final InetSocketAddress remote;
         ServerPlayer handle;
-        boolean begun, gone;
+        /** The player, once its packets come here. */
+        volatile String who;
+        volatile boolean begun;
+        boolean gone;
         int own;
         /** Packets that came out of the pipeline while one goes through; null otherwise. Loop thread only. */
         private List<byte[]> out;
@@ -202,7 +281,9 @@ public final class Net {
         void accept() {
             server.pipeline().fireChannelRead(this);
             try {
-                loop().submit(() -> {
+                // It gets its own loop from the one of the server: nothing goes through before that.
+                loop().submit(() -> {}).get();
+                loop(this).submit(() -> {
                     own = pipeline().names().size();
                     // Handlers of plugins themselves are not counted as ours.
                     for (String n : pipeline().names()) if (!List.of("timeout", "splitter", "decoder", "prepender", "encoder", "packet_handler").contains(n) && !n.startsWith("DefaultChannelPipeline")) own--;
@@ -230,30 +311,33 @@ public final class Net {
             pass(true, new byte[]{3});
         }
 
+        /** On the loop of this connection. */
+        List<byte[]> go(boolean in, byte[] b, Integer request) {
+            List<byte[]> had = out, mine = out = new ArrayList<>(1);
+            Integer was = Rpc.ANSWERING.get();
+            Rpc.ANSWERING.set(request);
+            try {
+                if (in) pipeline().fireChannelRead(Unpooled.wrappedBuffer(b));
+                else {
+                    Throwable t = pipeline().writeAndFlush(new Raw(b)).cause();
+                    // The player must still get what a plugin failed to look at.
+                    if (t != null && !cancelled(t)) {
+                        if (SHOWN.add(String.valueOf(t))) Main.log.log(java.util.logging.Level.WARNING, "A plugin could not handle a packet", t);
+                        if (mine.isEmpty()) mine.add(b);
+                    }
+                }
+            } finally {
+                out = had;
+                Rpc.ANSWERING.set(was);
+            }
+            return mine;
+        }
+
         List<byte[]> pass(boolean in, byte[] b) {
             Integer request = Rpc.ANSWERING.get();
-            java.util.concurrent.Callable<List<byte[]>> job = () -> {
-                List<byte[]> had = out, mine = out = new ArrayList<>(1);
-                Integer was = Rpc.ANSWERING.get();
-                Rpc.ANSWERING.set(request);
-                try {
-                    if (in) pipeline().fireChannelRead(Unpooled.wrappedBuffer(b));
-                    else {
-                        Throwable t = pipeline().writeAndFlush(new Raw(b)).cause();
-                        // The player must still get what a plugin failed to look at.
-                        if (t != null && !cancelled(t)) {
-                            if (SHOWN.add(String.valueOf(t))) Main.log.log(java.util.logging.Level.WARNING, "A plugin could not handle a packet", t);
-                            if (mine.isEmpty()) mine.add(b);
-                        }
-                    }
-                } finally {
-                    out = had;
-                    Rpc.ANSWERING.set(was);
-                }
-                return mine;
-            };
+            java.util.concurrent.Callable<List<byte[]>> job = () -> go(in, b, request);
             try {
-                return eventLoop().inEventLoop() ? job.call() : eventLoop().submit(job).get(2, java.util.concurrent.TimeUnit.SECONDS);
+                return eventLoop().inEventLoop() ? job.call() : eventLoop().submit(job).get(handle == null ? 15 : 3, java.util.concurrent.TimeUnit.SECONDS); // the first client of an older version waits for its tables
             } catch (Exception e) {
                 Main.log.log(java.util.logging.Level.WARNING, "A packet was not shown to plugins", e);
                 return List.of(b);

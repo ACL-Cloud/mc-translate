@@ -8,7 +8,7 @@ use crate::{
     ops::uuid,
     state,
 };
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 pub const RECEIVED: u32 = 200;
 const SENT: u32 = 201;
@@ -53,6 +53,13 @@ pub fn split(b: &[u8]) -> Option<(i32, &[u8])> {
 
 pub fn java(p: &Player) -> Option<JavaPlayer> { p.as_java() }
 
+/// A player in game does not wait long for plugins. While a connection starts they may still load what they need.
+fn look(op: &str, args: &[V]) -> Option<V> {
+    if !state().enabled.load(Ordering::Acquire) { return None; }
+    let limit = if matches!(args[1], V::Null) { 15 } else { 4 };
+    crate::link()?.call(op, args, std::time::Duration::from_secs(limit))
+}
+
 /// Applies the answer of the plugins: keep, drop, or other packets.
 fn apply(r: Option<V>, id: &mut i32, payload: &mut Vec<u8>, extra: Option<&mut Vec<RawPacket>>, cancelled: &mut bool) {
     match r {
@@ -72,31 +79,51 @@ fn phase(s: JavaConnectionState) -> V {
     match s { JavaConnectionState::Handshake => "handshake", JavaConnectionState::Status => "status", JavaConnectionState::Login => "login", JavaConnectionState::Config => "config", JavaConnectionState::Play => "play" }.into()
 }
 
+/// Packets shown to plugins since the last look: number, time in total, longest.
+pub struct Stats(AtomicU64, AtomicU64, AtomicU64);
+pub static STATS: Stats = Stats(AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0));
+impl Stats {
+    fn add(&self, ns: u64) {
+        self.0.fetch_add(1, Ordering::Relaxed);
+        self.1.fetch_add(ns, Ordering::Relaxed);
+        self.2.fetch_max(ns, Ordering::Relaxed);
+    }
+    pub fn take(&self) -> (u64, u64, u64) { (self.0.swap(0, Ordering::Relaxed), self.1.swap(0, Ordering::Relaxed), self.2.swap(0, Ordering::Relaxed)) }
+}
+
 pub fn handle(event_id: u32, e: &Event) -> Result<bool, ()> {
+    if !(RECEIVED..=EARLY_SENT).contains(&event_id) { return Ok(false); }
+    let t = std::time::Instant::now();
+    let r = show(event_id, e);
+    STATS.add(t.elapsed().as_nanos() as u64);
+    r
+}
+
+fn show(event_id: u32, e: &Event) -> Result<bool, ()> {
     match event_id {
         RECEIVED => {
             let mut d = e.get_packet_received()?;
             let Some(j) = java(&d.player) else { return Ok(true) };
-            let r = crate::ask("pkt.in", &[(j.get_connection_id() as i64).into(), uuid(d.player.get_id()).into(), join(d.packet_id, &d.raw_payload), d.player.get_name().into()]);
+            let r = look("pkt.in", &[(j.get_connection_id() as i64).into(), uuid(d.player.get_id()).into(), join(d.packet_id, &d.raw_payload), d.player.get_name().into()]);
             apply(r, &mut d.packet_id, &mut d.raw_payload, None, &mut d.cancelled);
             e.set_packet_received(d)?;
         }
         SENT => {
             let mut d = e.get_packet_sent()?;
             let Some(j) = java(&d.player) else { return Ok(true) };
-            let r = crate::ask("pkt.out", &[(j.get_connection_id() as i64).into(), uuid(d.player.get_id()).into(), join(d.packet_id, &d.raw_payload), d.player.get_name().into()]);
+            let r = look("pkt.out", &[(j.get_connection_id() as i64).into(), uuid(d.player.get_id()).into(), join(d.packet_id, &d.raw_payload), d.player.get_name().into()]);
             apply(r, &mut d.packet_id, &mut d.raw_payload, Some(&mut d.extra_packets), &mut d.cancelled);
             e.set_packet_sent(d)?;
         }
         EARLY_RECEIVED => {
             let mut d = e.get_java_connection_packet_received()?;
-            let r = crate::ask("pkt.in", &[(d.connection_id as i64).into(), V::Null, join(d.packet_id, &d.raw_payload), phase(d.state), number(d.version)]);
+            let r = look("pkt.in", &[(d.connection_id as i64).into(), V::Null, join(d.packet_id, &d.raw_payload), phase(d.state), number(d.version)]);
             apply(r, &mut d.packet_id, &mut d.raw_payload, None, &mut d.cancelled);
             e.set_java_connection_packet_received(&d)?;
         }
         EARLY_SENT => {
             let mut d = e.get_java_connection_packet_sent()?;
-            let r = crate::ask("pkt.out", &[(d.connection_id as i64).into(), V::Null, join(d.packet_id, &d.raw_payload), phase(d.state), number(d.version)]);
+            let r = look("pkt.out", &[(d.connection_id as i64).into(), V::Null, join(d.packet_id, &d.raw_payload), phase(d.state), number(d.version)]);
             apply(r, &mut d.packet_id, &mut d.raw_payload, Some(&mut d.extra_packets), &mut d.cancelled);
             e.set_java_connection_packet_sent(&d)?;
         }
