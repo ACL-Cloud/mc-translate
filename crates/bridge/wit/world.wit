@@ -701,6 +701,9 @@ interface %world {
         get-force-loaded-chunks: func() -> list<tuple<s32, s32>>;
         /// Gets the block state ID at the specified position.
         get-block-state-id: func(pos: block-pos) -> u16;
+        /// Gets the block state IDs of a box, x fastest, then z, then y: one call instead of thousands.
+        /// `size` is its extent along x, y and z, at most 32768 blocks in all; unloaded chunks read as air.
+        get-block-state-ids: func(pos: block-pos, size: tuple<s32, s32, s32>) -> list<u16>;
         /// Gets detailed block state information at the specified position.
         get-block-state: func(pos: block-pos) -> block-state;
         /// Sets the block state at the specified position.

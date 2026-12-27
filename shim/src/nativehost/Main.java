@@ -46,6 +46,7 @@ public final class Main {
         List<Object> hello = list(Host.call("hello", 1));
         NServer server = Host.server = new org.bukkit.craftbukkit.CraftServer(list(hello.get(0)));
         MockBukkit.mock(server);
+        org.mockbukkit.mockbukkit.profile.PlayerProfileMock.accounts = Accounts::complete;
         route();
         for (Object w : list(hello.get(1))) server.addWorld(new org.bukkit.craftbukkit.CraftWorld(list(w)));
         NOffline.open(pluginsDir);

@@ -61,11 +61,13 @@ fn snapshot(w: &World, c: &world::Chunk, biomes: bool, light: bool, tiles: bool)
     let mut names = Vec::new();
     let mut locations = Vec::new();
     let mut biome_data = Vec::new();
-    for y in w.get_min_y()..w.get_max_y() {
+    let (min, max) = (w.get_min_y(), w.get_max_y());
+    let mut ids = crate::blocks::ids(w, (c.get_x() * 16, min, c.get_z() * 16), (16, max - min, 16)).into_iter();
+    for y in min..max {
         for z in 0..16 {
             for x in 0..16 {
                 let p = BlockPos { x, y, z };
-                let id = c.get_block_state_id(p);
+                let id = ids.next().unwrap_or(0);
                 let (index, has_tile) = *palette.entry(id).or_insert_with(|| {
                     let s = c.get_block_state(p);
                     let index = names.len() as i32;

@@ -2,8 +2,6 @@ package nativehost;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
-import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -14,8 +12,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.mockbukkit.mockbukkit.entity.OfflinePlayerMock;
@@ -94,19 +90,11 @@ final class NOffline extends OfflinePlayerMock {
     static NOffline named(String name, boolean online) {
         NOffline k = cached(name);
         if (k != null) return k;
-        if (online && name.matches("[A-Za-z0-9_]{1,16}")) {
-            try {
-                var c = URI.create("https://api.mojang.com/users/profiles/minecraft/" + name).toURL().openConnection();
-                c.setConnectTimeout(3000);
-                c.setReadTimeout(3000);
-                try (InputStream in = c.getInputStream()) {
-                    String s = new String(in.readNBytes(4096), StandardCharsets.UTF_8);
-                    Matcher m = Pattern.compile("\"id\"\\s*:\\s*\"([0-9a-f]{32})\"").matcher(s), n = Pattern.compile("\"name\"\\s*:\\s*\"([A-Za-z0-9_]+)\"").matcher(s);
-                    if (m.find() && n.find()) return new NOffline(UUID.fromString(m.group(1).replaceFirst("(.{8})(.{4})(.{4})(.{4})(.{12})", "$1-$2-$3-$4-$5")), n.group(1));
-                }
-            } catch (IOException e) {
-                // Unknown account or no network.
-            }
+        if (online) try {
+            Accounts a = Accounts.named(name);
+            if (a != null) return new NOffline(a.id(), a.name());
+        } catch (IOException e) {
+            // No network.
         }
         return new NOffline(UUID.nameUUIDFromBytes(("OfflinePlayer:" + name).getBytes(StandardCharsets.UTF_8)), name);
     }

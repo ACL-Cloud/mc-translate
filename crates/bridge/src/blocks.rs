@@ -40,13 +40,17 @@ pub fn table() -> V {
     V::List(out)
 }
 
+/// The server gives at most 32768 blocks a call: whole layers.
+pub fn ids(w: &World, (x, y, z): (i32, i32, i32), (dx, dy, dz): (i32, i32, i32)) -> Vec<u16> {
+    let layers = (32768 / (dx * dz).max(1)).max(1);
+    (0..dy).step_by(layers as usize).flat_map(|from| w.get_block_state_ids(BlockPos { x, y: y + from, z }, (dx, layers.min(dy - from), dz))).collect()
+}
+
 /// State numbers of a box, x fastest, then z, then y.
 pub fn read(w: &World, x: i32, y: i32, z: i32, (dx, dy, dz): (i32, i32, i32)) -> V {
     // As in Bukkit, reading a block brings its chunk.
     for cx in x >> 4..=(x + dx - 1) >> 4 { for cz in z >> 4..=(z + dz - 1) >> 4 { if !w.is_chunk_loaded(cx, cz) { crate::held::load(w, cx, cz, true); } } }
-    let mut out = Vec::with_capacity((dx * dy * dz * 2).max(0) as usize);
-    for y in y..y + dy { for z in z..z + dz { for x in x..x + dx { out.extend(w.get_block_state_id(BlockPos { x, y, z }).to_be_bytes()); } } }
-    V::Bytes(out)
+    V::Bytes(ids(w, (x, y, z), (dx, dy, dz)).into_iter().flat_map(u16::to_be_bytes).collect())
 }
 
 /// Sets blocks from records of x, y, z (4 bytes each) and state (2 bytes).

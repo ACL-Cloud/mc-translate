@@ -126,14 +126,25 @@ public final class ReflectionManager extends ReflectionManagerAbstract {
     public GameProfile fillProfileProperties(GameProfile input, boolean signed) {
         Player online = Bukkit.getPlayer(input.id());
         OfflinePlayer known = online == null ? Bukkit.getOfflinePlayerIfCached(input.name()) : online;
-        return known != null && known.getName() != null && input.id().equals(known.getUniqueId()) ? profile(known) : input;
+        if (known != null && known.getName() != null && input.id().equals(known.getUniqueId())) return profile(known);
+        try {
+            var account = nativehost.Accounts.of(input.id());
+            if (account == null) return input;
+            var filled = new GameProfile(account.id(), account.name());
+            for (var p : account.properties()) filled.properties().put(p.getName(), new com.mojang.authlib.properties.Property(p.getName(), p.getValue(), p.getSignature()));
+            return filled;
+        } catch (java.io.IOException e) { return input; }
     }
 
     @Override public void injectCallback(String name, ProfileLookupCallback callback) {
         OfflinePlayer p = Bukkit.getPlayerExact(name);
         if (p == null) p = Bukkit.getOfflinePlayerIfCached(name);
-        if (p == null) callback.onProfileLookupFailed(name, new NoSuchElementException(name));
-        else callback.onProfileLookupSucceeded(name, p.getUniqueId());
+        if (p != null) { callback.onProfileLookupSucceeded(name, p.getUniqueId()); return; }
+        try {
+            var account = nativehost.Accounts.named(name);
+            if (account == null) throw new NoSuchElementException(name);
+            callback.onProfileLookupSucceeded(account.name(), account.id());
+        } catch (java.io.IOException | NoSuchElementException e) { callback.onProfileLookupFailed(name, e); }
     }
 
     @Override public void setBoundingBox(Entity e, double x, double y, double z) {
