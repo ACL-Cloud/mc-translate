@@ -48,4 +48,7 @@ public final class ItemStack implements DataComponentHolder {
     public org.bukkit.inventory.ItemStack bukkit() { return bukkit == null ? org.bukkit.inventory.ItemStack.empty() : bukkit; }
     public boolean isEmpty() { return bukkit == null || bukkit.isEmpty(); }
     public int getCount() { return isEmpty() ? 0 : bukkit.getAmount(); }
+    public boolean is(net.minecraft.tags.TagKey<org.bukkit.Material> key) {
+        return !isEmpty() && key.tag()!=null && key.tag().isTagged(bukkit.getType());
+    }
 }

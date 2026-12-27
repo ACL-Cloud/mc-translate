@@ -13,4 +13,13 @@ public abstract class Player extends LivingEntity {
         for (var x : p.getPlayerProfile().getProperties()) g.properties().put(x.getName(), new Property(x.getName(), x.getValue(), x.getSignature()));
         return g;
     }
+    public net.minecraft.world.item.ItemStack getItemBySlot(net.minecraft.world.entity.EquipmentSlot slot) {
+        var inventory=((org.bukkit.entity.Player)getBukkitEntity()).getInventory();
+        var item=switch (slot) {
+            case MAINHAND -> inventory.getItemInMainHand();
+            case OFFHAND -> inventory.getItemInOffHand();
+            default -> inventory.getItem(org.bukkit.inventory.EquipmentSlot.valueOf(slot.name()));
+        };
+        return new net.minecraft.world.item.ItemStack(item);
+    }
 }
