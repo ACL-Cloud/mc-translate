@@ -83,11 +83,13 @@ final class Builtin extends Command {
             return;
         }
         PluginMeta m = p.getPluginMeta();
-        s.sendMessage(Component.text(m.getName(), NamedTextColor.GREEN).append(Component.text(" version ", NamedTextColor.WHITE)).append(Component.text(m.getVersion(), NamedTextColor.GREEN)));
-        if (m.getDescription() != null) s.sendMessage(Component.text(m.getDescription()));
-        if (m.getWebsite() != null) s.sendMessage(Component.text("Website: ").append(Component.text(m.getWebsite(), NamedTextColor.GREEN)));
-        if (!m.getAuthors().isEmpty()) s.sendMessage(Component.text((m.getAuthors().size() == 1 ? "Author: " : "Authors: ")).append(names(m.getAuthors())));
-        if (!m.getContributors().isEmpty()) s.sendMessage(Component.text("Contributors: ").append(names(m.getContributors())));
+        List<Component> lines = new java.util.ArrayList<>();
+        lines.add(Component.text(m.getName(), NamedTextColor.GREEN).append(Component.text(" version ", NamedTextColor.WHITE)).append(Component.text(m.getVersion(), NamedTextColor.GREEN)));
+        if (m.getDescription() != null) lines.add(Component.text(m.getDescription()));
+        if (m.getWebsite() != null) lines.add(Component.text("Website: ").append(Component.text(m.getWebsite(), NamedTextColor.GREEN)));
+        if (!m.getAuthors().isEmpty()) lines.add(Component.text((m.getAuthors().size() == 1 ? "Author: " : "Authors: ")).append(names(m.getAuthors())));
+        if (!m.getContributors().isEmpty()) lines.add(Component.text("Contributors: ").append(names(m.getContributors())));
+        s.sendMessage(Component.join(net.kyori.adventure.text.JoinConfiguration.newlines(), lines));
     }
 
     private static Component names(List<String> l) {

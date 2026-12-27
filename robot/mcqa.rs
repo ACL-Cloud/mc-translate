@@ -291,6 +291,12 @@ async fn ctl(bot: Client) {
                 println!("TIMEMINE {} {:.1}s", state_at(&bot, p), (t.elapsed().as_secs_f32() * 2.0).round() / 2.0);
             },
             "lookat" => if let Some(p) = bp(&a[1..]) { bot.look_at(p.center()) },
+            // send CHANNEL [HEX]: as a mod of the client would.
+            "send" => {
+                use azalea::protocol::packets::game::ServerboundCustomPayload;
+                let bytes: Vec<u8> = a.get(2).map_or(vec![], |h| (0..h.len() / 2).map(|i| u8::from_str_radix(&h[2 * i..2 * i + 2], 16).unwrap()).collect());
+                bot.write_packet(ServerboundCustomPayload { identifier: a[1].parse().unwrap(), data: bytes.into() });
+            }
             "release" => {
                 use azalea::protocol::packets::game::s_player_action::{Action, ServerboundPlayerAction};
                 bot.write_packet(ServerboundPlayerAction { action: Action::ReleaseUseItem, pos: BlockPos::new(0, 0, 0), direction: azalea::core::direction::Direction::Down, seq: 0 });

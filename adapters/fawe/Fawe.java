@@ -123,7 +123,22 @@ public final class Fawe implements BukkitImplAdapter<LinTag<?>> {
     }
 
     @Override public IChunkGet get(World w, int x, int z) { return new Sections(this, w, x, z); }
-    @Override public RelighterFactory getRelighterFactory() { return (mode, world, queue) -> NullRelighter.INSTANCE; }
+    @Override public RelighterFactory getRelighterFactory() { return (mode, world, queue) -> new ServerLight(); }
+    /** The server lights what it is given; FAWE refuses its own empty relighter. */
+    private static final class ServerLight implements Relighter {
+        private final java.util.concurrent.locks.ReentrantLock lock = new java.util.concurrent.locks.ReentrantLock();
+        public boolean addChunk(int x, int z, byte[] skip, int mask) { return false; }
+        public void addLightUpdate(int x, int y, int z) {}
+        public void fixLightingSafe(boolean sky) {}
+        public void clear() {}
+        public void removeLighting() {}
+        public void fixBlockLighting() {}
+        public void fixSkyLighting() {}
+        public boolean isEmpty() { return true; }
+        public java.util.concurrent.locks.ReentrantLock getLock() { return lock; }
+        public boolean isFinished() { return true; }
+        public void close() {}
+    }
     @Override public BlockState getBlock(Location l) { return state(Blocks.at(l.getWorld().getName(), l.getBlockX(), l.getBlockY(), l.getBlockZ())); }
     @Override public BaseBlock getFullBlock(Location l) {
         var state = getBlock(l);

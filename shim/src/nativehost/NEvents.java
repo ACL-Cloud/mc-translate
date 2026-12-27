@@ -96,7 +96,7 @@ record NEvents(List<Object> a) {
     Object dispatch(String name) {
         Event event=make(name);
         if(event==null) return null;
-        Host.server.getPluginManager().callEvent(event);
+        Events.fire(event);
         boolean cancel=event instanceof Cancellable c && c.isCancelled();
         return switch(event) {
             case EntityDamageEvent e -> List.of(cancel,e.getFinalDamage());

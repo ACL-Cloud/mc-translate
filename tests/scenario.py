@@ -64,7 +64,9 @@ class Bot:
     def __init__(b, name):
         b.name = name; b.lines = []
         # The client adds a number to the name.
-        b.p = subprocess.Popen(['nice', '-n', '19', 'taskset', '-c', '4-11', T + '/bin/robot'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+        # old47, old340: a client of an older version, by protocol number.
+        old = ['python3', os.path.dirname(os.path.abspath(__file__)) + '/oldclient.py', str(PORT), name[3:], name] if re.fullmatch(r'old\d+', name) else [T + '/bin/robot']
+        b.p = subprocess.Popen(['nice', '-n', '19', 'taskset', '-c', '4-11', *old], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
                                env=dict(os.environ, BOTS='1', MODE='ctl', NAME=name, SERVER=f'127.0.0.1:{PORT}', RUST_LOG='error'))
         threading.Thread(target=lambda: [b.lines.append(l.rstrip('\n')) for l in b.p.stdout], daemon=True).start()
         t = time.time()
@@ -90,6 +92,13 @@ try:
         elif who == 'console': s.cmd(act)
         else: bots[who].do(act)
         time.sleep(wait)
+        # Servers that start side by side starve each other: what players see is only compared once the machine has calmed down.
+        if act == 'mark':
+            t = time.time()
+            def spent(): return [[int(x) for x in l.split()[1:9]] for l in open('/proc/stat') if re.match(r'cpu([4-9]|1[01]) ', l)]
+            while time.time() - t < 150:
+                a = spent(); time.sleep(2); b = [[y - x for x, y in zip(*r)] for r in zip(a, spent())]
+                if sum(r[3] + r[4] for r in b) > .45 * sum(map(sum, b)): break
         if os.environ.get('SYNC') and act != 'quit': sync(n)
         got = {n: [l for l in b.lines[before.get(n, 0):] if not l.startswith(('>', 'STAT')) and '~sync' not in l] for n, b in bots.items()}
         f = open(s.logp, 'rb'); f.seek(cons)

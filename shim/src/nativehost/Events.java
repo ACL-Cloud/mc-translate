@@ -18,6 +18,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Location;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
@@ -338,7 +339,10 @@ public final class Events {
         return out;
     }
 
-    private static void fire(Event e) { Host.server.getPluginManager().callEvent(e); }
+    static void fire(Event e) {
+        Host.server.getPluginManager().callEvent(e);
+        if (e instanceof EntityDamageEvent d && !d.isCancelled()) d.getEntity().setLastDamageCause(d);
+    }
 
     static Object handle(String name, List<Object> a) {
         NServer s = Host.server;
@@ -416,10 +420,21 @@ public final class Events {
             }
             case "death" -> {
                 NPlayer p = s.player(a.get(0));
-                PlayerDeathEvent e = new PlayerDeathEvent(p, org.bukkit.damage.DamageSource.builder(org.bukkit.damage.DamageType.GENERIC).build(), new ArrayList<>(), i(a.get(2)), text(a.get(1)), true);
+                List<ItemStack> drops = new ArrayList<>();
+                if (!b(a.get(3))) for (ItemStack item : p.getInventory().getContents()) {
+                    if (item != null && !item.isEmpty() && !item.containsEnchantment(org.bukkit.enchantments.Enchantment.VANISHING_CURSE)) drops.add(item.clone());
+                }
+                var last = p.getLastDamageCause();
+                PlayerDeathEvent e = new PlayerDeathEvent(p, last != null ? last.getDamageSource() : org.bukkit.damage.DamageSource.builder(org.bukkit.damage.DamageType.GENERIC).build(), new ArrayList<>(drops), i(a.get(2)), text(a.get(1)), true);
                 var before = e.deathMessage();
                 e.setKeepInventory(b(a.get(3)));
                 fire(e);
+                if (!e.isCancelled() && !e.getDrops().equals(drops)) {
+                    // The server drops what the player holds: other drops are ours to make.
+                    Location at = p.getLocation();
+                    if (!e.getKeepInventory()) p.getInventory().clear();
+                    for (ItemStack item : e.getDrops()) if (item != null && !item.isEmpty()) at.getWorld().dropItemNaturally(at, item);
+                }
                 return Arrays.asList(e.isCancelled(), Objects.equals(before, e.deathMessage()) ? (Object) false : e.deathMessage() == null ? null : json(e.deathMessage()), e.getDroppedExp(), e.getKeepInventory());
             }
             case "respawn" -> {

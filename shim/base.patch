@@ -5865,7 +5865,7 @@ index ca7368f..ee3c802 100644
  
  	@Override
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/entity/EntityMock.java b/src/main/java/org/mockbukkit/mockbukkit/entity/EntityMock.java
-index 6944a98..327acfb 100644
+index 6944a98..0679250 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/entity/EntityMock.java
 +++ b/src/main/java/org/mockbukkit/mockbukkit/entity/EntityMock.java
 @@ -109,6 +109,24 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
@@ -6247,7 +6247,7 @@ index 6944a98..327acfb 100644
  	@Override
  	public boolean leaveVehicle()
  	{
-+		if (entityLink != null) return entityLink.call("leave");
++		if (entityLink != null) return Boolean.TRUE.equals(entityLink.call("leave"));
  		if (this.vehicle == null)
  		{
  			return false;
@@ -17278,18 +17278,55 @@ index 0000000..5687c7a
 +	}
 +}
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/util/BungeeComponentUtils.java b/src/main/java/org/mockbukkit/mockbukkit/util/BungeeComponentUtils.java
-index 0cda158..172fdad 100644
+index 0cda158..70e0ae0 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/util/BungeeComponentUtils.java
 +++ b/src/main/java/org/mockbukkit/mockbukkit/util/BungeeComponentUtils.java
-@@ -33,7 +33,7 @@ public final class BungeeComponentUtils
+@@ -3,7 +3,8 @@ package org.mockbukkit.mockbukkit.util;
+ import net.kyori.adventure.text.Component;
+ import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
+ import net.md_5.bungee.api.chat.BaseComponent;
+-import net.md_5.bungee.chat.ComponentSerializer;
++import net.md_5.bungee.chat.ChatVersion;
++import net.md_5.bungee.chat.VersionedComponentSerializer;
+ import org.jetbrains.annotations.ApiStatus;
+ import org.jetbrains.annotations.NotNull;
+ 
+@@ -13,13 +14,16 @@ import org.jetbrains.annotations.NotNull;
+  * This replaces {@code net.kyori.adventure.text.serializer.bungeecord.BungeeComponentSerializer}, which is
+  * binary-incompatible with the Adventure release bundled with Paper (its static initializer calls
+  * {@code GsonComponentSerializer.Builder.downsampleColors()}, removed in Adventure 5). The conversion is routed
+- * through the JSON chat representation instead, using BungeeCord's own {@link ComponentSerializer} and Adventure's
++ * through the JSON chat representation instead, using BungeeCord's own {@link VersionedComponentSerializer} and Adventure's
+  * gson serializer, both of which are always on the classpath.
+  */
+ @ApiStatus.Internal
+ public final class BungeeComponentUtils
+ {
+ 
++	// The current format, also the one plugins extend with components of their own.
++	private static final VersionedComponentSerializer JSON = VersionedComponentSerializer.forVersion(ChatVersion.V1_21_5);
++
+ 	private BungeeComponentUtils()
+ 	{
+ 		throw new UnsupportedOperationException("Utility class");
+@@ -33,7 +37,7 @@ public final class BungeeComponentUtils
  	 */
  	public static @NotNull Component deserialize(@NotNull BaseComponent @NotNull ... components)
  	{
 -		return GsonComponentSerializer.gson().deserialize(ComponentSerializer.toString(components));
-+		System.err.println("BCU " + ComponentSerializer.toString(components)); return GsonComponentSerializer.gson().deserialize(ComponentSerializer.toString(components));
++		return GsonComponentSerializer.gson().deserialize(JSON.toString(components));
  	}
  
  	/**
+@@ -44,7 +48,7 @@ public final class BungeeComponentUtils
+ 	 */
+ 	public static @NotNull BaseComponent @NotNull [] serialize(@NotNull Component component)
+ 	{
+-		return ComponentSerializer.parse(GsonComponentSerializer.gson().serialize(component));
++		return JSON.parse(GsonComponentSerializer.gson().serialize(component));
+ 	}
+ 
+ }
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/util/EntitySnapshotMock.java b/src/main/java/org/mockbukkit/mockbukkit/util/EntitySnapshotMock.java
 new file mode 100644
 index 0000000..436bfb6
