@@ -57,6 +57,14 @@ public class PacketContainer extends AbstractStructure implements Serializable {
     public StructureModifier<CustomPacketPayloadWrapper> getCustomPacketPayloads() { return structureModifier.withType(CustomPacketPayloadWrapper.class); }
     public StructureModifier<BlockPosition> getSectionPositions() { return structureModifier.withType(BlockPosition.class); }
     public StructureModifier<WrappedBlockData[]> getBlockDataArrays() { return structureModifier.withType(WrappedBlockData[].class); }
+
+    public StructureModifier<EnumWrappers.DisplaySlot> getDisplaySlots() { return structureModifier.withType(EnumWrappers.DisplaySlot.class); }
+    public StructureModifier<EnumWrappers.RenderType> getRenderTypes() { return structureModifier.withType(EnumWrappers.RenderType.class); }
+    public StructureModifier<Optional<WrappedTeamParameters>> getOptionalTeamParameters() { return structureModifier.withType(Optional.class); }
+    public StructureModifier<EnumWrappers.NativeGameMode> getGameModes() { return structureModifier.withType(EnumWrappers.NativeGameMode.class); }
+    public StructureModifier<EnumWrappers.SoundCategory> getSoundCategories() { return structureModifier.withType(EnumWrappers.SoundCategory.class); }
+    public StructureModifier<MinecraftKey> getMinecraftKeys() { return structureModifier.withType(MinecraftKey.class); }
+    public StructureModifier<WrappedParticle> getNewParticles() { return structureModifier.withType(WrappedParticle.class); }
     public int getId() { return Frame.wireId(type,handle); }
     public PacketType getType() { return type; }
     public PacketContainer shallowClone() {

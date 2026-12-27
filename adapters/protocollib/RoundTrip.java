@@ -39,6 +39,14 @@ public final class RoundTrip {
         check(PacketType.Play.Client.WINDOW_CLICK,new byte[]{18,2,1,0,4,0,0,1,0,4,1,3,2,1,4,1,2,3,4,0,0});
         check(PacketType.Play.Client.USE_ENTITY,new byte[]{26,24,1,0,1});
         byte[] move=new byte[34]; move[0]=31; move[33]=3; check(PacketType.Play.Client.POSITION_LOOK,move);
+        var title=Component.text("Team");
+        check(PacketType.Play.Server.SCOREBOARD_TEAM,Packets.team("blue",0,new Packets.Team(title,title,title,2,1,6,3),List.of("Alex","Bob")));
+        check(PacketType.Play.Server.SCOREBOARD_SCORE,Packets.score("Alex","time",300,title));
+        check(PacketType.Play.Server.SCOREBOARD_OBJECTIVE,Packets.objective("time",0,title,1));
+        check(PacketType.Play.Server.SCOREBOARD_DISPLAY_OBJECTIVE,Packets.display(2,"time"));
+        check(PacketType.Play.Server.RESET_SCORE,Packets.resetScore("Alex",null));
+        check(PacketType.Play.Server.NAMED_SOUND_EFFECT,Packets.sound("minecraft:ambient.cave",2,new org.bukkit.Location(null,4,5,6),1,0.5f,42));
+        check(PacketType.Play.Server.COMMANDS,new byte[]{17,2,0,1,1,2,0,1,97,24,1,0,0,0,10,0});
         var watcher=new WrappedDataWatcher();
         watcher.setByte(0,(byte)64,true);
         watcher.setOptionalChatComponent(2,Optional.of(WrappedChatComponent.fromText("hey")),true);

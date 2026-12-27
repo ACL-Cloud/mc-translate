@@ -71,9 +71,11 @@ public class Wire {
         String channel=str(payload.getId().getFullKey());
         byte[] bytes=tail(payload.getPayload());
         if (!read) return payload;
+        return new CustomPacketPayloadWrapper(bytes,key(channel));
+    }
+    static MinecraftKey key(String channel) {
         int split=channel.indexOf(':');
-        MinecraftKey key=split<0 ? new MinecraftKey(channel) : new MinecraftKey(channel.substring(0,split),channel.substring(split+1));
-        return new CustomPacketPayloadWrapper(bytes,key);
+        return split<0 ? new MinecraftKey(channel) : new MinecraftKey(channel.substring(0,split),channel.substring(split+1));
     }
     UUID uuid(UUID x) {
         if (read) return new UUID(b.readLong(),b.readLong());
