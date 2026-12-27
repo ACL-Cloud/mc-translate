@@ -277,7 +277,7 @@ a say /geyser help
 a say hello
 g join @8
 g say hello from a phone @2
-c tp bedrock 100.5 100 101.5 @2
+c tp bedrock 104.5 100 104.5 @5
 g pos
 g chunks
 c give bedrock diamond 3 @2
@@ -1117,10 +1117,13 @@ b say /tpcancel
 a say /tpatoggle @2
 b say /tpa alice0 @2
 a say /back''',
-'let-me-despawn': '''c plugins
-a say /version LetMeDespawn
-c summon zombie 101 100 101 {NoAI:1b,PersistenceRequired:0b} @2
+'let-me-despawn': '''a say /version LetMeDespawn
+c summon husk 101 100 101 {NoAI:1b,CanPickUpLoot:1b} @2
+a say /data get entity @e[type=husk,limit=1] PersistenceRequired
+c summon item 101 100.5 101 {Item:{id:"minecraft:iron_sword",count:1},PickupDelay:0} @4
 a ents
+a say /data get entity @e[type=husk,limit=1] equipment.mainhand.id
+a say /data get entity @e[type=husk,limit=1] PersistenceRequired
 a say hello''',
 'lagfixer': '''a say /lagfixer @2
 a say /lagfixer menu @2

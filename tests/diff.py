@@ -4,6 +4,7 @@ A line counts as the same when the other side shows it within two actions: serve
 import collections, json, os, re, sys
 
 def norm(l):
+    l = re.sub(r'[\u00a0\u202f]|\\u(?:00a0|202f)', ' ', l)
     if l.startswith(('SPAWN', 'SWARM', 'PAYLOAD', 'SOUND', 'HOLDS Item ', 'LABEL  ', 'RIDE unknown', 'RIDE Spider')): return ''
     # Shown only when saving takes long.
     if 'Please wait... saving schematic' in l: return ''
@@ -33,7 +34,7 @@ def norm(l):
     if l.startswith('SCORE'): l = re.sub(r'\b\d+\b', 'N', l)
     l = re.sub(r'\b\d{1,2}:\d\d(:\d\d)?( ?[AP]M)?\b|\d{4}-\d\d-\d\d|\d+/\d+/\d+', 'TIME', l)
     l = re.sub(r'(?:\b|(?<=\dm))\d+(,\d{3})*(\.\d+)? ?(ms|MB|MiB|GB|secs?|seconds?|min|minutes?|s)\b', 'T', l)
-    l = re.sub(r'\bT( T)+\b', 'T', l); l = re.sub(r'(January|December) \d+, \d{4}', 'DATE', l); l = re.sub(r'\bTIME [AP]M\b', 'TIME', l)
+    l = re.sub(r'(?:\b|(?<=\dm))T( T)+\b', 'T', l); l = re.sub(r'(January|December) \d+, \d{4}', 'DATE', l); l = re.sub(r'\bTIME [AP]M\b', 'TIME', l)
     # Colours that move along a text, and a name being typed.
     if l.startswith('TABLIST'): l = re.sub(r'>> \w*_?(?=N?alice|N?bob)', '>> ', re.sub(r'\^\[#', '', re.sub(r'\^\[Nm', '', re.sub(r'\d+', 'N', l))))
     if l.startswith('SCORE'): l = re.sub(r'name: (None|Some\("\w+"\))', '', l)
@@ -99,6 +100,7 @@ def lines(d):
             if 'viaversion' in d: got = [re.sub(r'(dump\.viaversion\.com/)\w+', r'\1ID', l) for l in got] # an address of its own for each report
             if '/gsit' in d and n != 'alice': got = [l for l in got if l != 'RIDE ArmorStand 0'] # the seat goes away in the same instant: nothing to see
             if 'libsdisguises' in d: got = [re.sub(r'^CHAT (?=.*Currently disguised)', 'ACTIONBAR ', re.sub(r'(§L§D|\\u00a7L\\u00a7D)(?:(?:§|\\u00a7)\w)+', r'\1ID', l)) for l in got] # the same, and hidden names drawn at random
+            if 'betterrtp' in d: got = [re.sub(r'^SUBTITLE x=.*', 'SUBTITLE the place, drawn at random', l) for l in got]
             if 'clickvillagers' in d: got = [re.sub(r'^CHAT (?=.*picked up a villager)', 'ACTIONBAR ', l) for l in got] # the same
             if 'auraskills' in d: got = [re.sub(r'^CHAT (?=.*❤.* Mana)', 'ACTIONBAR ', l) for l in got] # above the hotbar for the player: the original server may send it as a chat message marked so, which the robot does not tell apart
             if 'tab-reborn' in d: got = [re.sub(r'(Time|Date) [^\\]*', 'CLOCK', re.sub(r'>> (\^\[[\d;]*m)*\w*_?', '>> TYPED', l)) if l.startswith('TABLIST') else l for l in got] # typed letter by letter, and time and date in turn, without end

@@ -183,5 +183,25 @@
   "partiel",
   "Programme natif : charge et répond à ses commandes comme sur Paper (9 résultats identiques, 0 différence).",
   "Le relais avec Discord, sa fonction principale, ne peut pas être essayé sans jeton de bot."
+ ],
+ "worldguard": [
+  "passe",
+  "Programme natif, 27/12 13:43 UTC : 25 actions de robots, 42 résultats identiques à Paper, 0 différence, 429 Mio au total.",
+  ""
+ ],
+ "skinsrestorer": [
+  "passe",
+  "Programme natif, 27/12 13:45 UTC : 9 actions de robots, 47 résultats identiques à Paper, 0 différence, 431 Mio au total.",
+  ""
+ ],
+ "essentialsx": [
+  "passe",
+  "Programme natif, 27/12 13:47 UTC : 62 actions de robots, 120 résultats identiques à Paper, 0 différence, 434 Mio au total.",
+  ""
+ ],
+ "packetevents": [
+  "passe",
+  "Programme natif, 27/12 13:53 UTC : 3 actions de robots, 4 résultats identiques à Paper, 0 différence, 424 Mio au total.",
+  ""
  ]
 }
