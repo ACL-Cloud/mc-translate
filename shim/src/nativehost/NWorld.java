@@ -62,12 +62,8 @@ public class NWorld extends WorldMock {
     @Override public org.bukkit.WorldType getWorldType() { return type; }
     @Override public boolean canGenerateStructures() { return structures; }
     @Override public org.bukkit.generator.ChunkGenerator getGenerator() { return generator; }
-    /** The server keeps the other worlds inside the first one. */
-    @Override public java.io.File getWorldFolder() {
-        java.io.File container = Host.server.getWorldContainer();
-        World first = Host.server.getWorlds().isEmpty() ? this : Host.server.getWorlds().getFirst();
-        return key == dimension ? new java.io.File(container, name) : new java.io.File(new java.io.File(container, first.getName()), name);
-    }
+    @Override public java.nio.file.Path getWorldPath() { return Host.server.getLevelDirectory().resolve("dimensions").resolve(key.getNamespace()).resolve(key.getKey()); }
+    @Override public java.io.File getWorldFolder() { return getWorldPath().toFile(); }
     @Override public UUID getUID() { return uuid; }
     @Override public NamespacedKey getKey() { return key; }
     @Override public net.kyori.adventure.key.Key key() { return key; }
@@ -75,7 +71,20 @@ public class NWorld extends WorldMock {
     @Override public BlockMock createBlock(Coordinate c) { return new org.bukkit.craftbukkit.block.CraftBlock(this, c.x, c.y, c.z); }
     @Override public BlockMock getBlockAt(Coordinate c) { return new org.bukkit.craftbukkit.block.CraftBlock(this, c.x, c.y, c.z); }
     @Override public BlockMock getBlockAt(int x, int y, int z) { return new org.bukkit.craftbukkit.block.CraftBlock(this, x, y, z); }
-    @Override public Location getSpawnLocation() { return place(Host.call("w.spawn", name)); }
+    /** The server keeps this height until it knows better; the original one looks for the ground when it makes the world. */
+    private static final int UNKNOWN_SPAWN = 200;
+    private Integer ground;
+    @Override public Location getSpawnLocation() {
+        Location l = place(Host.call("w.spawn", name));
+        if (l.getY() != UNKNOWN_SPAWN) return l;
+        if (ground == null) {
+            int x = l.getBlockX(), z = l.getBlockZ(), y = getHighestBlockYAt(l) + 1;
+            if (getEnvironment() == Environment.NETHER) for (y = 32; y < 120 && !(getBlockAt(x, y, z).isEmpty() && getBlockAt(x, y + 1, z).isEmpty() && getBlockAt(x, y - 1, z).isSolid()); ) y++;
+            ground = y;
+        }
+        l.setY(ground);
+        return l;
+    }
     @Override public boolean setSpawnLocation(Location l) { Host.call("w.setspawn", name, l.getBlockX(), l.getBlockY(), l.getBlockZ(), l.getYaw(), l.getPitch()); return true; }
     @Override public boolean setSpawnLocation(int x, int y, int z) { return setSpawnLocation(new Location(this, x, y, z)); }
     @Override public int getHighestBlockYAt(int x, int z) { return i(Host.call("w.top", name, x, z)); }

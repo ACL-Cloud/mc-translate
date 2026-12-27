@@ -48,17 +48,24 @@ pub fn player(id: &str) -> Result<Arc<Player>, String> {
     Ok(p)
 }
 
+/// Folder of the first world.
+pub fn first_world() -> &'static String {
+    static NAME: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    NAME.get_or_init(|| state().server.get().and_then(|s| s.get_all_worlds().first().map(World::get_name)).unwrap_or_else(|| "world".into()))
+}
+
 /// The folder name the original server gives: "world", "world_nether", "world_the_end".
 pub fn world_name(w: &World) -> String {
     let (n, d) = (w.get_name(), w.get_dimension());
+    // Worlds made by plugins have a folder of their own; the three first ones share theirs.
     match d.rsplit(':').next() {
-        Some("the_nether") if !n.ends_with("_nether") => n + "_nether",
-        Some("the_end") if !n.ends_with("_the_end") => n + "_the_end",
+        Some("the_nether") if n == *first_world() => n + "_nether",
+        Some("the_end") if n == *first_world() => n + "_the_end",
         _ => n,
     }
 }
 /// A handle to give away.
-pub fn new_world(name: &str) -> Result<World, String> { server()?.get_all_worlds().into_iter().find(|w| world_name(w) == name).ok_or_else(|| format!("unknown world {name}")) }
+pub fn new_world(name: &str) -> Result<World, String> { server()?.get_all_worlds().into_iter().find(|w| world_name(w).eq_ignore_ascii_case(name)).ok_or_else(|| format!("unknown world {name}")) }
 pub fn world(name: &str) -> Result<Arc<World>, String> {
     if let Some(w) = state().worlds.lock().unwrap().get(name) { return Ok(w.clone()); }
     let w = Arc::new(new_world(name)?);
@@ -219,7 +226,7 @@ pub fn exec(op: &str, a: &[V]) -> R {
 
         "s.op" => return Ok(player(id).map_or_else(|_| parse_uuid(id).is_some_and(|u| server().is_ok_and(|s| s.get_op_manager().is_op(u))), |p| is_op(&p)).into()),
         "s.world" => return worlds::create(a),
-        "s.unload" => { state().worlds.lock().unwrap().remove(id); server()?.unload_world(id)?; }
+        "s.unload" => { state().worlds.lock().unwrap().remove(id); server()?.unload_world(&worlds::folder(id))?; }
         "s.tps" => return Ok(server()?.get_tps().into()),
         "s.mspt" => return Ok(server()?.get_mspt().into()),
         "s.motd" => return Ok(server()?.get_motd().into()),

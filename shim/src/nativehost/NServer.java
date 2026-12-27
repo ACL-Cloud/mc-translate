@@ -56,7 +56,7 @@ public class NServer extends ServerMock {
     @Override public boolean unloadWorld(World w, boolean save) {
         if (w == null || w == getWorlds().getFirst() || !w.getPlayers().isEmpty()) return false;
         if (!new org.bukkit.event.world.WorldUnloadEvent(w).callEvent()) return false;
-        Host.call("s.unload", w.getName());
+        Host.call("s.unload", w.getName(), save);
         return removeWorld((org.mockbukkit.mockbukkit.world.WorldMock) w);
     }
 
@@ -80,7 +80,13 @@ public class NServer extends ServerMock {
     @Override public int getSimulationDistance() { return sim; }
     @Override public boolean getOnlineMode() { return online; }
     @Override public File getPluginsFolder() { return Main.pluginsDir; }
+    @Override public void reloadData() {
+        super.reloadData();
+        Main.collectCommands(io.papermc.paper.plugin.lifecycle.event.registrar.ReloadableRegistrarEvent.Cause.RELOAD);
+        Main.commandsChanged();
+    }
     @Override public File getWorldContainer() { return container; }
+    @Override public java.nio.file.Path getLevelDirectory() { return container.toPath().resolve(getWorlds().isEmpty() ? "world" : getWorlds().getFirst().getName()); }
     @Override public double[] getTPS() { double t = d(Host.call("s.tps")); return new double[]{t, t, t}; }
     @Override public double getAverageTickTime() { return d(Host.call("s.mspt")); }
     @Override public String getMotd() { return (String) Host.call("s.motd"); }

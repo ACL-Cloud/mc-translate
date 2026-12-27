@@ -20,21 +20,38 @@ pub fn row(w: &World) -> V {
     V::List(vals![world_name(w), uuid(w.get_uuid()), full(&w.get_dimension()), w.get_min_y(), w.get_max_y(), w.get_seed()])
 }
 
+/// Where the original server keeps a world made by a plugin, below the folder of the first one.
+pub fn folder(name: &str) -> String { format!("dimensions/minecraft/{}", name.to_lowercase()) }
+
 /// name, environment, seed, settings file or null: opens a world, or makes it when it does not exist.
 pub fn create(a: &[V]) -> R {
     let name = a[0].str();
-    let dimension = match a[1].str() { "NETHER" => Dimension::Nether, "THE_END" => Dimension::End, _ => Dimension::Overworld };
-    let s = server()?;
-    let first = s.get_all_worlds().iter().map(World::get_name).find(|n| !n.contains('/')).unwrap_or_else(|| "world".into());
-    let dir = std::path::Path::new(&first).join(name);
+    let (dimension, inner) = match a[1].str() { "NETHER" => (Dimension::Nether, "DIM-1"), "THE_END" => (Dimension::End, "DIM1"), _ => (Dimension::Overworld, "") };
+    let folder = folder(name);
+    let dir = std::path::Path::new(first_world()).join(&folder);
     if dir.components().any(|c| !matches!(c, std::path::Component::Normal(_))) { return Err(format!("invalid world name {name}")); }
-    if let V::Bytes(settings) = &a[3] && !dir.exists() {
-        let dir = dir.join("data/minecraft");
-        std::fs::create_dir_all(&dir).and_then(|()| std::fs::write(dir.join("world_gen_settings.dat"), settings)).map_err(|e| e.to_string())?;
+    prepare(&dir, &dir.join(inner), a[3].bytes()).map_err(|e| format!("{}: {e}", dir.display()))?;
+    let w = server()?.create_world_with_seed(&folder, dimension, Some(a[2].int()));
+    if !world_name(&w).eq_ignore_ascii_case(name) { return Err(format!("the server answered with world {} for {name}", world_name(&w))); }
+    let mut row = row(&w);
+    if let V::List(l) = &mut row { l[0] = name.into(); }
+    Ok(row)
+}
+
+/// Gives the folder the layout of the original server: chunks at its top. This server keeps those of
+/// another environment one folder deeper, so a copied world has them moved.
+fn prepare(dir: &std::path::Path, chunks: &std::path::Path, settings: &[u8]) -> std::io::Result<()> {
+    let new = !dir.exists();
+    if !chunks.join("region").exists() {
+        std::fs::create_dir_all(chunks)?;
+        for x in ["region", "entities", "poi"] { if dir.join(x).exists() { std::fs::rename(dir.join(x), chunks.join(x))?; } }
+        std::fs::create_dir_all(chunks.join("region"))?;
     }
-    let w = s.create_world_with_seed(name, dimension, Some(a[2].int()));
-    if world_name(&w) != name { return Err(format!("the server answered with world {} for {name}", world_name(&w))); }
-    Ok(row(&w))
+    if new && !settings.is_empty() {
+        std::fs::create_dir_all(dir.join("data/minecraft"))?;
+        std::fs::write(dir.join("data/minecraft/world_gen_settings.dat"), settings)?;
+    }
+    Ok(())
 }
 
 fn snapshot(w: &World, c: &world::Chunk, biomes: bool, light: bool, tiles: bool) -> V {

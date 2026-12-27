@@ -103,13 +103,23 @@ public final class Main {
             }
             Host.cast("enabled", p.getName(), p.getPluginMeta().getVersion(), p.isEnabled(), (System.nanoTime() - t) / 1000);
         }
-        org.mockbukkit.mockbukkit.plugin.lifecycle.event.LifecycleEventRunnerMock.INSTANCE.callReloadableRegistrarEvent(LifecycleEvents.COMMANDS,
-            org.mockbukkit.mockbukkit.command.brigadier.PaperCommandsMock.INSTANCE, io.papermc.paper.plugin.lifecycle.event.LifecycleEventOwner.class, ReloadableRegistrarEvent.Cause.INITIAL);
+        collectCommands(ReloadableRegistrarEvent.Cause.INITIAL);
         for (Object p : list(Host.call("players"))) if (server.getPlayer(UUID.fromString((String) list(p).get(0))) == null) arrive(list(p));
         sync();
         Net.check();
         Host.cast("ready");
         rpc.serve();
+    }
+
+    /** Asks plugins for the commands they give through the registrar, then writes the help of all of them. */
+    static void collectCommands(ReloadableRegistrarEvent.Cause cause) {
+        var registrar = org.mockbukkit.mockbukkit.command.brigadier.PaperCommandsMock.INSTANCE;
+        registrar.reset();
+        org.mockbukkit.mockbukkit.plugin.lifecycle.event.LifecycleEventRunnerMock.INSTANCE.callReloadableRegistrarEvent(LifecycleEvents.COMMANDS,
+            registrar, io.papermc.paper.plugin.lifecycle.event.LifecycleEventOwner.class, cause);
+        var help = Host.server.getHelpMap();
+        for (Command c : new HashSet<>(Host.server.getCommandMap().getKnownCommands().values()))
+            if (help.getHelpTopic("/" + c.getLabel()) == null) help.addTopic(new org.bukkit.help.GenericCommandHelpTopic(c));
     }
 
     static volatile int ticks;
