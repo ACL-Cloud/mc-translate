@@ -7,6 +7,8 @@ import nativehost.Packets;
 import org.bukkit.entity.Player;
 import org.bukkit.event.*;
 import org.bukkit.event.inventory.*;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.server.PluginDisableEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
@@ -15,6 +17,7 @@ final class Windows implements Listener {
     private final Map<UUID,Window> open = new HashMap<>();
     private final Map<InventoryClickEvent,ItemStack> masked = new IdentityHashMap<>();
     private final AxPlugin plugin;
+    private java.lang.reflect.Method blacklist;
     Windows(AxPlugin plugin) {
         this.plugin = plugin;
         plugin.getServer().getPluginManager().registerEvents(this,plugin);
@@ -30,6 +33,8 @@ final class Windows implements Listener {
     private BitSet slots(Inventory inv) throws ReflectiveOperationException {
         if (!plugin.getName().equalsIgnoreCase("AxTrade") || inv.getHolder()==null
             || !inv.getHolder().getClass().getName().equals("com.artillexstudios.axtrade.libs.gui.guis.StorageGui")) return null;
+        if (blacklist==null) blacklist = Class.forName("com.artillexstudios.axtrade.utils.BlacklistUtils")
+            .getMethod("isBlacklisted",ItemStack.class);
         var config = (Config)plugin.getClass().getField("GUIS").get(null);
         BitSet allowed = new BitSet(inv.getSize());
         var ranges = config.getStringList("own-slots");
@@ -68,7 +73,23 @@ final class Windows implements Listener {
         var window = open.get(e.getWhoClicked().getUniqueId());
         if (window==null || window.top!=e.getInventory()) return;
         if (cursor!=null) e.getWhoClicked().setItemOnCursor(cursor);
-        window.menu.click(e,(slot,item) -> window.tradeSlots==null || window.tradeSlots.get(slot));
+        window.menu.click(e,(slot,item) -> {
+            if (window.tradeSlots==null) return true;
+            if (!window.tradeSlots.get(slot)) return false;
+            if (item==null || item.isEmpty()) return true;
+            try { return !Boolean.TRUE.equals(blacklist.invoke(null,item)); }
+            catch (ReflectiveOperationException ex) { plugin.getLogger().warning(ex.toString()); return false; }
+        });
+    }
+    @EventHandler public void quit(PlayerQuitEvent e) {
+        var window = open.remove(e.getPlayer().getUniqueId());
+        if (window!=null) window.menu.close();
+    }
+    @EventHandler public void disable(PluginDisableEvent e) {
+        if (e.getPlugin()!=plugin) return;
+        for (var window : List.copyOf(open.values())) window.menu.close();
+        open.clear();
+        masked.clear();
     }
     @EventHandler public void closed(InventoryCloseEvent e) {
         UUID id = e.getPlayer().getUniqueId();

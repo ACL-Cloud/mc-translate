@@ -113,7 +113,13 @@ public final class PacketEntity implements ROOT.axapi.packetentity.PacketEntity 
         if (changes != null) broadcast(metadata(changes));
     }
     public void onInteract(Consumer<PacketEntityInteractEvent> action) { callback = action; }
-    public void callInteract(PacketEntityInteractEvent event) { if (callback != null) callback.accept(event); }
+    public void callInteract(PacketEntityInteractEvent event) {
+        var t = tracker;
+        Player player = event.getPlayer();
+        if (callback==null || t==null || !t.seenBy.contains(player) || !canSee(player)) return;
+        Location eye = player.getEyeLocation();
+        if (eye.getWorld()==at.getWorld() && eye.distanceSquared(at)<=36) callback.accept(event);
+    }
     public void ride(int target) { vehicle = target; broadcast(Packets.passengers(target,id)); }
     public void unRide(int target) { vehicle = -1; broadcast(Packets.passengers(target)); }
     public int riddenEntity() { return vehicle; }

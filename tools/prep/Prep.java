@@ -255,28 +255,32 @@ public final class Prep {
             for (String[] r : rules) if (r[0].equals("needs") && !p.classes.containsKey(r[1]) || r[0].equals("unless") && p.classes.containsKey(r[1])) return;
             if (Files.isDirectory(captured)) try (var s = Files.walk(captured)) { for (Path f : (Iterable<Path>) s.filter(x -> x.toString().endsWith(".jar"))::iterator) path += ":" + f; }
             Path out = Files.createTempDirectory("adapter");
-            List<String> args = new ArrayList<>(List.of("-nowarn", "-proc:none", "-implicit:none", "-Xlint:none", "-cp", path, "-d", out.toString()));
-            try (var s = Files.walk(dir)) {
-                for (Path file : (Iterable<Path>) s.filter(x -> x.toString().endsWith(".java"))::iterator) {
-                    if (root != null) {
-                        Path dest = out.resolve("src").resolve(dir.relativize(file));
-                        Files.createDirectories(dest.getParent());
-                        file = Files.writeString(dest, Files.readString(file).replaceAll("\\bROOT\\b",
-                            java.util.regex.Matcher.quoteReplacement(root.replace('/', '.'))));
+            try {
+                List<String> args = new ArrayList<>(List.of("-nowarn", "-proc:none", "-implicit:none", "-Xlint:none", "-cp", path, "-d", out.toString()));
+                try (var s = Files.walk(dir)) {
+                    for (Path file : (Iterable<Path>) s.filter(x -> x.toString().endsWith(".java"))::iterator) {
+                        if (root != null) {
+                            Path dest = out.resolve("src").resolve(dir.relativize(file));
+                            Files.createDirectories(dest.getParent());
+                            file = Files.writeString(dest, Files.readString(file).replaceAll("\\bROOT\\b",
+                                java.util.regex.Matcher.quoteReplacement(root.replace('/', '.'))));
+                        }
+                        args.add(file.toString());
                     }
-                    args.add(file.toString());
                 }
-            }
-            ByteArrayOutputStream err = new ByteArrayOutputStream();
-            if (javax.tools.ToolProvider.getSystemJavaCompiler().run(null, err, err, args.toArray(String[]::new)) != 0) throw new IOException(p.name + ": adapter " + dir.getFileName() + " does not fit:\n" + err);
-            for (String[] r : rules) {
-                if (r[0].equals("drop")) p.classes.keySet().removeIf(x -> x.startsWith(r[1]));
-                if (r[0].equals("property")) properties.append(r[1]).append('\n');
-            }
-            try (var s = Files.walk(out)) {
-                for (Path f : (Iterable<Path>) s.sorted(Comparator.reverseOrder())::iterator) {
-                    if (f.toString().endsWith(".class")) p.classes.put(strip(out.relativize(f).toString()), Files.readAllBytes(f));
-                    Files.delete(f);
+                ByteArrayOutputStream err = new ByteArrayOutputStream();
+                if (javax.tools.ToolProvider.getSystemJavaCompiler().run(null, err, err, args.toArray(String[]::new)) != 0) throw new IOException(p.name + ": adapter " + dir.getFileName() + " does not fit:\n" + err);
+                for (String[] r : rules) {
+                    if (r[0].equals("drop")) p.classes.keySet().removeIf(x -> x.startsWith(r[1]));
+                    if (r[0].equals("property")) properties.append(r[1]).append('\n');
+                }
+                try (var s = Files.walk(out)) {
+                    for (Path f : (Iterable<Path>) s.filter(x -> x.toString().endsWith(".class"))::iterator)
+                        p.classes.put(strip(out.relativize(f).toString()), Files.readAllBytes(f));
+                }
+            } finally {
+                try (var s = Files.walk(out)) {
+                    for (Path f : (Iterable<Path>) s.sorted(Comparator.reverseOrder())::iterator) Files.delete(f);
                 }
             }
         }

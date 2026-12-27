@@ -29,6 +29,9 @@ import org.bukkit.attribute.Attribute;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.*;
 import org.bukkit.inventory.Inventory;
+import org.bukkit.event.*;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.loot.LootContext;
 
 public final class NMSHandler implements ROOT.axapi.nms.NMSHandler {
@@ -57,9 +60,38 @@ public final class NMSHandler implements ROOT.axapi.nms.NMSHandler {
         Packets.send(p,Packets.sign(l,true));
     }
     public void openAnvilInput(AnvilInput input) {
-        var inv = Bukkit.createInventory(null,9,input.title());
-        inv.setItem(0,input.itemStack().toBukkit());
-        input.player().openInventory(inv);
+        // The bridge opens chest rows only. Collect the rename on a sign, then expose the result at slot 2.
+        var plugin = AxPlugin.getPlugin(AxPlugin.class);
+        var original = input.itemStack().toBukkit().clone();
+        Component name = original.hasItemMeta() ? original.getItemMeta().displayName() : null;
+        Component[] lines = {name==null ? Component.empty() : name,Component.empty(),input.title(),Component.empty()};
+        new SignInput(input.player(),lines,(p,text) -> Bukkit.getScheduler().runTask(plugin,() -> {
+            if (!p.isOnline() || AnvilInput.get(p)!=input) return;
+            Inventory inv = Bukkit.createInventory(null,9,input.title());
+            inv.setItem(0,original);
+            var result = original.clone();
+            result.editMeta(meta -> meta.displayName(Component.text(text[0])));
+            inv.setItem(2,result);
+            Listener listener = new Listener() {
+                @EventHandler public void click(InventoryClickEvent event) {
+                    if (event.getInventory()!=inv) return;
+                    event.setCancelled(true);
+                    try { input.event().accept(event); }
+                    finally { event.setCancelled(true); }
+                }
+                @EventHandler public void close(InventoryCloseEvent event) {
+                    if (event.getInventory()!=inv) return;
+                    HandlerList.unregisterAll(this);
+                    if (AnvilInput.remove(p)==input) input.closeEvent().accept(event);
+                }
+            };
+            Bukkit.getPluginManager().registerEvents(listener,plugin);
+            var view = p.openInventory(inv);
+            if (view==null || view.getTopInventory()!=inv) {
+                HandlerList.unregisterAll(listener);
+                AnvilInput.remove(p);
+            }
+        })).open();
     }
     public void setTitle(Inventory inv,Component title) {
         for (var p : Bukkit.getOnlinePlayers()) {
