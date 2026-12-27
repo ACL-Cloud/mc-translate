@@ -17,6 +17,7 @@ fn main() {
         ("biomes", "biome"),
         ("game-rules", "game-rule"),
         ("particles", "particle"),
+        ("data-components", "data-component"),
     ] {
         let path = format!("wit/{module}.wit");
         println!("cargo:rerun-if-changed={path}");
