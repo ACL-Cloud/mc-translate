@@ -238,7 +238,7 @@ impl Link {
                 Ok(f) => self.serve(f),
                 Err(RecvTimeoutError::Timeout) => {
                     crate::warn(&format!("Plugins did not answer '{op}' within {} ms", limit.as_millis()));
-                    crate::stalled();
+                    if op != "generate" { crate::stalled(); }
                     break None;
                 }
                 Err(RecvTimeoutError::Disconnected) => break None,
