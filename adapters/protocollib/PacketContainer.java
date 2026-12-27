@@ -66,6 +66,10 @@ public class PacketContainer extends AbstractStructure implements Serializable {
     public StructureModifier<MinecraftKey> getMinecraftKeys() { return structureModifier.withType(MinecraftKey.class); }
     public StructureModifier<WrappedParticle> getNewParticles() { return structureModifier.withType(WrappedParticle.class); }
     public StructureModifier<WrappedServerPing> getServerPings() { return getSpecificModifier(WrappedServerPing.class); }
+    public StructureModifier<Integer> getGameStateIDs() { return getIntegers(); }
+    public StructureModifier<Integer> getDimensions() { return getIntegers(); }
+    public StructureModifier<WrappedDataWatcher> getDataWatcherModifier() { return getSpecificModifier(WrappedDataWatcher.class); }
+    public StructureModifier<WrappedGameProfile> getGameProfiles() { return getSpecificModifier(WrappedGameProfile.class); }
     public int getId() { return Frame.wireId(type,handle); }
     public PacketType getType() { return type; }
     public PacketContainer shallowClone() {
