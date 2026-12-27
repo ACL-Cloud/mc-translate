@@ -19,6 +19,7 @@ import nativehost.Packets;
 import nativehost.Wire;
 import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
 import net.kyori.adventure.title.Title;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.md_5.bungee.api.ChatColor;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -71,12 +72,20 @@ public final class V26_4_1 extends NMSWrapper {
     public Component getItemStackDefaultName(ItemStack s) {
         var m = s.getItemMeta();
         if (m != null && m.hasItemName()) return plugin(m.itemName());
-        String key = com.loohp.interactivechat.utils.LanguageUtils.getTranslationKey(s);
+        String key = getItemStackTranslationKey(s);
+        if (m instanceof PotionMeta potion) {
+            var type = potion.getBasePotionType();
+            String effect = type == null ? "empty" : type.getKey().getKey().replaceFirst("^(long|strong)_","");
+            return Component.translatable(key+".effect."+(potion.hasCustomPotionName()?potion.getCustomPotionName():effect));
+        }
         Component owner = getSkullOwner(s);
-        return owner == null ? Component.translatable(key) : Component.translatable(key,owner);
+        return owner == null ? Component.translatable(key) : Component.translatable(key+".named",owner);
     }
     public Component getItemStackDisplayName(ItemStack s) {
-        return s.isEmpty() ? getItemStackDefaultName(s) : plugin(s.effectiveName());
+        var m = s.getItemMeta();
+        if (m != null && m.hasCustomName()) return plugin(m.customName());
+        if (m instanceof BookMeta book && book.hasTitle()) return Component.text(book.getTitle());
+        return getItemStackDefaultName(s);
     }
     public void setItemStackDisplayName(ItemStack s, Component c) {
         s.editMeta(m -> m.displayName(c == null ? null : nativeText(c)));
@@ -86,12 +95,11 @@ public final class V26_4_1 extends NMSWrapper {
         return m == null || !m.hasLore() ? List.of() : m.lore().stream().map(V26_4_1::plugin).toList();
     }
     public ChatColor getRarityColor(ItemStack s) {
-        return switch (s.getRarity()) {
-            case EPIC -> ChatColor.LIGHT_PURPLE;
-            case RARE -> ChatColor.AQUA;
-            case UNCOMMON -> ChatColor.YELLOW;
-            default -> ChatColor.WHITE;
-        };
+        var color = s.effectiveName().color();
+        if (color == NamedTextColor.LIGHT_PURPLE) return ChatColor.LIGHT_PURPLE;
+        if (color == NamedTextColor.AQUA) return ChatColor.AQUA;
+        if (color == NamedTextColor.YELLOW) return ChatColor.YELLOW;
+        return ChatColor.WHITE;
     }
     public Component getSkullOwner(ItemStack s) {
         return s.getItemMeta() instanceof SkullMeta m && m.getOwner()!=null ? Component.text(m.getOwner()) : null;
