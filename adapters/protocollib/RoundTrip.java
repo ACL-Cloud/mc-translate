@@ -80,7 +80,11 @@ public final class RoundTrip {
         sample(Server.RESPAWN,"55 01 03613a62 02 01 01 01 03613a63 0000000000000000 05 40 02");
         sample(Server.BOSS,"0a "+"01".repeat(16)+" 00 08000161 3f000000 03 04 05");
         sample(Server.TAB_COMPLETE,"10 04 02 01 01 03616263 01 08000161");
-        sample(Server.WORLD_PARTICLES,"31 15 00123456 3f800000 0100 "+"00".repeat(48)+" 8501 00");
+        byte[] dust=HexFormat.of().parseHex("3115001234563f8000000100"+"00".repeat(48)+"850100");
+        var particles=check(Server.WORLD_PARTICLES,dust);
+        var options=(org.bukkit.Particle.DustOptions)particles.getNewParticles().read(0).getData();
+        if (options.getColor().asRGB()!=0x123456 || options.getSize()!=1) throw new AssertionError();
+        sample(Server.WORLD_PARTICLES,"31 3a 02 01 00 00 0100 "+"00".repeat(48)+" 0100");
         sample(PacketType.Status.Server.SERVER_INFO,"00 04 7b20207d");
         sample(Client.CHAT_COMMAND,"07 026869");
         sample(Client.CHAT,"09 026869 "+"00".repeat(16)+" 01 "+"33".repeat(256)+" 03 000001 2a");

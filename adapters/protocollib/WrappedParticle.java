@@ -1,6 +1,7 @@
 package com.comphenix.protocol.wrappers;
 
 import io.netty.buffer.*;
+import com.comphenix.protocol.injector.netty.WirePacket;
 import java.util.*;
 import org.bukkit.Particle;
 
@@ -31,7 +32,33 @@ public class WrappedParticle<T> {
         for (Particle p:Particle.values()) if (p.getKey().getKey().equals(NAMES.get(id))) return p;
         return null;
     }
-    public T getData() { return data; }
+    @SuppressWarnings("unchecked")
+    public T getData() {
+        if (!(data instanceof byte[] bytes)) return data;
+        ByteBuf b=Unpooled.wrappedBuffer(bytes);
+        try {
+            return (T)switch(id) {
+                case 1,2,37,121,125 -> org.bukkit.Bukkit.createBlockData(nativehost.Blocks.text(nativehost.Packets.readInt(b)));
+                case 15,49,83,84 -> b.readFloat();
+                case 21 -> new Particle.DustOptions(org.bukkit.Color.fromRGB(b.readInt()&0xffffff),b.readFloat());
+                case 22 -> new Particle.DustTransition(org.bukkit.Color.fromRGB(b.readInt()&0xffffff),
+                    org.bukkit.Color.fromRGB(b.readInt()&0xffffff),b.readFloat());
+                case 7,10,28,47,53 -> org.bukkit.Color.fromARGB(b.readInt());
+                case 58 -> {
+                    int type=nativehost.Packets.readInt(b),amount=nativehost.Packets.readInt(b);
+                    ByteBuf plain=Unpooled.buffer();
+                    try {
+                        WirePacket.writeVarInt(plain,amount);
+                        WirePacket.writeVarInt(plain,type);
+                        plain.writeBytes(b);
+                        yield nativehost.Items.read(plain);
+                    } finally { plain.release(); }
+                }
+                case 115 -> nativehost.Packets.readInt(b);
+                default -> bytes.clone();
+            };
+        } finally { b.release(); }
+    }
     public Object getHandle() { return this; }
     public static WrappedParticle fromHandle(Object o) { return (WrappedParticle)o; }
     public static <T> WrappedParticle<T> create(Particle particle,T data) {
@@ -49,15 +76,25 @@ public class WrappedParticle<T> {
         if (data instanceof byte[] bytes) return bytes;
         ByteBuf b=Unpooled.buffer();
         try {
-            if (data instanceof Particle.DustOptions dust) {
+            if (data instanceof org.bukkit.inventory.ItemStack item) {
+                ByteBuf plain=Unpooled.buffer();
+                try {
+                    nativehost.Packets.writeItem(plain,item);
+                    int amount=nativehost.Packets.readInt(plain);
+                    if (amount<=0) throw new IllegalArgumentException("Empty particle item");
+                    WirePacket.writeVarInt(b,nativehost.Packets.readInt(plain));
+                    WirePacket.writeVarInt(b,amount);
+                    b.writeBytes(plain);
+                } finally { plain.release(); }
+            } else if (data instanceof Particle.DustOptions dust) {
                 b.writeInt(dust.getColor().asRGB());
                 if (dust instanceof Particle.DustTransition transition) b.writeInt(transition.getToColor().asRGB());
                 b.writeFloat(dust.getSize());
             } else if (data instanceof Float n) b.writeFloat(n);
             else if (data instanceof org.bukkit.Color color) b.writeInt(color.asARGB());
-            else if (data instanceof Integer n) com.comphenix.protocol.injector.netty.WirePacket.writeVarInt(b,n);
+            else if (data instanceof Integer n) WirePacket.writeVarInt(b,n);
             else if (data instanceof org.bukkit.block.data.BlockData block)
-                com.comphenix.protocol.injector.netty.WirePacket.writeVarInt(b,nativehost.Blocks.id(block.getAsString()));
+                WirePacket.writeVarInt(b,nativehost.Blocks.id(block.getAsString()));
             else throw new IllegalArgumentException("Unsupported particle options");
             return ByteBufUtil.getBytes(b);
         } finally { b.release(); }

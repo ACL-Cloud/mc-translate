@@ -2,7 +2,7 @@ package net.minecraft.network.protocol.game;
 
 import com.comphenix.protocol.wrappers.*;
 import com.comphenix.protocol.wrappers.EnumWrappers.*;
-import io.netty.buffer.ByteBufUtil;
+import io.netty.buffer.*;
 import java.util.*;
 
 class ClientboundRespawnPacket implements Frame {
@@ -67,9 +67,19 @@ class ClientboundLevelParticlesPacket implements Frame {
                 case 8,9,21,23,57 -> w.b.skipBytes(8);
                 case 22 -> w.b.skipBytes(12);
                 case 58 -> {
-                    w.v(0); w.v(0);
-                    if (w.v(0)!=0) throw new IllegalArgumentException("Particle item components");
-                    for (int n=w.count(0);n>0;n--) w.v(0);
+                    int type=w.v(0),amount=w.v(0),components=w.b.readerIndex();
+                    if (w.v(0)==0) {
+                        for (int n=w.count(0);n>0;n--) w.v(0);
+                    } else {
+                        ByteBuf plain=Unpooled.buffer();
+                        try {
+                            Wire out=new Wire(plain,false); out.v(amount); out.v(type);
+                            int header=plain.writerIndex();
+                            plain.writeBytes(w.b,components,w.b.writerIndex()-components);
+                            nativehost.Items.read(plain);
+                            w.b.readerIndex(components+plain.readerIndex()-header);
+                        } finally { plain.release(); }
+                    }
                 }
                 case 59 -> {
                     if (w.v(0)==0) w.b.skipBytes(8); else { w.v(0); w.b.skipBytes(4); }
