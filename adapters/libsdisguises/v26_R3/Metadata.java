@@ -20,7 +20,16 @@ final class Metadata {
             Class<?> wrapper = Class.forName("com.github.retrooper.packetevents.wrapper.PacketWrapper");
             WRAP = wrapper.getMethod("createUniversalPacketWrapper", Object.class);
             WRITE = wrapper.getMethod("writeEntityMetadata", List.class);
-            FIELD = Class.forName("me.libraryaddict.disguise.utilities.reflection.ReflectionManager").getMethod("getEntityData", MetaIndex.class, Object.class, boolean.class);
+            FIELD = Class.forName("me.libraryaddict.disguise.utilities.reflection.ReflectionManager")
+                .getMethod("getEntityData", MetaIndex.class, Object.class, boolean.class);
+            // LibsDisguises compares exact classes. PacketEvents returns Bukkit copies (ItemStackMock).
+            for (MetaIndex<?> index : MetaIndex.values()) {
+                if (index.getDefault() instanceof ItemStack item) {
+                    var copy = new MetaIndex<>(index.getFlagWatcher(), index.getIndex(), item.clone());
+                    if (!MetaIndex.setMetaIndex(MetaIndex.getName(index), copy)) throw new IllegalStateException("Item metadata");
+                }
+            }
+            MetaIndex.setValues();
         } catch (ReflectiveOperationException e) {
             throw new ExceptionInInitializerError(e);
         }
