@@ -34,7 +34,9 @@ public class PacketContainer extends AbstractStructure implements Serializable {
     public StructureModifier<WrappedChatComponent> getChatComponents() { return structureModifier.withType(net.minecraft.network.chat.Component.class,BukkitConverters.getWrappedChatComponentConverter()); }
 
     public StructureModifier<Set<EnumWrappers.PlayerInfoAction>> getPlayerInfoActions() { return structureModifier.withType(Set.class); }
-    public StructureModifier<List<PlayerInfoData>> getPlayerInfoDataLists() { return structureModifier.withType(Collection.class); }
+    public StructureModifier<List<PlayerInfoData>> getPlayerInfoDataLists() {
+        return structureModifier.withType(Collection.class,BukkitConverters.getListConverter(PlayerInfoData.getConverter()));
+    }
     public StructureModifier<List<UUID>> getUUIDLists() { return structureModifier.withType(List.class); }
     public StructureModifier<List<Integer>> getIntLists() { return structureModifier.withType(List.class); }
     public StructureModifier<org.bukkit.util.Vector> getVectors() { return structureModifier.withType(org.bukkit.util.Vector.class); }

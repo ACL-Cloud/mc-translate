@@ -142,6 +142,10 @@ public final class RoundTrip {
         var profile=new Packets.Profile(id,"Alex",List.of(new Packets.Skin("textures","value","signature")),2,true,400,Component.text("A"),7,true);
         var info=check(PacketType.Play.Server.PLAYER_INFO,Packets.info(255,List.of(profile)));
         if (info.getPlayerInfoDataLists().read(1).get(0).getLatency()!=400) throw new AssertionError();
+        var entry=info.getPlayerInfoDataLists().read(1).getFirst();
+        if (!MinecraftReflection.getPlayerInfoDataClass().isInstance(PlayerInfoData.getConverter().getGeneric(entry))) throw new AssertionError();
+        info.getPlayerInfoDataLists().write(1,List.of(new PlayerInfoData(id,50,true,entry.getGameMode(),entry.getProfile(),entry.getDisplayName(),true,7,null)));
+        if (info.deepClone().getPlayerInfoDataLists().read(1).getFirst().getLatency()!=50) throw new AssertionError();
         check(PacketType.Play.Server.PLAYER_INFO_REMOVE,Packets.forget(List.of(id)));
         check(PacketType.Play.Server.ENTITY_DESTROY,Packets.remove(1,151,35));
         check(PacketType.Play.Server.MOUNT,Packets.passengers(501,12,23));
