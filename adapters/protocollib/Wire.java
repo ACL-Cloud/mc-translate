@@ -144,6 +144,11 @@ public class Wire {
             str(p.getName()); str(p.getValue()); optionalString(p.getSignature());
         }
     }
+    WrappedMessageSignature signature(WrappedMessageSignature signature) {
+        if (!flag(signature!=null)) return null;
+        byte[] data=bytes(read ? null : signature.getBytes(),256);
+        return read ? new WrappedMessageSignature(data) : signature;
+    }
     UUID uuid(UUID x) {
         if (read) return new UUID(b.readLong(),b.readLong());
         b.writeLong(x.getMostSignificantBits()).writeLong(x.getLeastSignificantBits()); return x;

@@ -101,6 +101,7 @@ public class PacketContainer extends AbstractStructure implements Serializable {
             case INTERACT_AT -> WrappedEnumEntityUseAction.interactAt(EnumWrappers.Hand.MAIN_HAND,new org.bukkit.util.Vector());
         },o->((WrappedEnumEntityUseAction)o).getAction(),EnumWrappers.EntityUseAction.class));
     }
+    public StructureModifier<WrappedMessageSignature> getMessageSignatures() { return getSpecificModifier(WrappedMessageSignature.class); }
     public int getId() { return Frame.wireId(type,handle); }
     public PacketType getType() { return type; }
     public PacketContainer shallowClone() {

@@ -2,6 +2,7 @@ package net.minecraft.network.protocol.game;
 
 import com.comphenix.protocol.wrappers.WrappedChatComponent;
 import java.util.*;
+import com.comphenix.protocol.wrappers.WrappedMessageSignature;
 
 class ClientboundSystemChatPacket implements Frame {
     public WrappedChatComponent content;
@@ -20,9 +21,10 @@ class ClientboundPlayerChatPacket implements Frame {
     public int globalIndex;
     public UUID sender=new UUID(0,0);
     public int index;
-    public byte[] signature;
+    public WrappedMessageSignature signature;
     public String message="";
-    public long timestamp,salt;
+    public java.time.Instant timestamp=java.time.Instant.EPOCH;
+    public long salt;
     public List<Previous> previous=new ArrayList<>();
     public WrappedChatComponent unsignedContent;
     public int filter;
@@ -32,8 +34,8 @@ class ClientboundPlayerChatPacket implements Frame {
     record Previous(int id,byte[] signature) {}
     public void transfer(Wire w) {
         globalIndex=w.v(globalIndex); sender=w.uuid(sender); index=w.v(index);
-        signature=w.flag(signature!=null) ? w.bytes(signature,256) : null;
-        message=w.str(message); timestamp=w.l(timestamp); salt=w.l(salt);
+        signature=w.signature(signature);
+        message=w.str(message); timestamp=java.time.Instant.ofEpochMilli(w.l(timestamp.toEpochMilli())); salt=w.l(salt);
         int n=w.count(previous.size());
         for (int i=0;i<n;i++) {
             Previous p=w.read ? new Previous(0,null) : previous.get(i);
@@ -75,14 +77,15 @@ class ServerboundChatCommandPacket implements Frame {
 }
 class ServerboundChatPacket implements Frame {
     public String message="";
-    public long timestamp,salt;
-    public byte[] signature;
+    public java.time.Instant timestamp=java.time.Instant.EPOCH;
+    public long salt;
+    public WrappedMessageSignature signature;
     public int offset;
     public byte[] acknowledged=new byte[3];
     public byte checksum;
     public void transfer(Wire w) {
-        message=w.str(message); timestamp=w.l(timestamp); salt=w.l(salt);
-        signature=w.flag(signature!=null) ? w.bytes(signature,256) : null;
+        message=w.str(message); timestamp=java.time.Instant.ofEpochMilli(w.l(timestamp.toEpochMilli())); salt=w.l(salt);
+        signature=w.signature(signature);
         offset=w.v(offset); acknowledged=w.bytes(acknowledged,3); checksum=w.octet(checksum);
     }
 }

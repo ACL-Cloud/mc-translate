@@ -14,13 +14,21 @@ class ClientboundPlayerInfoRemovePacket implements Frame {
 class ClientboundPlayerInfoUpdatePacket implements Frame {
     public Set<PlayerInfoAction> actions=EnumSet.noneOf(PlayerInfoAction.class);
     public List<PlayerInfoData> entries=new ArrayList<>();
-    private static final class Entry extends PlayerInfoData {
-        final byte[] session;
-        Entry(UUID id,int ping,boolean listed,NativeGameMode mode,WrappedGameProfile profile,WrappedChatComponent display,
-              boolean hat,int order,byte[] session) {
-            super(id,ping,listed,mode,profile,display,hat,order,null);
-            this.session=session;
+    private static WrappedRemoteChatSessionData session(Wire w,WrappedRemoteChatSessionData remote) {
+        if (!w.flag(remote!=null)) return null;
+        if (!w.read) {
+            var key=remote.getProfilePublicKey();
+            w.uuid(remote.getSessionID()); w.l(key.getExpireTime().toEpochMilli());
+            for (byte[] bytes:List.of(key.getKey().getEncoded(),key.getSignature())) { w.v(bytes.length); w.b.writeBytes(bytes); }
+            return remote;
         }
+        UUID id=w.uuid(null);
+        var expires=java.time.Instant.ofEpochMilli(w.l(0));
+        byte[] encoded=w.bytes(null,w.count(0)),signature=w.bytes(null,w.count(0));
+        try {
+            var key=java.security.KeyFactory.getInstance("RSA").generatePublic(new java.security.spec.X509EncodedKeySpec(encoded));
+            return new WrappedRemoteChatSessionData(id,new WrappedProfilePublicKey.WrappedProfileKeyData(expires,key,signature));
+        } catch (java.security.GeneralSecurityException ex) { throw new IllegalArgumentException("Invalid profile public key",ex); }
     }
     public void transfer(Wire w) {
         int bits=0;
@@ -37,26 +45,14 @@ class ClientboundPlayerInfoUpdatePacket implements Frame {
                 if (w.read) profile=new WrappedGameProfile(id,name);
                 w.properties(profile);
             }
-            byte[] session=null;
-            if ((bits&2)!=0) {
-                if (w.read) {
-                    int start=w.b.readerIndex();
-                    if (w.flag(false)) { w.b.skipBytes(24); for (int k=0;k<2;k++) w.b.skipBytes(w.count(0)); }
-                    session=io.netty.buffer.ByteBufUtil.getBytes(w.b,start,w.b.readerIndex()-start);
-                } else if (e instanceof Entry entry && entry.session!=null) w.b.writeBytes(entry.session);
-                else if (w.flag(e.getRemoteChatSessionData()!=null)) {
-                    var remote=e.getRemoteChatSessionData(); var key=remote.getProfilePublicKey();
-                    w.uuid(remote.getSessionID()); w.l(key.getExpireTime().toEpochMilli());
-                    for (byte[] bytes:List.of(key.getKey().getEncoded(),key.getSignature())) { w.v(bytes.length); w.b.writeBytes(bytes); }
-                }
-            }
+            var session=(bits&2)==0 ? null : session(w,w.read ? null : e.getRemoteChatSessionData());
             NativeGameMode mode=(bits&4)==0 ? null : NativeGameMode.values()[1+w.v(w.read ? 0 : e.getGameMode().ordinal()-1)];
             boolean listed=(bits&8)!=0 && w.flag(!w.read && e.isListed());
             int ping=(bits&16)==0 ? 0 : w.v(w.read ? 0 : e.getLatency());
             WrappedChatComponent display=(bits&32)==0 ? null : w.optional(w.read ? null : e.getDisplayName());
             int order=(bits&64)==0 ? 0 : w.v(w.read ? 0 : e.getListOrder());
             boolean hat=(bits&128)!=0 && w.flag(!w.read && e.isShowHat());
-            if (w.read) entries.add(new Entry(id,ping,listed,mode,profile,display,hat,order,session));
+            if (w.read) entries.add(new PlayerInfoData(id,ping,listed,mode,profile,display,hat,order,session));
         }
     }
 }
