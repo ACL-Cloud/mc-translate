@@ -613,8 +613,15 @@ a say /points give alice0 120 @2
 a say /points give bob0 45 @2
 a say /ajlb add playerpoints_points @4
 a say /ajlb list @2
-a say /ajlb update playerpoints_points alice0 @4
-a say /ajlb update playerpoints_points bob0 @4
+c deop alice0 @1
+c ajlb updateplayer playerpoints_points alice0 @4
+c ajlb updateplayer playerpoints_points bob0 @4
+c op alice0 @1
+a say /ajlb updateplayer playerpoints_points bob0 @3
+a say /papi parse me %ajlb_lb_playerpoints_points_1_alltime_name% @2
+a say /papi parse me %ajlb_lb_playerpoints_points_1_alltime_value% @2
+a say /papi parse me %ajlb_lb_playerpoints_points_2_alltime_name% @2
+a say /papi parse bob0 %ajlb_position_playerpoints_points_alltime% @6
 a say /ajlb list playerpoints_points @3
 a say /papi parse me %ajlb_lb_playerpoints_points_1_alltime_name% @2
 a say /papi parse me %ajlb_lb_playerpoints_points_1_alltime_value% @2

@@ -18264,7 +18264,7 @@ index 360428e..55208a3 100644
  
  	@Override
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/plugin/PermissionManagerMock.java b/src/main/java/org/mockbukkit/mockbukkit/plugin/PermissionManagerMock.java
-index bfdc13c..f628062 100644
+index bfdc13c..e51b086 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/plugin/PermissionManagerMock.java
 +++ b/src/main/java/org/mockbukkit/mockbukkit/plugin/PermissionManagerMock.java
 @@ -22,7 +22,7 @@ public class PermissionManagerMock implements PermissionManager
@@ -18276,7 +18276,7 @@ index bfdc13c..f628062 100644
  	private final Map<Boolean, Set<Permission>> defaultPermissions = new HashMap<>();
  	private final Map<String, Map<Permissible, Boolean>> permissionSubscriptions = new HashMap<>();
  	private final Map<Boolean, Map<Permissible, Boolean>> defaultSubscriptions = new HashMap<>();
-@@ -76,7 +76,7 @@ public class PermissionManagerMock implements PermissionManager
+@@ -76,14 +76,14 @@ public class PermissionManagerMock implements PermissionManager
  	@Override
  	public @NotNull Set<Permission> getDefaultPermissions(boolean op)
  	{
@@ -18285,6 +18285,15 @@ index bfdc13c..f628062 100644
  	}
  
  	@Override
+ 	public void recalculatePermissionDefaults(@NotNull Permission perm)
+ 	{
+-		Preconditions.checkNotNull(perm);
+-		if (this.permissions.containsKey(perm.getName().toLowerCase(Locale.ENGLISH)))
++		// Plugins pass what getPermission gave them, nothing included.
++		if (perm != null && this.permissions.containsKey(perm.getName().toLowerCase(Locale.ENGLISH)))
+ 		{
+ 			this.defaultPermissions.get(true).remove(perm);
+ 			this.defaultPermissions.get(false).remove(perm);
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/plugin/PluginManagerMock.java b/src/main/java/org/mockbukkit/mockbukkit/plugin/PluginManagerMock.java
 index 96b44f6..5637ab9 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/plugin/PluginManagerMock.java
