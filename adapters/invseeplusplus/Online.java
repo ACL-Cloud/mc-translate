@@ -5,6 +5,7 @@ import com.janboerman.invsee.spigot.api.placeholder.PlaceholderPalette;
 import com.janboerman.invsee.spigot.api.response.*;
 import com.janboerman.invsee.spigot.api.template.*;
 import com.janboerman.invsee.spigot.internal.InvseePlatform;
+import com.janboerman.invsee.spigot.internal.OpenSpectatorsCache;
 import java.io.IOException;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
@@ -17,9 +18,11 @@ import org.bukkit.plugin.Plugin;
 
 final class Online implements InvseePlatform, Listener {
     private final Plugin plugin;
+    private final OpenSpectatorsCache cache;
     private record Session(Player viewer,MirrorInventory<?> mirror,Packets.Menu menu) {}
     private final Map<UUID,Session> sessions = new HashMap<>();
-    Online(Plugin plugin) {
+    Online(Plugin plugin,OpenSpectatorsCache cache) {
+        this.cache = cache;
         this.plugin = plugin;
         plugin.getServer().getPluginManager().registerEvents(this,plugin);
         plugin.getServer().getScheduler().runTaskTimer(plugin,() -> {
@@ -53,13 +56,16 @@ final class Online implements InvseePlatform, Listener {
     private void finish(Session s) {
         if (!sessions.remove(s.viewer.getUniqueId(),s)) return;
         try {
-            if (s.mirror.stored!=null && !persist(s.mirror))
-                s.viewer.sendMessage("InvSee++: inventory changes could not be saved.");
+            var data = s.mirror.stored;
+            if (data!=null) {
+                if (!persist(s.mirror)) s.viewer.sendMessage("InvSee++: inventory changes could not be saved.");
+                else if (sessions.values().stream().noneMatch(other -> other.mirror.stored==data)) data.closed = true;
+            }
         } finally {
             s.menu.close();
         }
     }
-    @EventHandler public void join(org.bukkit.event.player.PlayerJoinEvent e) {
+    @EventHandler(priority=EventPriority.LOWEST) public void join(org.bukkit.event.player.PlayerJoinEvent e) {
         for (var s : List.copyOf(sessions.values())) {
             if (s.mirror.stored!=null && s.mirror.stored.id.equals(e.getPlayer().getUniqueId())) {
                 finish(s);
@@ -128,11 +134,23 @@ final class Online implements InvseePlatform, Listener {
     }
     public OpenResponse<MainSpectatorInventoryView> openMainSpectatorInventory(Player p,MainSpectatorInventory inv,CreationOptions<PlayerInventorySlot> options) {
         if (!(inv instanceof MirrorInventory.Main main)) return OpenResponse.closed(NotOpenedReason.generic());
+        if (!current(main) || main.stored!=null && main.stored.closed) {
+            var fresh = createOfflineInventory(inv.getSpectatedPlayerId(),inv.getSpectatedPlayerName(),options).join();
+            if (!fresh.isSuccess()) return OpenResponse.closed(NotOpenedReason.generic());
+            main = (MirrorInventory.Main)fresh.getInventory();
+            cache.cache(main,true);
+        }
         var mirror = main.options==options ? main : main.with(options);
         return show(p,mirror) ? OpenResponse.open(mirror) : OpenResponse.closed(NotOpenedReason.inventoryOpenEventCancelled());
     }
     public OpenResponse<EnderSpectatorInventoryView> openEnderSpectatorInventory(Player p,EnderSpectatorInventory inv,CreationOptions<EnderChestSlot> options) {
         if (!(inv instanceof MirrorInventory.Ender ender)) return OpenResponse.closed(NotOpenedReason.generic());
+        if (!current(ender) || ender.stored!=null && ender.stored.closed) {
+            var fresh = createOfflineEnderChest(inv.getSpectatedPlayerId(),inv.getSpectatedPlayerName(),options).join();
+            if (!fresh.isSuccess()) return OpenResponse.closed(NotOpenedReason.generic());
+            ender = (MirrorInventory.Ender)fresh.getInventory();
+            cache.cache(ender,true);
+        }
         var mirror = ender.options==options ? ender : ender.with(options);
         return show(p,mirror) ? OpenResponse.open(mirror) : OpenResponse.closed(NotOpenedReason.inventoryOpenEventCancelled());
     }

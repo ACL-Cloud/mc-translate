@@ -207,11 +207,22 @@ abstract class MirrorInventory<S extends Enum<S>> implements SpectatorInventory<
     public ListIterator<ItemStack> iterator(int i) { return Arrays.asList(getContents()).listIterator(i); }
     public Location getLocation() { return stored==null ? target.getLocation() : stored.file.location(); }
 
+    // InvSee++ replays its weakly cached inventory on join, even after the last viewer
+    // closed it. The join listener already reconciled edits, so a replay would erase
+    // unrelated changes that the server loaded from disk.
+    final boolean staleTransfer(SpectatorInventory<?> other) {
+        return target!=null && other instanceof MirrorInventory<?> old && old.target!=target
+                && getSpectatedPlayerId().equals(old.getSpectatedPlayerId());
+    }
+
     static final class Main extends MirrorInventory<PlayerInventorySlot> implements MainSpectatorInventory,MainSpectatorInventoryView {
         Main(HumanEntity target,CreationOptions<PlayerInventorySlot> options) { super(target,null,target.getInventory(),options,54); }
         Main(Stored stored,CreationOptions<PlayerInventorySlot> options) { super(null,stored,stored.storage,options,54); }
         Main with(CreationOptions<PlayerInventorySlot> options) {
             return stored==null ? new Main(target,options) : new Main(stored,options);
+        }
+        @Override public void setContents(MainSpectatorInventory other) {
+            if (!staleTransfer(other)) MainSpectatorInventory.super.setContents(other);
         }
         public MainSpectatorInventory getTopInventory() { return this; }
         public ItemStack[] getStorageContents() { return Arrays.copyOf(source.getContents(),36); }
@@ -244,6 +255,9 @@ abstract class MirrorInventory<S extends Enum<S>> implements SpectatorInventory<
         Ender(Stored stored,CreationOptions<EnderChestSlot> options) { super(null,stored,stored.storage,options,27); }
         Ender with(CreationOptions<EnderChestSlot> options) {
             return stored==null ? new Ender(target,options) : new Ender(stored,options);
+        }
+        @Override public void setContents(EnderSpectatorInventory other) {
+            if (!staleTransfer(other)) EnderSpectatorInventory.super.setContents(other);
         }
         public EnderSpectatorInventory getTopInventory() { return this; }
     }

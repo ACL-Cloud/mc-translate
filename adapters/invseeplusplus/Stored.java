@@ -14,6 +14,7 @@ final class Stored {
     final String name;
     final PlayerFile file;
     final Inventory storage;
+    boolean closed;
     private final boolean ender;
     private final ItemStack[] contents;
     private ItemStack[] saved;

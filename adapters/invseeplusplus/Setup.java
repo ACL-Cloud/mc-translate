@@ -28,7 +28,7 @@ public interface Setup {
                         Optional.of(UUID.nameUUIDFromBytes(("OfflinePlayer:"+name).getBytes(java.nio.charset.StandardCharsets.UTF_8)))));
             }
         };
-        var platform = new Online(plugin);
+        var platform = new Online(plugin,cache);
         return new Setup() {
             public InvseePlatform platform() { return platform; }
             public NamesAndUUIDs namesAndUUIDs() { return lookup; }
