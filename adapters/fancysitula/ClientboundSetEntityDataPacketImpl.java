@@ -3,6 +3,7 @@ package de.oliver.fancysitula.versions.v26_4.packets;
 import de.oliver.fancysitula.api.entities.FS_RealPlayer;
 import de.oliver.fancysitula.api.packets.FS_ClientboundSetEntityDataPacket;
 import java.util.*;
+import de.oliver.fancysitula.api.utils.FS_GameProfile;
 import nativehost.Blocks;
 import nativehost.Packets;
 import net.kyori.adventure.text.Component;
@@ -70,6 +71,13 @@ public final class ClientboundSetEntityDataPacketImpl extends FS_ClientboundSetE
                 case "DATA_PLAYER_MAIN_HAND" -> m.number(15,42,value instanceof String hand ? ("left".equalsIgnoreCase(hand) ? 0 : 1) : n.intValue());
                 case "DATA_IMMOVABLE" -> m.bool(18,(boolean)value);
                 case "DATA_DESCRIPTION" -> m.optional(19,(Component)(value instanceof Optional<?> o ? o.orElse(null) : value));
+                case "DATA_PROFILE" -> {
+                    var profile = (FS_GameProfile)value;
+                    var properties = profile.getProperties().values().stream()
+                        .map(s -> new Packets.Skin(s.name(),s.value(),s.signature())).toList();
+                    m.profile(17,profile.getUUID(),profile.getName(),properties,profile.getSkinTextureAsset(),
+                        profile.getCapeTextureAsset(),profile.getElytraTextureAsset(),profile.getModelType());
+                }
                 case "DATA_PLAYER_ABSORPTION_ID" -> m.decimal(17,n.floatValue());
                 case "DATA_SCORE_ID" -> m.integer(18,n.intValue());
                 case "DATA_CLIENT_FLAGS" -> m.bits(15,n.intValue());

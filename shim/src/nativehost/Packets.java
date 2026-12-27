@@ -45,6 +45,7 @@ public final class Packets {
 
     // The host decoder consumes the buffer. Observe a duplicate before it runs.
     public static void clicks(Player p, String key, BiConsumer<Integer,Boolean> handler) {
+        if (!p.isOnline()) return;
         ChannelPipeline pipe = channel(p).pipeline();
         if (pipe.get(key) != null) pipe.remove(key);
         if (handler == null) return;
@@ -140,10 +141,29 @@ public final class Packets {
     }
     private byte[] done() { return Net.bytes(b); }
 
-    private static final String[] TYPES = "acacia_boat acacia_chest_boat allay area_effect_cloud armadillo armor_stand arrow axolotl bamboo_chest_raft bamboo_raft bat bee birch_boat birch_chest_boat blaze block_display bogged breeze breeze_wind_charge camel camel_husk cat cave_spider cherry_boat cherry_chest_boat chest_minecart chicken cod copper_golem command_block_minecart cow creaking creeper cushion dark_oak_boat dark_oak_chest_boat dolphin donkey dragon_fireball drowned egg elder_guardian enderman endermite ender_dragon ender_pearl end_crystal evoker evoker_fangs experience_bottle experience_orb eye_of_ender falling_block fireball firework_rocket fox frog frostbite furnace_minecart ghast happy_ghast giant glow_item_frame glow_squid goat guardian hoglin hopper_minecart horse husk ice_ball illusioner interaction iron_golem item item_display item_frame jungle_boat jungle_chest_boat leash_knot lightning_bolt llama llama_spit magma_cube mangrove_boat mangrove_chest_boat mannequin marker minecart mooshroom mule nautilus oak_boat oak_chest_boat ocelot ominous_item_spawner painting pale_oak_boat pale_oak_chest_boat panda parched parrot phantom pig piglin piglin_brute pillager polar_bear poplar_boat poplar_chest_boat splash_potion lingering_potion pufferfish rabbit ravager salmon sheep shulker shulker_bullet silverfish skeleton skeleton_horse slime small_fireball sniffer snowball snow_golem spawner_minecart spectral_arrow spider spruce_boat spruce_chest_boat squid stray strider sulfur_cube tadpole text_display tnt tnt_minecart trader_llama trident tropical_fish turtle vex villager vindicator wandering_trader warden wind_charge witch wither wither_skeleton wither_skull wolf zoglin zombie zombie_horse zombie_nautilus zombie_villager zombified_piglin player fishing_bobber".split(" ");
+    private static final List<String> TYPES = List.of((
+        "acacia_boat acacia_chest_boat allay area_effect_cloud armadillo armor_stand arrow axolotl bamboo_chest_raft " +
+        "bamboo_raft bat bee birch_boat birch_chest_boat blaze block_display bogged breeze " +
+        "breeze_wind_charge camel camel_husk cat cave_spider cherry_boat cherry_chest_boat chest_minecart chicken " +
+        "cod copper_golem command_block_minecart cow creaking creeper cushion dark_oak_boat dark_oak_chest_boat " +
+        "dolphin donkey dragon_fireball drowned egg elder_guardian enderman endermite ender_dragon " +
+        "ender_pearl end_crystal evoker evoker_fangs experience_bottle experience_orb eye_of_ender falling_block fireball " +
+        "firework_rocket fox frog frostbite furnace_minecart ghast happy_ghast giant glow_item_frame " +
+        "glow_squid goat guardian hoglin hopper_minecart horse husk ice_ball illusioner " +
+        "interaction iron_golem item item_display item_frame jungle_boat jungle_chest_boat leash_knot lightning_bolt " +
+        "llama llama_spit magma_cube mangrove_boat mangrove_chest_boat mannequin marker minecart mooshroom " +
+        "mule nautilus oak_boat oak_chest_boat ocelot ominous_item_spawner painting pale_oak_boat pale_oak_chest_boat " +
+        "panda parched parrot phantom pig piglin piglin_brute pillager polar_bear " +
+        "poplar_boat poplar_chest_boat splash_potion lingering_potion pufferfish rabbit ravager salmon sheep " +
+        "shulker shulker_bullet silverfish skeleton skeleton_horse slime small_fireball sniffer snowball " +
+        "snow_golem spawner_minecart spectral_arrow spider spruce_boat spruce_chest_boat squid stray strider " +
+        "sulfur_cube tadpole text_display tnt tnt_minecart trader_llama trident tropical_fish turtle " +
+        "vex villager vindicator wandering_trader warden wind_charge witch wither wither_skeleton " +
+        "wither_skull wolf zoglin zombie zombie_horse zombie_nautilus zombie_villager zombified_piglin player " +
+        "fishing_bobber").split(" "));
     public static int type(EntityType type) {
         String key = type.getKey().getKey();
-        int i = Arrays.asList(TYPES).indexOf(key);
+        int i = TYPES.indexOf(key);
         if (i < 0) throw new IllegalArgumentException(key);
         return i;
     }
@@ -211,6 +231,7 @@ public final class Packets {
         }
         int type = fallbackItem(stack.getType().getKey().getKey());
         if (type < 0) { v(0); return; }
+        if (meta == null) { v(stack.getAmount()).v(type).v(0).v(0); return; }
         int damage = meta instanceof org.bukkit.inventory.meta.Damageable dm ? dm.getDamage() : 0;
         var lore = meta.lore();
         int count = (map ? 1 : 0) + (damage > 0 ? 1 : 0) + (meta.hasDisplayName() ? 1 : 0)
@@ -329,6 +350,19 @@ public final class Packets {
         public Meta pose(int i, int pose) { return number(i,20,pose); }
         public Meta vector(int i, float x, float y, float z) { return floats(i,39,x,y,z); }
         public Meta quaternion(int i, float x, float y, float z, float w) { return floats(i,40,x,y,z,w); }
+        public Meta profile(int i,UUID id,String name,Collection<Skin> properties,String skin,String cape,String elytra,String model) {
+            if (properties.size() > 16 || name != null && name.length() > 16)
+                throw new IllegalArgumentException("Profile exceeds wire limits");
+            field(i,41);
+            if (name != null && id != null) p.flag(true).uuid(id).str(name);
+            else {
+                p.flag(false).optionalString(name).flag(id != null);
+                if (id != null) p.uuid(id);
+            }
+            p.properties(properties).optionalString(skin).optionalString(cape).optionalString(elytra).flag(model != null);
+            if (model != null) p.flag("slim".equalsIgnoreCase(model));
+            return this;
+        }
         public byte[] build() {
             byte[] data = new byte[p.b.writerIndex()+1];
             p.b.getBytes(0,data,0,data.length-1);
@@ -337,6 +371,15 @@ public final class Packets {
         }
     }
 
+    private Packets optionalString(String value) {
+        flag(value != null);
+        return value == null ? this : str(value);
+    }
+    private Packets properties(Collection<Skin> values) {
+        v(values.size());
+        for (Skin s : values) str(s.name).str(s.value).optionalString(s.signature);
+        return this;
+    }
     public record Skin(String name, String value, String signature) {}
     public record Profile(UUID id, String name, Collection<Skin> properties, int mode, boolean listed,
                           int latency, Component display, int order, boolean hat) {}
@@ -344,13 +387,7 @@ public final class Packets {
         Packets p = new Packets(72).u(mask).v(players.size());
         for (Profile a : players) {
             p.uuid(a.id);
-            if ((mask & 1) != 0) {
-                p.str(a.name).v(a.properties.size());
-                for (Skin s : a.properties) {
-                    p.str(s.name).str(s.value).flag(s.signature != null);
-                    if (s.signature != null) p.str(s.signature);
-                }
-            }
+            if ((mask & 1) != 0) p.str(a.name).properties(a.properties);
             if ((mask & 2) != 0) p.flag(false);
             if ((mask & 4) != 0) p.v(a.mode);
             if ((mask & 8) != 0) p.flag(a.listed);

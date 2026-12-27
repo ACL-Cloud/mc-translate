@@ -70,7 +70,7 @@ public final class Npc_26_4 extends Npc {
         else {
             m.optional(2,label).bool(3,label != null);
             if (data.getType() == EntityType.MANNEQUIN)
-                m.bits(16,127).bool(18,true);
+                m.bits(16,127).profile(17,uuid,local,skin(viewer),null,null,null,null).bool(18,true);
         }
         Class<?> type = data.getType().getEntityClass();
         if (type != null && LivingEntity.class.isAssignableFrom(type)) {
