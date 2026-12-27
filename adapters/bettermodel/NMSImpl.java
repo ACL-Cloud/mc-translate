@@ -1,5 +1,8 @@
 package kr.toxicity.model.bukkit.nms.v26_R4;
 
+import io.netty.buffer.ByteBuf;
+import io.netty.channel.*;
+import io.netty.util.ReferenceCountUtil;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
@@ -85,8 +88,13 @@ public final class NMSImpl implements NMS {
     }
     public PlayerChannelHandlerImpl inject(PlatformPlayer player) { return new PlayerChannelHandlerImpl(player); }
     public void hide(PlayerChannelHandler channel,EntityTrackerRegistry registry) {
-        if (channel instanceof PlayerChannelHandlerImpl handler) handler.tracked.add(registry.entity().id());
-        visibility(channel,registry,registry.hideOption(channel.uuid()));
+        var options = registry.hideOption(channel.uuid());
+        if (channel instanceof PlayerChannelHandlerImpl handler) handler.tracked.put(registry.entity().id(),options);
+        visibility(channel,registry,options);
+        for (var tracker : registry.trackers()) if (tracker.isSpawned(channel.uuid())) {
+            for (var bone : tracker.bones()) if (bone.getNametag() instanceof ModelNametagImpl tag)
+                tag.follow(tracker,bone,channel.player());
+        }
     }
     private void visibility(PlayerChannelHandler channel,EntityTrackerRegistry registry,EntityHideOption options) {
         var base = registry.entity();
@@ -113,13 +121,69 @@ public final class NMSImpl implements NMS {
     public final class PlayerChannelHandlerImpl implements PlayerChannelHandler {
         private final BasePlayerImpl base;
         private final Player player;
-        private final Set<Integer> tracked = ConcurrentHashMap.newKeySet();
+        private final Map<Integer,EntityHideOption> tracked = new ConcurrentHashMap<>();
+        private static final String OUT = "bettermodel_entities";
+        private volatile boolean closed;
         PlayerChannelHandlerImpl(PlatformPlayer viewer) {
             base = new BasePlayerImpl(viewer);
             player = base.entity();
+            var pipe = Packets.channel(player).pipeline();
+            if (pipe.get(OUT)!=null) pipe.remove(OUT);
+            pipe.addBefore("encoder",OUT,new ChannelOutboundHandlerAdapter() {
+                @Override public void write(ChannelHandlerContext ctx,Object msg,ChannelPromise promise) {
+                    if (msg instanceof ByteBuf bytes && !closed) {
+                        ByteBuf in = bytes.duplicate();
+                        int type = Packets.readInt(in);
+                        if (type==1) tracking(Packets.readInt(in),true);
+                        if (type==79) {
+                            int count = Packets.readInt(in);
+                            for (int i=0;i<count && in.isReadable();i++) tracking(Packets.readInt(in),false);
+                        }
+                        if (type==102 || type==105) {
+                            var option = tracked.get(Packets.readInt(in));
+                            if (option!=null && type==105 && option.equipment() && !emptyEquipment(in)) {
+                                ReferenceCountUtil.release(msg);
+                                promise.trySuccess();
+                                return;
+                            }
+                            if (option!=null && type==102 && in.readableBytes()>=3 && in.readByte()==0 && Packets.readInt(in)==0) {
+                                int offset = in.readerIndex();
+                                int flags = in.getUnsignedByte(offset);
+                                if (option.visibility()) flags |= 32;
+                                if (option.fire()) flags &= ~1;
+                                if (option.glowing()) flags &= ~64;
+                                if (flags!=in.getUnsignedByte(offset)) {
+                                    var copy = bytes.copy();
+                                    copy.setByte(offset-bytes.readerIndex(),flags);
+                                    ReferenceCountUtil.release(msg);
+                                    msg=copy;
+                                }
+                            }
+                        }
+                    }
+                    ctx.write(msg,promise);
+                }
+            });
             Packets.clicks(player,"bettermodel_interaction",(id,attack) -> {
                 var hit = HitBoxImpl.ACTIVE.get(id);
                 if (hit!=null) viewer.task(() -> hit.interact(viewer,attack));
+            });
+        }
+        private boolean emptyEquipment(ByteBuf in) {
+            while (in.readableBytes()>=2) {
+                int slot = in.readUnsignedByte();
+                if (Packets.readInt(in)!=0) return false;
+                if (slot<128) return true;
+            }
+            return false;
+        }
+        private void tracking(int id,boolean add) {
+            if (id<0 || id>=Integer.MAX_VALUE/2 || EntityTrackerRegistry.registry(id)==null) return;
+            base.platform().task(() -> {
+                var registry = EntityTrackerRegistry.registry(id);
+                if (closed || registry==null) return;
+                if (add) registry.spawnIfNotSpawned(base.platform());
+                else registry.remove(base.platform());
             });
         }
         public BasePlayer base() { return base; }
@@ -129,9 +193,12 @@ public final class NMSImpl implements NMS {
             visibility(this,registry,EntityHideOption.FALSE);
         }
         public void close() {
+            closed = true;
             if (player.isOnline()) {
+                var pipe = Packets.channel(player).pipeline();
+                if (pipe.get(OUT)!=null) pipe.remove(OUT);
                 Packets.clicks(player,"bettermodel_interaction",null);
-                for (int id : tracked) {
+                for (int id : tracked.keySet()) {
                     var registry = EntityTrackerRegistry.registry(id);
                     if (registry!=null) sendEntityData(registry);
                 }
