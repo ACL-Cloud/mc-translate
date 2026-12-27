@@ -102,7 +102,10 @@ pub fn show(p: &P) {
         P::UpdateMobEffect(m) if kinds.get(&m.entity_id.0).is_some_and(|k| k == "Self") => println!("EFFECT {:?} {:?}", m.mob_effect, m.data.amplifier),
         P::Sound(s) => println!("SOUND {:?}", s.sound),
         P::CustomPayload(c) if c.identifier.to_string().starts_with("tab:") => println!("MOD {} {}", c.identifier, c.data.iter().map(|b| if (32..127).contains(b) { (*b as char).to_string() } else { format!("\\{b}") }).collect::<String>()),
-        P::CustomPayload(c) if c.identifier.to_string().starts_with("voicechat:") => println!("MOD {} {}", c.identifier, c.data.len()),
+        P::CustomPayload(c) if c.identifier.to_string().starts_with("voicechat:") => {
+            println!("MOD {} {}", c.identifier, c.data.len());
+            if c.identifier.to_string() == "voicechat:secret" { println!("SECRET {}", c.data.iter().map(|b| format!("{b:02x}")).collect::<String>()) }
+        }
         P::CustomPayload(c) => println!("PAYLOAD {} {}", c.identifier, c.data.len()),
         P::Transfer(t) => println!("TRANSFER {t:?}"),
         _ => {}

@@ -264,7 +264,17 @@ c geyser list
 c geyser help
 c geyser statistics @2
 a say /geyser help
-a say hello''',
+a say hello
+g join @8
+g say hello from a phone @2
+g pos
+g chunks
+c give .bedrock diamond 3 @2
+c give bedrock diamond 3 @2
+g inv
+a say hello you @2
+g say /list @2
+c geyser list''',
 'multiverse-core': '''c mv version @2
 c mv create sky NORMAL -t FLAT @25
 a say /mv list
@@ -302,7 +312,13 @@ a say hello''',
 a say /voicechat test bob0
 a say /voicechat invite bob0
 a say /voicechat join x
-c plugins''',
+c plugins
+a send voicechat:request_secret 00000014 @2
+b send voicechat:request_secret 00000014 @2
+c voice alice bob
+c voice bob alice
+c tp bob0 100 200 100 @2
+c voice alice bob''',
 'fastasyncworldedit': '''a say /version FastAsyncWorldEdit
 a say //pos1 95,100,95
 a say //pos2 98,103,98
@@ -1161,7 +1177,7 @@ b say /help''',
 }
 
 CASES = {k: ARENA + '\n' + v for k, v in CASES.items()}
-WHO = {'a': 'alice', 'b': 'bob', 'c': 'console', 'o': 'old340', 'p': 'old47'}
+WHO = {'a': 'alice', 'b': 'bob', 'c': 'console', 'o': 'old340', 'p': 'old47', 'g': 'bedrock'}
 
 def steps(text):
     for l in text.splitlines():

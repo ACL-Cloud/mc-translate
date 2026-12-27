@@ -95,7 +95,7 @@ def lines(d):
             for l in dict.fromkeys(map(norm, seen)):
                 # Drawn again with nothing new on the screen: animations do it at their own pace.
                 w = l.split(' ', 2)
-                if w[0] in ('TABLIST', 'SCORE', 'LABEL'):
+                if w[0] in ('TABLIST', 'SCORE', 'LABEL') or 'with the command: /' in l and 'authme' in d: # said again every few seconds
                     if (n, l) in shown: continue
                     shown[n, l] = True
                 if l: out[n].append((i, l))
@@ -103,11 +103,12 @@ def lines(d):
 
 def compare(ref, other):
     """(lines seen on both, [(action, player, sign, line)])"""
-    acts, a = lines(ref); _, b = lines(other); same, diff = 0, []
+    acts, a = lines(ref); acts2, b = lines(other); same, diff = 0, []
+    if acts != acts2: diff.append((0, 'both', '-', 'NOT THE SAME ACTIONS: one of the two runs is of an older case'))
     for n in sorted(set(a) | set(b)):
         x, y = a.get(n, []), list(b.get(n, []))
         for i, l in x:
-            j = next((k for k, (i2, l2) in enumerate(y) if l2 == l and (abs(i2 - i) <= 2 or l.startswith(('TABLIST', 'SCORE', 'LABEL')))), None)
+            j = next((k for k, (i2, l2) in enumerate(y) if l2 == l and (abs(i2 - i) <= 2 or l.startswith(('TABLIST', 'SCORE', 'LABEL')) or 'with the command: /' in l)), None)
             if j is None: diff.append((i, n, '-', l))
             else: same += 1; y.pop(j)
         diff += [(i, n, '+', l) for i, l in y]

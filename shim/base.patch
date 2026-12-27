@@ -6162,10 +6162,10 @@ index 0000000..2270da5
 +	}
 +}
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/command/VanillaCommandWrapperMock.java b/src/main/java/org/mockbukkit/mockbukkit/command/VanillaCommandWrapperMock.java
-index e075a73..0d3f3b0 100644
+index e075a73..fdef906 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/command/VanillaCommandWrapperMock.java
 +++ b/src/main/java/org/mockbukkit/mockbukkit/command/VanillaCommandWrapperMock.java
-@@ -53,11 +53,32 @@ public class VanillaCommandWrapperMock extends BukkitCommand
+@@ -53,11 +53,34 @@ public class VanillaCommandWrapperMock extends BukkitCommand
  		}
  		catch (CommandSyntaxException e)
  		{
@@ -6180,7 +6180,9 @@ index e075a73..0d3f3b0 100644
 +	{
 +		var red = net.kyori.adventure.text.format.NamedTextColor.RED;
 +		var out = net.kyori.adventure.text.Component.text().append(net.kyori.adventure.text.Component.empty().color(red)
-+				.append(MessageComponentSerializer.message().deserialize(e.getRawMessage())));
++				// The library says it shorter than the game.
++				.append("Unknown command".equals(e.getRawMessage().getString()) ? net.kyori.adventure.text.Component.translatable("command.unknown.command")
++						: MessageComponentSerializer.message().deserialize(e.getRawMessage())));
 +		String input = e.getInput();
 +		if (input == null || e.getCursor() < 0) return out.build();
 +		int at = Math.min(input.length(), e.getCursor());
@@ -11014,7 +11016,7 @@ index aa8f102..90a5a63 100644
  
  	@Override
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/entity/PlayerMock.java b/src/main/java/org/mockbukkit/mockbukkit/entity/PlayerMock.java
-index f44e969..3652a62 100644
+index f44e969..6a120dd 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/entity/PlayerMock.java
 +++ b/src/main/java/org/mockbukkit/mockbukkit/entity/PlayerMock.java
 @@ -125,7 +125,6 @@ import org.mockbukkit.mockbukkit.ServerMock;
@@ -11600,7 +11602,15 @@ index f44e969..3652a62 100644
  	}
  
  	@Override
-@@ -2235,22 +2336,19 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -2229,28 +2330,26 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+ 	public boolean canSee(@NotNull Entity entity)
+ 	{
+ 		Preconditions.checkNotNull(entity, "Entity cannot be null");
+-		return !hiddenEntities.containsKey(entity.getUniqueId());
++		return !hiddenEntities.containsKey(entity.getUniqueId()) &&
++				!hiddenPlayersDeprecated.contains(entity.getUniqueId());
+ 	}
+ 
  	@Override
  	public boolean isListed(@NotNull Player other)
  	{
@@ -11626,7 +11636,7 @@ index f44e969..3652a62 100644
  	}
  
  	@Override
-@@ -2314,75 +2412,73 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -2314,75 +2413,73 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	@Deprecated(since = "1.7.2")
  	public void setTexturePack(@NotNull String url)
  	{
@@ -11720,7 +11730,7 @@ index f44e969..3652a62 100644
  	}
  
  	@Override
-@@ -2401,15 +2497,13 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -2401,15 +2498,13 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	@Override
  	public @Nullable WorldBorder getWorldBorder()
  	{
@@ -11738,7 +11748,7 @@ index f44e969..3652a62 100644
  	}
  
  	@Override
-@@ -2524,14 +2618,15 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -2524,14 +2619,15 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	@Deprecated(since = "1.8.7")
  	public void sendTitle(String title, String subtitle)
  	{
@@ -11756,7 +11766,7 @@ index f44e969..3652a62 100644
  		sendTitle(title, subtitle);
  	}
  
-@@ -2554,8 +2649,8 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -2554,8 +2650,8 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	@Override
  	public void resetTitle()
  	{
@@ -11767,7 +11777,7 @@ index f44e969..3652a62 100644
  	}
  
  	@Override
-@@ -2600,8 +2695,7 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -2600,8 +2696,7 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	@Override
  	public @NotNull AdvancementProgress getAdvancementProgress(@NotNull Advancement advancement)
  	{
@@ -11777,7 +11787,7 @@ index f44e969..3652a62 100644
  	}
  
  	@Override
-@@ -2625,43 +2719,37 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -2625,43 +2720,37 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	@Override
  	public int getViewDistance()
  	{
@@ -11827,7 +11837,7 @@ index f44e969..3652a62 100644
  	}
  
  	@Override
-@@ -2704,8 +2792,7 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -2704,8 +2793,7 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	@Override
  	public int getClientViewDistance()
  	{
@@ -11837,7 +11847,7 @@ index f44e969..3652a62 100644
  	}
  
  	@Override
-@@ -2717,8 +2804,7 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -2717,8 +2805,7 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	@Override
  	public void openBook(@NotNull ItemStack book)
  	{
@@ -11847,7 +11857,7 @@ index f44e969..3652a62 100644
  	}
  
  	@Override
-@@ -2732,57 +2818,52 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -2732,57 +2819,52 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	@Override
  	public void setResourcePack(@NotNull String url, @NotNull String hash)
  	{
@@ -11916,7 +11926,7 @@ index f44e969..3652a62 100644
  	}
  
  	@Override
-@@ -2801,64 +2882,63 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -2801,64 +2883,63 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	@Override
  	public float getCooldownPeriod()
  	{
@@ -11998,7 +12008,7 @@ index f44e969..3652a62 100644
  	}
  
  	@Override
-@@ -2882,120 +2962,115 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -2882,120 +2963,115 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	@Override
  	public void addCustomChatCompletions(@NotNull Collection<String> completions)
  	{
@@ -12148,7 +12158,7 @@ index f44e969..3652a62 100644
  	}
  
  	@Override
-@@ -3021,43 +3096,38 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -3021,43 +3097,38 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	@Override
  	public void sendMultiBlockChange(@NotNull Map<? extends Position, BlockData> blockChanges)
  	{
@@ -12199,7 +12209,7 @@ index f44e969..3652a62 100644
  	}
  
  	@Override
-@@ -3216,15 +3286,13 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -3216,15 +3287,13 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	@Override
  	public void sendEntityEffect(@NotNull EntityEffect entityEffect, @NotNull Entity entity)
  	{
@@ -12217,7 +12227,7 @@ index f44e969..3652a62 100644
  	}
  
  	/**
-@@ -3232,7 +3300,6 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -3232,7 +3301,6 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	 */
  	public class PlayerSpigotMock extends Player.Spigot
  	{
@@ -12225,7 +12235,7 @@ index f44e969..3652a62 100644
  		@Override
  		@Deprecated
  		public void sendMessage(@NotNull BaseComponent component)
-@@ -3289,9 +3356,34 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -3289,9 +3357,34 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  			Preconditions.checkNotNull(position, "Position must not be null");
  			Preconditions.checkNotNull(components, "Component must not be null");
  			Component comp = BungeeComponentUtils.deserialize(components);
@@ -12263,7 +12273,7 @@ index f44e969..3652a62 100644
  		}
  
  	}
-@@ -3317,8 +3409,13 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -3317,8 +3410,13 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	@Override
  	public PlayerGiveResult give(@NotNull Collection<@NotNull ItemStack> items, boolean dropIfFull)
  	{
@@ -12279,7 +12289,7 @@ index f44e969..3652a62 100644
  	}
  
  	@Override
-@@ -3337,7 +3434,7 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -3337,7 +3435,7 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	@ApiStatus.Experimental
  	public PlayerGameConnection getConnection()
  	{
@@ -12288,7 +12298,7 @@ index f44e969..3652a62 100644
  	}
  
  	@Override
-@@ -3349,8 +3446,7 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -3349,8 +3447,7 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	@Override
  	public void unsetFixedPose()
  	{
@@ -13227,18 +13237,28 @@ index e19ae2c..40ce72a 100644
  		{
  			Set<Material> fuels = new HashSet<>(Tag.LOGS.getValues());
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/inventory/InventoryMock.java b/src/main/java/org/mockbukkit/mockbukkit/inventory/InventoryMock.java
-index 8e6361e..60fbf73 100644
+index 8e6361e..261d918 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/inventory/InventoryMock.java
 +++ b/src/main/java/org/mockbukkit/mockbukkit/inventory/InventoryMock.java
-@@ -17,7 +17,6 @@ import org.jetbrains.annotations.NotNull;
+@@ -6,7 +6,6 @@ import net.kyori.adventure.text.Component;
+ import org.bukkit.Bukkit;
+ import org.bukkit.Location;
+ import org.bukkit.Material;
+-import org.bukkit.World;
+ import org.bukkit.entity.HumanEntity;
+ import org.bukkit.event.inventory.InventoryType;
+ import org.bukkit.inventory.Inventory;
+@@ -15,9 +14,7 @@ import org.bukkit.inventory.ItemStack;
+ import org.jetbrains.annotations.ApiStatus;
+ import org.jetbrains.annotations.NotNull;
  import org.jetbrains.annotations.Nullable;
- import org.mockbukkit.mockbukkit.MockBukkit;
+-import org.mockbukkit.mockbukkit.MockBukkit;
  import org.mockbukkit.mockbukkit.entity.EntityMock;
 -import org.mockbukkit.mockbukkit.exception.UnimplementedOperationException;
  
  import java.util.ArrayList;
  import java.util.Arrays;
-@@ -357,8 +356,7 @@ public class InventoryMock implements Inventory
+@@ -357,8 +354,7 @@ public class InventoryMock implements Inventory
  	@Override
  	public @NotNull ListIterator<ItemStack> iterator()
  	{
@@ -13248,7 +13268,7 @@ index 8e6361e..60fbf73 100644
  	}
  
  	public @NotNull Stream<ItemStack> stream()
-@@ -439,8 +437,7 @@ public class InventoryMock implements Inventory
+@@ -439,8 +435,7 @@ public class InventoryMock implements Inventory
  	@Override
  	public @NotNull HashMap<Integer, ItemStack> removeItemAnySlot(@NotNull ItemStack... items) throws IllegalArgumentException
  	{
@@ -13258,7 +13278,7 @@ index 8e6361e..60fbf73 100644
  	}
  
  	@Override
-@@ -658,8 +655,7 @@ public class InventoryMock implements Inventory
+@@ -658,30 +653,22 @@ public class InventoryMock implements Inventory
  	@Override
  	public @NotNull ListIterator<ItemStack> iterator(int index)
  	{
@@ -13268,7 +13288,39 @@ index 8e6361e..60fbf73 100644
  	}
  
  	@Override
-@@ -713,7 +709,11 @@ public class InventoryMock implements Inventory
+-	public Location getLocation()
++	public @Nullable Location getLocation()
+ 	{
+-		if (getHolder() instanceof EntityMock entity)
++		// The menus a plugin makes are nowhere, whoever holds them.
++		InventoryHolder where = getHolder();
++		return switch (where)
+ 		{
+-			return entity.getLocation();
+-		}
+-
+-		var worlds = Bukkit.getWorlds();
+-		World world;
+-		if (worlds.isEmpty())
+-		{
+-			world = MockBukkit.getMock().addSimpleWorld("world");
+-		}
+-		else
+-		{
+-			world = worlds.getFirst();
+-		}
+-
+-		return world.getSpawnLocation();
++			case org.bukkit.entity.HumanEntity human -> this instanceof PlayerInventoryMock ? human.getLocation() : null;
++			case EntityMock entity -> entity.getLocation();
++			case org.bukkit.block.BlockState state when state.isPlaced() -> state.getLocation();
++			case org.bukkit.block.DoubleChest chest -> chest.getLocation();
++			case null, default -> null;
++		};
+ 	}
+ 
+ 	@Override
+@@ -713,7 +700,11 @@ public class InventoryMock implements Inventory
  		}
  		else
  		{
@@ -20627,7 +20679,7 @@ index 38ddfa2..730e97d 100644
  
  	@Override
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/world/WorldMock.java b/src/main/java/org/mockbukkit/mockbukkit/world/WorldMock.java
-index 4131cfe..3e7856d 100644
+index 4131cfe..deeedfd 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/world/WorldMock.java
 +++ b/src/main/java/org/mockbukkit/mockbukkit/world/WorldMock.java
 @@ -396,15 +396,13 @@ public class WorldMock implements World
@@ -20815,19 +20867,111 @@ index 4131cfe..3e7856d 100644
  	}
  
  	@Override
-@@ -1846,10 +1831,7 @@ public class WorldMock implements World
+@@ -1837,6 +1822,80 @@ public class WorldMock implements World
+ 		return gameRules.keySet().toArray(String[]::new);
+ 	}
+ 
++	/**
++	 * Names of the rules before the game gave them keys, still used by plugins that support older versions.
++	 */
++	private static final class OldRules
++	{
++		static final Map<String, GameRule<?>> NAMES = Map.ofEntries(
++			java.util.Map.entry("announceAdvancements", GameRule.ANNOUNCE_ADVANCEMENTS),
++			java.util.Map.entry("commandBlockOutput", GameRule.COMMAND_BLOCK_OUTPUT),
++			java.util.Map.entry("disablePlayerMovementCheck", GameRule.DISABLE_PLAYER_MOVEMENT_CHECK),
++			java.util.Map.entry("disableElytraMovementCheck", GameRule.DISABLE_ELYTRA_MOVEMENT_CHECK),
++			java.util.Map.entry("doDaylightCycle", GameRule.DO_DAYLIGHT_CYCLE),
++			java.util.Map.entry("doEntityDrops", GameRule.DO_ENTITY_DROPS),
++			java.util.Map.entry("doFireTick", GameRule.DO_FIRE_TICK),
++			java.util.Map.entry("doLimitedCrafting", GameRule.DO_LIMITED_CRAFTING),
++			java.util.Map.entry("projectilesCanBreakBlocks", GameRule.PROJECTILES_CAN_BREAK_BLOCKS),
++			java.util.Map.entry("doMobLoot", GameRule.DO_MOB_LOOT),
++			java.util.Map.entry("doMobSpawning", GameRule.DO_MOB_SPAWNING),
++			java.util.Map.entry("doTileDrops", GameRule.DO_TILE_DROPS),
++			java.util.Map.entry("doWeatherCycle", GameRule.DO_WEATHER_CYCLE),
++			java.util.Map.entry("keepInventory", GameRule.KEEP_INVENTORY),
++			java.util.Map.entry("logAdminCommands", GameRule.LOG_ADMIN_COMMANDS),
++			java.util.Map.entry("mobGriefing", GameRule.MOB_GRIEFING),
++			java.util.Map.entry("naturalRegeneration", GameRule.NATURAL_REGENERATION),
++			java.util.Map.entry("reducedDebugInfo", GameRule.REDUCED_DEBUG_INFO),
++			java.util.Map.entry("sendCommandFeedback", GameRule.SEND_COMMAND_FEEDBACK),
++			java.util.Map.entry("showDeathMessages", GameRule.SHOW_DEATH_MESSAGES),
++			java.util.Map.entry("spectatorsGenerateChunks", GameRule.SPECTATORS_GENERATE_CHUNKS),
++			java.util.Map.entry("disableRaids", GameRule.DISABLE_RAIDS),
++			java.util.Map.entry("doInsomnia", GameRule.DO_INSOMNIA),
++			java.util.Map.entry("doImmediateRespawn", GameRule.DO_IMMEDIATE_RESPAWN),
++			java.util.Map.entry("drowningDamage", GameRule.DROWNING_DAMAGE),
++			java.util.Map.entry("fallDamage", GameRule.FALL_DAMAGE),
++			java.util.Map.entry("fireDamage", GameRule.FIRE_DAMAGE),
++			java.util.Map.entry("freezeDamage", GameRule.FREEZE_DAMAGE),
++			java.util.Map.entry("doPatrolSpawning", GameRule.DO_PATROL_SPAWNING),
++			java.util.Map.entry("doTraderSpawning", GameRule.DO_TRADER_SPAWNING),
++			java.util.Map.entry("doWardenSpawning", GameRule.DO_WARDEN_SPAWNING),
++			java.util.Map.entry("forgiveDeadPlayers", GameRule.FORGIVE_DEAD_PLAYERS),
++			java.util.Map.entry("universalAnger", GameRule.UNIVERSAL_ANGER),
++			java.util.Map.entry("blockExplosionDropDecay", GameRule.BLOCK_EXPLOSION_DROP_DECAY),
++			java.util.Map.entry("mobExplosionDropDecay", GameRule.MOB_EXPLOSION_DROP_DECAY),
++			java.util.Map.entry("tntExplosionDropDecay", GameRule.TNT_EXPLOSION_DROP_DECAY),
++			java.util.Map.entry("waterSourceConversion", GameRule.WATER_SOURCE_CONVERSION),
++			java.util.Map.entry("lavaSourceConversion", GameRule.LAVA_SOURCE_CONVERSION),
++			java.util.Map.entry("globalSoundEvents", GameRule.GLOBAL_SOUND_EVENTS),
++			java.util.Map.entry("doVinesSpread", GameRule.DO_VINES_SPREAD),
++			java.util.Map.entry("enderPearlsVanishOnDeath", GameRule.ENDER_PEARLS_VANISH_ON_DEATH),
++			java.util.Map.entry("allowFireTicksAwayFromPlayer", GameRule.ALLOW_FIRE_TICKS_AWAY_FROM_PLAYER),
++			java.util.Map.entry("tntExplodes", GameRule.TNT_EXPLODES),
++			java.util.Map.entry("locatorBar", GameRule.LOCATOR_BAR),
++			java.util.Map.entry("pvp", GameRule.PVP),
++			java.util.Map.entry("spawnMonsters", GameRule.SPAWN_MONSTERS),
++			java.util.Map.entry("allowEnteringNetherUsingPortals", GameRule.ALLOW_ENTERING_NETHER_USING_PORTALS),
++			java.util.Map.entry("commandBlocksEnabled", GameRule.COMMAND_BLOCKS_ENABLED),
++			java.util.Map.entry("spawnerBlocksEnabled", GameRule.SPAWNER_BLOCKS_ENABLED),
++			java.util.Map.entry("randomTickSpeed", GameRule.RANDOM_TICK_SPEED),
++			java.util.Map.entry("spawnRadius", GameRule.SPAWN_RADIUS),
++			java.util.Map.entry("maxEntityCramming", GameRule.MAX_ENTITY_CRAMMING),
++			java.util.Map.entry("maxCommandChainLength", GameRule.MAX_COMMAND_CHAIN_LENGTH),
++			java.util.Map.entry("maxCommandForkCount", GameRule.MAX_COMMAND_FORK_COUNT),
++			java.util.Map.entry("commandModificationBlockLimit", GameRule.COMMAND_MODIFICATION_BLOCK_LIMIT),
++			java.util.Map.entry("playersSleepingPercentage", GameRule.PLAYERS_SLEEPING_PERCENTAGE),
++			java.util.Map.entry("snowAccumulationHeight", GameRule.SNOW_ACCUMULATION_HEIGHT),
++			java.util.Map.entry("playersNetherPortalDefaultDelay", GameRule.PLAYERS_NETHER_PORTAL_DEFAULT_DELAY),
++			java.util.Map.entry("playersNetherPortalCreativeDelay", GameRule.PLAYERS_NETHER_PORTAL_CREATIVE_DELAY),
++			java.util.Map.entry("minecartMaxSpeed", GameRule.MINECART_MAX_SPEED));
++	}
++
++	private static @Nullable GameRule<?> gameRule(@NotNull String rule)
++	{
++		GameRule<?> found = GameRule.getByName(rule);
++		return found != null ? found : OldRules.NAMES.get(rule);
++	}
++
+ 	@Override
+ 	@Deprecated(since = "1.13")
+ 	public String getGameRuleValue(@Nullable String rule)
+@@ -1845,11 +1904,8 @@ public class WorldMock implements World
+ 		{
  			return null;
  		}
- 		GameRule<?> gameRule = GameRule.getByName(rule);
+-		GameRule<?> gameRule = GameRule.getByName(rule);
 -		if (gameRule == null)
 -		{
 -			return null;
 -		}
++		GameRule<?> gameRule = gameRule(rule);
 +		Preconditions.checkArgument(gameRule != null, "Unknown game rule: %s", rule);
  		return getGameRuleValue(gameRule).toString();
  	}
  
-@@ -2001,15 +1983,13 @@ public class WorldMock implements World
+@@ -1862,7 +1918,7 @@ public class WorldMock implements World
+ 		{
+ 			return false;
+ 		}
+-		GameRule<?> gameRule = GameRule.getByName(rule);
++		GameRule<?> gameRule = gameRule(rule);
+ 		if (gameRule == null)
+ 		{
+ 			return false;
+@@ -2001,15 +2057,13 @@ public class WorldMock implements World
  	@Override
  	public @NotNull ChunkGenerationState getChunkGenerationState(int x, int z)
  	{
@@ -20845,7 +20989,7 @@ index 4131cfe..3e7856d 100644
  	}
  
  	@Override
-@@ -2067,15 +2047,30 @@ public class WorldMock implements World
+@@ -2067,15 +2121,30 @@ public class WorldMock implements World
  	@Override
  	public @Nullable BiomeSearchResult locateNearestBiome(@NotNull Location origin, int radius, int horizontalInterval, int verticalInterval, @NotNull Biome... biomes)
  	{
@@ -20880,7 +21024,7 @@ index 4131cfe..3e7856d 100644
  	}
  
  	@Override
-@@ -2164,15 +2159,14 @@ public class WorldMock implements World
+@@ -2164,15 +2233,14 @@ public class WorldMock implements World
  	@Override
  	public @Nullable Location locateNearestBiome(@NotNull Location origin, @NotNull Biome biome, int radius)
  	{
@@ -20899,7 +21043,7 @@ index 4131cfe..3e7856d 100644
  	}
  
  	@Override
-@@ -2253,43 +2247,48 @@ public class WorldMock implements World
+@@ -2253,43 +2321,48 @@ public class WorldMock implements World
  	@Override
  	public boolean addPluginChunkTicket(int x, int z, Plugin plugin)
  	{
@@ -20960,7 +21104,7 @@ index 4131cfe..3e7856d 100644
  	}
  
  	@Override
-@@ -2329,22 +2328,19 @@ public class WorldMock implements World
+@@ -2329,22 +2402,19 @@ public class WorldMock implements World
  	@Override
  	public Raid locateNearestRaid(Location location, int radius)
  	{
@@ -20986,7 +21130,7 @@ index 4131cfe..3e7856d 100644
  	}
  
  	public boolean createExplosion(double x, double y, double z, float power, boolean setFire, boolean breakBlocks,
-@@ -2703,8 +2699,7 @@ public class WorldMock implements World
+@@ -2703,8 +2773,7 @@ public class WorldMock implements World
  	@Override
  	public DragonBattle getEnderDragonBattle()
  	{
@@ -20996,7 +21140,7 @@ index 4131cfe..3e7856d 100644
  	}
  
  	@Override
-@@ -2716,8 +2711,7 @@ public class WorldMock implements World
+@@ -2716,8 +2785,7 @@ public class WorldMock implements World
  	@Override
  	public boolean setSpawnLocation(int x, int y, int z, float angle)
  	{
@@ -21006,7 +21150,7 @@ index 4131cfe..3e7856d 100644
  	}
  
  	@Override
-@@ -2765,52 +2759,45 @@ public class WorldMock implements World
+@@ -2765,52 +2833,45 @@ public class WorldMock implements World
  	@Override
  	public int getViewDistance()
  	{
@@ -21066,7 +21210,7 @@ index 4131cfe..3e7856d 100644
  	}
  
  	@Override
-@@ -2828,8 +2815,13 @@ public class WorldMock implements World
+@@ -2828,8 +2889,13 @@ public class WorldMock implements World
  	@Override
  	public @NotNull Spigot spigot()
  	{
@@ -21082,7 +21226,7 @@ index 4131cfe..3e7856d 100644
  	}
  
  	@Override
-@@ -2853,8 +2845,7 @@ public class WorldMock implements World
+@@ -2853,8 +2919,7 @@ public class WorldMock implements World
  	@Override
  	public int getSimulationDistance()
  	{
@@ -21092,7 +21236,7 @@ index 4131cfe..3e7856d 100644
  	}
  
  	@Override
-@@ -2916,36 +2907,31 @@ public class WorldMock implements World
+@@ -2916,36 +2981,31 @@ public class WorldMock implements World
  	@Override
  	public void playNote(@NotNull Location loc, @NotNull Instrument instrument, @NotNull Note note)
  	{
@@ -21134,7 +21278,7 @@ index 4131cfe..3e7856d 100644
  	}
  
  	@Override
-@@ -2968,7 +2954,7 @@ public class WorldMock implements World
+@@ -2968,7 +3028,7 @@ public class WorldMock implements World
  	/**
  	 * Helper method for game rule migration in v1.21.11.
  	 */
@@ -21143,7 +21287,7 @@ index 4131cfe..3e7856d 100644
  	{
  		if (gameRule instanceof GameRuleMock.LegacyGameRuleWrapperMock<?, ?>)
  		{
-@@ -2980,7 +2966,7 @@ public class WorldMock implements World
+@@ -2980,7 +3040,7 @@ public class WorldMock implements World
  		return (M) value;
  	}
  
@@ -21152,7 +21296,7 @@ index 4131cfe..3e7856d 100644
  	{
  		if (rule instanceof GameRuleMock.LegacyGameRuleWrapperMock<?, ?>)
  		{
-@@ -3036,4 +3022,10 @@ public class WorldMock implements World
+@@ -3036,4 +3096,10 @@ public class WorldMock implements World
  		throw new UnimplementedOperationException();
  	}
  

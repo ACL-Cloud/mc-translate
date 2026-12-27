@@ -69,9 +69,9 @@ class Bot:
         b.name = name; b.lines = []
         # The client adds a number to the name.
         # old47, old340: a client of an older version, by protocol number.
-        old = ['python3', os.path.dirname(os.path.abspath(__file__)) + '/oldclient.py', str(PORT), name[3:], name] if re.fullmatch(r'old\d+', name) else [T + '/bin/robot']
+        old = ['python3', os.path.dirname(os.path.abspath(__file__)) + '/oldclient.py', str(PORT), name[3:], name] if re.fullmatch(r'old\d+', name) else [f"{T}/tools-js/node-v22.12.0-linux-x64/bin/node", os.path.dirname(os.path.abspath(__file__)) + '/bedrock/bot.js', '29132', name] if name == 'bedrock' else [T + '/bin/robot']
         b.p = subprocess.Popen(['taskset', '-c', '4-11', *old], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
-                               env=dict(os.environ, BOTS='1', MODE='ctl', NAME=name, SERVER=f'127.0.0.1:{PORT}', RUST_LOG='error'))
+                               env=dict(os.environ, BOTS='1', MODE='ctl', NAME=name, SERVER=f'127.0.0.1:{PORT}', RUST_LOG='error', NODE_PATH=T + '/tools-js/node_modules'))
         threading.Thread(target=lambda: [b.lines.append(l.rstrip('\n')) for l in b.p.stdout], daemon=True).start()
         t = time.time()
         while not any(l.startswith('SPAWN') for l in b.lines) and time.time() - t < 60: time.sleep(.1)
@@ -118,6 +118,12 @@ def web(paths):
             except OSError as e: said = f'WEB {type(e).__name__}'
         if time.time() - t > 45: return [said]
         time.sleep(2)
+def voice(speaker, listener):
+    """Two players with the voice mod: does one hear the other."""
+    secret = lambda n: next((l[7:] for l in reversed(bots[n].lines) if l.startswith('SECRET ')), '')
+    if not secret(speaker) or not secret(listener): return ['VOICE not offered']
+    r = subprocess.run([T + '/tools-js/node-v22.12.0-linux-x64/bin/node', os.path.dirname(os.path.abspath(__file__)) + '/voice.js', f'{speaker}={secret(speaker)}', f'{listener}={secret(listener)}'], capture_output=True, text=True, timeout=60)
+    return r.stdout.splitlines() or [r.stderr[-300:]]
 def sync(n):
     """Waits until the server's main thread has done everything asked so far and every player has been told."""
     s.cmd('tellraw @a {"text":"~sync %d"}' % n); t = time.time()
@@ -129,12 +135,13 @@ try:
         before = seen(); cons = os.path.getsize(s.logp)
         if act == 'join':
             # The test client sometimes sends an invalid first movement and is refused (seen without any plugin too): new client.
-            for _ in range(1 if who.startswith("old") else 5):
+            for _ in range(1 if who.startswith(("old", "bedrock")) else 5):
                 bots[who] = b = Bot(who); time.sleep(3)
                 if not any(l.startswith('DISCONNECT') for l in b.lines): break
                 b.p.kill(); time.sleep(3); facts['refused_joins'] = facts.get('refused_joins', 0) + 1
         elif act == 'mark': pass
         elif act == 'ping': shown = ping()
+        elif act.startswith('voice '): shown = voice(*act.split()[1:])
         elif act.startswith('web '): shown = web(act[4:])
         elif who == 'console': s.cmd(act)
         else: bots[who].do(act)
@@ -152,8 +159,8 @@ try:
                 a = spent(); time.sleep(2); b = [[y - x for x, y in zip(*r)] for r in zip(a, spent())]
                 if sum(r[3] + r[4] for r in b) > .3 * sum(map(sum, b)): break
         if os.environ.get('SYNC') and act != 'quit': sync(n)
-        got = {n: [l for l in b.lines[before.get(n, 0):] if not l.startswith(('>', 'STAT')) and '~sync' not in l] for n, b in bots.items()}
-        if act == 'ping' or act.startswith('web '): got['list'] = shown
+        got = {n: [l for l in b.lines[before.get(n, 0):] if not l.startswith(('>', 'STAT', 'SECRET')) and '~sync' not in l] for n, b in bots.items()}
+        if act == 'ping' or act.startswith(('web ', 'voice ')): got['list'] = shown
         f = open(s.logp, 'rb'); f.seek(cons)
         con = re.sub(r'\x1b\[[0-9;?]*[a-zA-Z]', '', f.read().decode('utf8', 'replace')).splitlines()
         log.append({'who': who, 'act': act, 'got': got, 'console': con})
