@@ -1,5 +1,6 @@
 package net.minecraft.network.protocol.game;
 
+import net.minecraft.network.chat.Component;
 import com.comphenix.protocol.wrappers.*;
 import com.comphenix.protocol.wrappers.EnumWrappers.*;
 import java.util.*;
@@ -35,7 +36,7 @@ class ClientboundSetDisplayObjectivePacket implements Frame {
 }
 class ClientboundSetObjectivePacket implements Frame {
     public String name="";
-    public WrappedChatComponent display;
+    public Component display;
     public RenderType render=RenderType.INTEGER;
     public int method;
     public WrappedNumberFormat numberFormat;
@@ -51,17 +52,17 @@ class ClientboundSetObjectivePacket implements Frame {
     }
     public void transfer(Wire w) {
         name=w.str(name); method=w.u(method);
-        if (method!=1) { display=w.text(display); render=RenderType.values()[w.v(render.ordinal())]; numberFormat=format(w,numberFormat); }
+        if (method!=1) { display=w.component(display); render=RenderType.values()[w.v(render.ordinal())]; numberFormat=format(w,numberFormat); }
     }
 }
 class ClientboundSetScorePacket implements Frame {
     public String owner="",objective="";
     public int score;
-    public WrappedChatComponent display;
+    public Component display;
     public WrappedNumberFormat numberFormat;
     public void transfer(Wire w) {
         owner=w.str(owner); objective=w.str(objective); score=w.v(score);
-        display=w.optional(display); numberFormat=ClientboundSetObjectivePacket.format(w,numberFormat);
+        display=w.optionalComponent(display); numberFormat=ClientboundSetObjectivePacket.format(w,numberFormat);
     }
 }
 class ClientboundResetScorePacket implements Frame {
@@ -71,13 +72,13 @@ class ClientboundResetScorePacket implements Frame {
 class ClientboundBossEventPacket implements Frame {
     public UUID id=new UUID(0,0);
     public int action;
-    public WrappedChatComponent title;
+    public Component title;
     public float health;
     public int color,division;
     public byte flags;
     public void transfer(Wire w) {
         id=w.uuid(id); action=w.v(action);
-        if (action==0 || action==3) title=w.text(title);
+        if (action==0 || action==3) title=w.component(title);
         if (action==0 || action==2) health=w.f(health);
         if (action==0 || action==4) { color=w.v(color); division=w.v(division); }
         if (action==0 || action==5) flags=w.octet(flags);

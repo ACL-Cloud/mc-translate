@@ -147,6 +147,10 @@ public final class RoundTrip {
         check(PacketType.Play.Server.MOUNT,Packets.passengers(501,12,23));
         check(PacketType.Play.Server.ENTITY_VELOCITY,Packets.velocity(256,new org.bukkit.util.Vector(1.25,-2,7)));
         var chat=check(PacketType.Play.Server.SYSTEM_CHAT,Packets.chat(Component.text("été"),false));
+        if (!MinecraftReflection.getIChatBaseComponentClass().isInstance(chat.getModifier().read(0))) throw new AssertionError();
+        var serializer=WrappedDataWatcher.Registry.get(MinecraftReflection.getIChatBaseComponentClass(),true);
+        var value=new WrappedDataValue(2,serializer,Optional.of(chat.getModifier().read(0)));
+        if (!(((Optional<?>)value.getValue()).orElseThrow() instanceof WrappedChatComponent)) throw new AssertionError();
         chat.getChatComponents().write(0,WrappedChatComponent.fromText("ok"));
         chat.getBooleans().write(0,true);
         if (!Arrays.equals(encode(chat),Packets.chat(Component.text("ok"),true))) throw new AssertionError();

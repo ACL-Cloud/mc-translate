@@ -88,7 +88,7 @@ public class BukkitConverters {
     public static Map<Class<?>,EquivalentConverter<Object>> getConvertersForGeneric() {
         Map<Class<?>,EquivalentConverter<Object>> map=new LinkedHashMap<>();
         map.put(net.minecraft.world.item.ItemStack.class,(EquivalentConverter)getItemStackConverter());
-        map.put(net.kyori.adventure.text.Component.class,(EquivalentConverter)getWrappedChatComponentConverter());
+        map.put(net.minecraft.network.chat.Component.class,(EquivalentConverter)getWrappedChatComponentConverter());
         map.put(com.mojang.authlib.GameProfile.class,(EquivalentConverter)getWrappedGameProfileConverter());
         map.put(net.minecraft.world.level.block.state.BlockState.class,(EquivalentConverter)getWrappedBlockDataConverter());
         return map;

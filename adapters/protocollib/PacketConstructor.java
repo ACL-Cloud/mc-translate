@@ -25,8 +25,8 @@ public class PacketConstructor {
             Object value=args[i];
             Class<?> expected=modifier.getField(i).getType();
             if (value!=null && !expected.isInstance(value)) {
-                if (expected==com.comphenix.protocol.wrappers.WrappedChatComponent.class && value instanceof net.kyori.adventure.text.Component)
-                    value=com.comphenix.protocol.wrappers.WrappedChatComponent.fromHandle(value);
+                if (expected==net.minecraft.network.chat.Component.class && value instanceof com.comphenix.protocol.wrappers.WrappedChatComponent c)
+                    value=c.getHandle();
                 else for (Unwrapper unwrap:unwrappers) {
                     Object candidate=unwrap.unwrapItem(value);
                     if (candidate!=null && expected.isInstance(candidate)) { value=candidate; break; }

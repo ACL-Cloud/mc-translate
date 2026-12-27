@@ -143,7 +143,8 @@ public class WrappedDataWatcher implements IDataWatcher {
         public static Serializer get(Type t) { return get(t,t==UUID.class); }
         public static Serializer get(Class<?> c,boolean optional) { return get((Type)c,optional); }
         public static Serializer get(Type t,boolean optional) {
-            if (t==net.kyori.adventure.text.Component.class) t=WrappedChatComponent.class;
+            if (t==net.kyori.adventure.text.Component.class || t==net.minecraft.network.chat.Component.class) t=WrappedChatComponent.class;
+            if (t==net.minecraft.core.BlockPos.class) t=BlockPosition.class;
             if (t==net.minecraft.world.item.ItemStack.class) t=ItemStack.class;
             if (t==net.minecraft.world.level.block.state.BlockState.class) t=WrappedBlockData.class;
             for (int i=0;i<42;i++) {

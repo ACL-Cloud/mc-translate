@@ -1,5 +1,6 @@
 package net.minecraft.network.protocol.game;
 
+import net.minecraft.network.chat.Component;
 import com.comphenix.protocol.wrappers.*;
 import com.comphenix.protocol.wrappers.EnumWrappers.ItemSlot;
 import java.util.*;
@@ -28,8 +29,8 @@ class ClientboundSetEquipmentPacket implements Frame {
 }
 class ClientboundOpenScreenPacket implements Frame {
     public int id,menu;
-    public WrappedChatComponent title;
-    public void transfer(Wire w) { id=w.v(id); menu=w.v(menu); title=w.text(title); }
+    public Component title;
+    public void transfer(Wire w) { id=w.v(id); menu=w.v(menu); title=w.component(title); }
 }
 class ClientboundContainerSetContentPacket implements Frame {
     public int id,state;

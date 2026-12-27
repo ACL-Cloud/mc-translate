@@ -22,13 +22,15 @@ public class WrappedDataValue extends AbstractWrapper {
     public void setRawValue(Object value) { setValue(value); }
     private static Object wrap(Object value) {
         if (value instanceof Optional<?> o) return o.map(WrappedDataValue::wrap);
-        if (value instanceof net.kyori.adventure.text.Component) return WrappedChatComponent.fromHandle(value);
+        if (value instanceof net.minecraft.network.chat.Component || value instanceof net.kyori.adventure.text.Component) return WrappedChatComponent.fromHandle(value);
+        if (value instanceof net.minecraft.core.BlockPos pos) return new BlockPosition(pos.getX(),pos.getY(),pos.getZ());
         if (value instanceof net.minecraft.world.item.ItemStack item) return item.bukkit();
         if (value instanceof net.minecraft.world.level.block.state.BlockState) return WrappedBlockData.fromHandle(value);
         return value;
     }
     private static Object unwrap(Object value) {
         if (value instanceof Optional<?> o) return o.map(WrappedDataValue::unwrap);
+        if (value instanceof BlockPosition pos) return new net.minecraft.core.BlockPos(pos.getX(),pos.getY(),pos.getZ());
         if (value instanceof AbstractWrapper w) return w.getHandle();
         if (value instanceof org.bukkit.inventory.ItemStack item) return new net.minecraft.world.item.ItemStack(item);
         return value;

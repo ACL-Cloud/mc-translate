@@ -9,7 +9,7 @@ import java.util.*;
 import nativehost.Packets;
 import nativehost.Items;
 import org.bukkit.inventory.ItemStack;
-import net.kyori.adventure.text.Component;
+import net.minecraft.network.chat.Component;
 
 public class Wire {
     final ByteBuf b;
@@ -170,24 +170,23 @@ public class Wire {
         byte[] text=x.getBytes(StandardCharsets.UTF_8); v(text.length); b.writeBytes(text); return x;
     }
     WrappedChatComponent optional(WrappedChatComponent x) { return flag(x!=null) ? text(x) : null; }
-    public WrappedChatComponent text(WrappedChatComponent x) {
+    WrappedChatComponent text(WrappedChatComponent x) {
+        Component value=component(x==null ? null : (Component)x.getHandle());
+        return read ? WrappedChatComponent.fromHandle(value) : x;
+    }
+    public Component component(Component x) {
         if (!read) {
-            if (x instanceof Original o && o.component==o.getHandle()) b.writeBytes(o.raw);
-            else Packets.writeText(b,x==null ? Component.empty() : (Component)x.getHandle());
+            if (x==null) Packets.writeText(b,net.kyori.adventure.text.Component.empty()); else x.write(b);
             return x;
         }
         int start=b.readerIndex();
         try {
             JsonElement value=tag(new ByteBufInputStream(b),b.readUnsignedByte(),0);
-            return new Original(value.toString(),ByteBufUtil.getBytes(b,start,b.readerIndex()-start));
+            var text=net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().deserialize(value.toString());
+            return new Component(text,ByteBufUtil.getBytes(b,start,b.readerIndex()-start));
         } catch (IOException e) { throw new UncheckedIOException(e); }
     }
-    // Preserve NBT tag types and field order when a listener edits a different field.
-    private static final class Original extends WrappedChatComponent {
-        final Object component;
-        final byte[] raw;
-        Original(String json,byte[] raw) { super(fromJson(json).getHandle()); component=getHandle(); this.raw=raw; }
-    }
+    Component optionalComponent(Component x) { return flag(x!=null) ? component(x) : null; }
     WrappedComponentStyle style(WrappedComponentStyle style) {
         try {
             if (read) return WrappedComponentStyle.fromJson(tag(new ByteBufInputStream(b),b.readUnsignedByte(),0));
