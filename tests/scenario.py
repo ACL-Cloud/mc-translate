@@ -122,6 +122,11 @@ try:
         elif who == 'console': s.cmd(act)
         else: bots[who].do(act)
         time.sleep(wait)
+        # The ground of the test: asked again while the server is still making that part of the world.
+        for _ in range(10 if who == 'console' and act.startswith('fill 90 ') else 0):
+            f = open(s.logp, 'rb'); f.seek(cons)
+            if re.search(rb'uccessfully filled|No blocks were', f.read()): break
+            time.sleep(1.5); s.cmd(act); time.sleep(wait)
         # Servers that start side by side starve each other: what players see is only compared once the machine has calmed down.
         if act == 'mark':
             t = time.time()

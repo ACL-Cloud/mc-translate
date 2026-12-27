@@ -188,6 +188,7 @@ public final class Prep {
                             if (d.startsWith("(Ljava/lang/String;ZL")) { super.visitMethodInsn(op, L, n, d, false); return; }
                         }
                         if (op == Opcodes.INVOKESTATIC && o.equals("java/lang/reflect/Proxy") && n.equals("newProxyInstance")) { super.visitMethodInsn(op, L, n, d, false); return; }
+                        if (op == Opcodes.INVOKESTATIC && o.equals("java/lang/invoke/LambdaMetafactory") && n.equals("metafactory")) o = "nativehost/Lambdas";
                         if (op == Opcodes.INVOKESTATIC && o.equals("java/util/ResourceBundle") && n.equals("getBundle") && !d.contains("Module")) {
                             if (!d.contains("ClassLoader")) { super.visitLdcInsn(Type.getObjectType(self)); d = d.replace(")", "Ljava/lang/Class;)"); }
                             super.visitMethodInsn(op, L, n, d, false);

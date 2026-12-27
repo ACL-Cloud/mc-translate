@@ -61,7 +61,7 @@ pub fn build(jars: &[&Jar], home: &Path, work: &Path, progress: &mut dyn FnMut(&
     if !confined(&jdk.join("bin/java"), &args, &ready, "4G", &log)?.status().map_err(io)?.success() { return Err(first("the plugins could not be read")); }
     cp.extend(jars_of(&ready)?);
     let mut args: Vec<String> = [
-        "-march=x86-64-v2", "--gc=serial", "--enable-url-protocols=http,https,jar", "-H:+UnlockExperimentalVMOptions", "-J-Xmx14g",
+        "-march=x86-64-v2", "--gc=serial", "--enable-url-protocols=http,https,jar", "-H:+UnlockExperimentalVMOptions", "-H:+AddAllCharsets", "-J-Xmx14g",
         "--add-opens=java.base/java.net=ALL-UNNAMED", "--add-opens=java.base/java.lang=ALL-UNNAMED",
     ].map(String::from).to_vec();
     args.push(format!("-O{}", std::env::var("PLUGIN_TRANSLATE_OPT").unwrap_or_else(|_| "1".into())));
