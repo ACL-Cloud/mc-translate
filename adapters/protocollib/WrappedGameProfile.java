@@ -10,12 +10,14 @@ import org.bukkit.entity.Player;
 
 public class WrappedGameProfile extends AbstractWrapper {
     public static final ReportType REPORT_INVALID_UUID=new ReportType("Invalid profile UUID");
+    private static final UUID EMPTY=new UUID(0,0);
     private final Multimap<String,WrappedSignedProperty> properties=ArrayListMultimap.create();
     public WrappedGameProfile(UUID id,String name) {
         super(GameProfile.class);
-        setHandle(new GameProfile(id,name,new PropertyMap(Multimaps.transformValues(properties,p->(Property)p.getHandle()))));
+        setHandle(new GameProfile(Objects.requireNonNullElse(id,EMPTY),Objects.toString(name,""),new PropertyMap(Multimaps.transformValues(properties,p->(Property)p.getHandle()))));
     }
-    public WrappedGameProfile(String id,String name) { this(UUID.fromString(id),name); }
+    public WrappedGameProfile(String id,String name) { this(parse(id),name); }
+    private static UUID parse(String id) { return id==null || id.isBlank() ? EMPTY : UUID.fromString(id); }
     public static WrappedGameProfile fromHandle(Object handle) {
         if (handle==null) return null;
         GameProfile profile=(GameProfile)handle;
@@ -38,11 +40,11 @@ public class WrappedGameProfile extends AbstractWrapper {
     public String getName() { return ((GameProfile)handle).name(); }
     public Multimap<String,WrappedSignedProperty> getProperties() { return properties; }
     public WrappedGameProfile withName(String name) { return copy(getUUID(),name); }
-    public WrappedGameProfile withId(String id) { return copy(UUID.fromString(id),getName()); }
+    public WrappedGameProfile withId(String id) { return copy(parse(id),getName()); }
     private WrappedGameProfile copy(UUID id,String name) {
         WrappedGameProfile result=new WrappedGameProfile(id,name); result.properties.putAll(properties); return result;
     }
-    public boolean isComplete() { return !getName().isBlank(); }
+    public boolean isComplete() { return !getUUID().equals(EMPTY) && !getName().isBlank(); }
     public boolean equals(Object o) { return o instanceof WrappedGameProfile p && getUUID().equals(p.getUUID()) && getName().equals(p.getName()); }
     public int hashCode() { return Objects.hash(getUUID(),getName()); }
     public String toString() { return getName()+" ("+getId()+")"; }

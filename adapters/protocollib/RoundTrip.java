@@ -37,6 +37,7 @@ public final class RoundTrip {
         NativePackages.initialize();
         for (var f:Frame.FORMATS) {
             var p=new PacketContainer(f.type());
+            p.getModifier().writeDefaults();
             if (f.type()==PacketType.Play.Server.ENTITY_EQUIPMENT)
                 p.getSlotStackPairLists().write(0,List.of(new Pair<>(EnumWrappers.ItemSlot.HEAD,null)));
             check(f.type(),encode(p));
@@ -44,7 +45,11 @@ public final class RoundTrip {
         tested.clear();
         var location=new org.bukkit.Location(null,12.25,-2,50,45,90);
         var speed=new org.bukkit.util.Vector(0.5,-1.25,4.75);
-        check(Server.SPAWN_ENTITY,Packets.add(329,UUID.randomUUID(),org.bukkit.entity.EntityType.PLAYER,location,180,4,speed));
+        UUID entityId=UUID.randomUUID();
+        var spawn=check(Server.SPAWN_ENTITY,Packets.add(329,entityId,org.bukkit.entity.EntityType.PLAYER,location,180,4,speed));
+        spawn.getEntityTypeModifier().write(0,org.bukkit.entity.EntityType.ARMOR_STAND);
+        if (!Arrays.equals(encode(spawn),Packets.add(329,entityId,org.bukkit.entity.EntityType.ARMOR_STAND,location,180,4,speed)))
+            throw new AssertionError("Spawn type");
         check(Server.ENTITY_STATUS,Packets.event(300,25));
         check(Server.ANIMATION,Packets.animate(400,4));
         check(Server.ENTITY_HEAD_ROTATION,Packets.head(303,170));
@@ -59,7 +64,11 @@ public final class RoundTrip {
         check(Server.SYSTEM_CHAT,Packets.chat(Component.text("hello"),true));
         if (!new SoundRef(8,null,null).name().getFullKey().equals("minecraft:ambient.cave")) throw new AssertionError();
         sample(Server.NAMED_SOUND_EFFECT,"78 8601 02 "+"00".repeat(12)+" 3f800000 40000000 0000000000000002");
-        sample(Server.ENTITY_EQUIPMENT,"69 8c02 80 00 05 00");
+        var equipment=check(Server.ENTITY_EQUIPMENT,HexFormat.of().parseHex("698c0280000500"));
+        var slots=equipment.getSlotStackPairLists().read(0);
+        if (slots.get(1).getFirst()!=EnumWrappers.ItemSlot.HEAD) throw new AssertionError();
+        equipment.getSlotStackPairLists().write(0,List.of(slots.get(1)));
+        if (!Arrays.equals(encode(equipment),HexFormat.of().parseHex("698c020500"))) throw new AssertionError();
         sample(Server.CLOSE_WINDOW,"12 8a01");
         sample(Server.CLEAR_TITLES,"0f 01");
         sample(Server.SET_ACTION_BAR_TEXT,"5a 0800026162");
@@ -139,8 +148,13 @@ public final class RoundTrip {
         if (!Arrays.equals(expected,encode(meta))) throw new AssertionError();
         meta.getDataValueCollectionModifier().write(0,watcher.toDataValueCollection());
         if (!Arrays.equals(expected,encode(meta))) throw new AssertionError();
-        check(PacketType.Play.Server.BLOCK_CHANGE,Packets.block(new org.bukkit.Location(null,-12,-30,345),753));
-        check(PacketType.Play.Server.SET_SLOT,Packets.slot(2,132,5,null));
+        var change=check(Server.BLOCK_CHANGE,Packets.block(new org.bukkit.Location(null,-12,-30,345),753));
+        change.getBlockPositionModifier().write(0,new BlockPosition(12,65,-40));
+        if (!Arrays.equals(encode(change),Packets.block(new org.bukkit.Location(null,12,65,-40),753))) throw new AssertionError();
+        var slot=check(Server.SET_SLOT,Packets.slot(2,132,5,null));
+        slot.getItemModifier().write(0,null);
+        slot.getIntegers().write(2,9);
+        if (!Arrays.equals(encode(slot),Packets.slot(2,132,9,null))) throw new AssertionError();
         check(PacketType.Play.Server.OPEN_WINDOW,Packets.screen(3,6,Component.text("Test")));
         UUID id=UUID.randomUUID();
         check(PacketType.Play.Server.ENTITY_METADATA,new Packets.Meta(1).profile(12,id,"Alex",List.of(),"skin",null,null,"slim").build());
@@ -150,6 +164,11 @@ public final class RoundTrip {
             var packet=check(PacketType.Play.Client.BLOCK_DIG,dig);
             if (action==3 && packet.getPlayerDigTypes().read(0)!=EnumWrappers.PlayerDigType.STOP_DESTROY_BLOCK) throw new AssertionError();
         }
+        var partial=new WrappedGameProfile((UUID)null,"Alex");
+        if (partial.isComplete()) throw new AssertionError();
+        partial.getProperties().put("textures",new WrappedSignedProperty("textures","value","signature"));
+        var complete=WrappedGameProfile.fromHandle(partial.withId(id.toString()).getHandle());
+        if (!complete.isComplete() || !complete.getProperties().get("textures").iterator().next().hasSignature()) throw new AssertionError();
         var profile=new Packets.Profile(id,"Alex",List.of(new Packets.Skin("textures","value","signature")),2,true,400,Component.text("A"),7,true);
         var info=check(PacketType.Play.Server.PLAYER_INFO,Packets.info(255,List.of(profile)));
         if (info.getPlayerInfoDataLists().read(1).get(0).getLatency()!=400) throw new AssertionError();
