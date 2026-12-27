@@ -30,6 +30,7 @@ def lines(d):
     for i, x in enumerate(a[m:]):
         for n, got in x['got'].items():
             # One message of several lines or several messages: the same on the screen.
+            if 'betterrtp' in d: got = [re.sub(r'\bx=-?\d+ y=-?\d+ z=-?\d+', 'x=N y=N z=N', l) for l in got] # places drawn at random
             seen = [y for l in got for y in (['CHAT ' + z for z in l[5:].split('\\n')] if l.startswith('CHAT ') else [l])]
             for l in dict.fromkeys(map(norm, seen)):
                 # Drawn again with nothing new on the screen: animations do it at their own pace.
