@@ -1,0 +1,3 @@
+needs com/nisovin/shopkeepers/compat/v26_4_R1/CompatProviderImpl
+drop com/nisovin/shopkeepers/compat/v26_4_R1/
+drop com/nisovin/shopkeepers/compat/v26_4_R1_paper/
