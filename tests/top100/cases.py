@@ -118,6 +118,7 @@ a say /vanish
 b say /list
 a say /vanish
 a say /broadcast hey
+c gamerule minecraft:keep_inventory true
 a say /suicide @2
 a release @2
 a say /back @5

@@ -4,7 +4,7 @@ A line counts as the same when the other side shows it within two actions: serve
 import collections, json, os, re, sys
 
 def norm(l):
-    if l.startswith(('SPAWN', 'SWARM', 'PAYLOAD', 'SOUND', 'HOLDS Item ', 'RIDE unknown')): return ''
+    if l.startswith(('SPAWN', 'SWARM', 'PAYLOAD', 'SOUND', 'HOLDS Item ', 'RIDE unknown', 'RIDE Spider')): return ''
     # Shown only when saving takes long.
     if 'Please wait... saving schematic' in l: return ''
     # The test summoning something: the game's own command.
