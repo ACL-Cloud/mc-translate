@@ -88,16 +88,19 @@ public interface Frame extends Packet<Object> {
         new Format(9,Client.CHAT,ServerboundChatPacket::new),
         new Format(7,Client.CHAT_COMMAND,ServerboundChatCommandPacket::new)
     );
+    Map<PacketType,Format> INDEX=FORMATS.stream().collect(java.util.stream.Collectors.toUnmodifiableMap(Format::type,f->f));
     static Format format(PacketType type) {
-        return FORMATS.stream().filter(f->f.type.equals(type)).findFirst().orElseThrow(()->new IllegalArgumentException(type.name()));
+        Format f=INDEX.get(type);
+        if (f==null) throw new IllegalArgumentException("Unmapped packet "+type.name());
+        return f;
     }
     static Frame decode(PacketType type,ByteBuf b) {
         Frame frame=format(type).factory.get();
-        frame.transfer(new Wire(b,true));
+        frame.transfer(new Wire(b,true,frame));
         if (b.isReadable()) throw new IllegalArgumentException("Unexpected trailing bytes");
         return frame;
     }
-    static void encode(Object frame,ByteBuf b) { ((Frame)frame).transfer(new Wire(b,false)); }
+    static void encode(Object frame,ByteBuf b) { ((Frame)frame).transfer(new Wire(b,false,(Frame)frame)); }
     static int wireId(PacketType t,Object handle) {
         if (handle instanceof ServerboundInteractPacket packet &&
             packet.action.getAction()==com.comphenix.protocol.wrappers.EnumWrappers.EntityUseAction.ATTACK) return 1;

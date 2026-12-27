@@ -120,7 +120,10 @@ public final class RoundTrip {
         watcher.setOptionalChatComponent(2,Optional.of(WrappedChatComponent.fromText("hey")),true);
         watcher.setBoolean(3,true,false);
         var meta=check(PacketType.Play.Server.ENTITY_METADATA,new Packets.Meta(222).bits(0,64).optional(2,Component.text("hey")).bool(3,true).build());
+        if (meta.getWatchableCollectionModifier().read(0).get(0).getIndex()!=0) throw new AssertionError();
         byte[] expected=encode(meta);
+        meta.getWatchableCollectionModifier().write(0,watcher.deepClone().getWatchableObjects());
+        if (!Arrays.equals(expected,encode(meta))) throw new AssertionError();
         meta.getDataValueCollectionModifier().write(0,watcher.toDataValueCollection());
         if (!Arrays.equals(expected,encode(meta))) throw new AssertionError();
         check(PacketType.Play.Server.BLOCK_CHANGE,Packets.block(new org.bukkit.Location(null,-12,-30,345),753));

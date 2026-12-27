@@ -74,6 +74,21 @@ public class PacketContainer extends AbstractStructure implements Serializable {
         return structureModifier.withType(com.comphenix.protocol.wrappers.nbt.NbtBase.class);
     }
     public StructureModifier<WrappedNumberFormat> getNumberFormats() { return getSpecificModifier(WrappedNumberFormat.class); }
+    public StructureModifier<List<WrappedWatchableObject>> getWatchableCollectionModifier() {
+        return structureModifier.withType(List.class,BukkitConverters.getListConverter(Converters.handle(
+            o->new WrappedDataValue(o.getIndex(),o.getWatcherObject().getSerializer(),o.getValue()),
+            v->{
+                WrappedDataValue data=(WrappedDataValue)v;
+                return new WrappedWatchableObject(new WrappedDataWatcher.WrappedDataWatcherObject(data.getIndex(),data.getSerializer()),data.getValue());
+            },WrappedWatchableObject.class)));
+    }
+    public StructureModifier<EnumWrappers.EntityUseAction> getEntityUseActions() {
+        return structureModifier.withType(WrappedEnumEntityUseAction.class,Converters.handle(a->switch(a) {
+            case ATTACK -> WrappedEnumEntityUseAction.attack();
+            case INTERACT -> WrappedEnumEntityUseAction.interact(EnumWrappers.Hand.MAIN_HAND);
+            case INTERACT_AT -> WrappedEnumEntityUseAction.interactAt(EnumWrappers.Hand.MAIN_HAND,new org.bukkit.util.Vector());
+        },o->((WrappedEnumEntityUseAction)o).getAction(),EnumWrappers.EntityUseAction.class));
+    }
     public int getId() { return Frame.wireId(type,handle); }
     public PacketType getType() { return type; }
     public PacketContainer shallowClone() {

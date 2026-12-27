@@ -80,18 +80,7 @@ class ServerboundSetCreativeModeSlotPacket implements Frame {
     public ItemStack item;
     public void transfer(Wire w) {
         slot=w.s((short)slot);
-        // Creative component payloads carry individual lengths, unlike normal stacks.
-        if (w.read) {
-            ByteBufView.requirePlain(w);
-        } else if (item!=null && item.hasItemMeta()) throw new IllegalArgumentException("Creative components require lengths");
-        item=w.item(item);
-    }
-    private static class ByteBufView {
-        static void requirePlain(Wire w) {
-            int start=w.b.readerIndex();
-            if (w.v(0)>0) { w.v(0); if (w.v(0)!=0) throw new IllegalArgumentException("Creative components require lengths"); }
-            w.b.readerIndex(start);
-        }
+        item=w.item(item,true);
     }
 }
 class ServerboundContainerClickPacket implements Frame {

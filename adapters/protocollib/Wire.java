@@ -7,12 +7,18 @@ import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import nativehost.Packets;
+import nativehost.Items;
+import org.bukkit.inventory.ItemStack;
 import net.kyori.adventure.text.Component;
 
 public class Wire {
     final ByteBuf b;
     final boolean read;
-    Wire(ByteBuf buffer, boolean read) { b=buffer; this.read=read; }
+    private final Frame frame;
+    private record StackBytes(ItemStack snapshot,byte[] data) {}
+    private static final Map<Frame,IdentityHashMap<ItemStack,StackBytes>> STACKS=Collections.synchronizedMap(new WeakHashMap<>());
+    Wire(ByteBuf buffer,boolean read) { this(buffer,read,null); }
+    Wire(ByteBuf buffer,boolean read,Frame frame) { b=buffer; this.read=read; this.frame=frame; }
 
     int v(int n) {
         if (read) {
@@ -34,12 +40,62 @@ public class Wire {
         if (n<0 || n>65536 || read && n>b.readableBytes()) throw new IllegalArgumentException("Invalid count");
         return n;
     }
-    org.bukkit.inventory.ItemStack item(org.bukkit.inventory.ItemStack item) {
+    ItemStack item(ItemStack item) { return item(item,false); }
+    ItemStack item(ItemStack item,boolean creative) {
         if (read) {
             if (b.getByte(b.readerIndex())==0) { b.skipBytes(1); return null; }
-            return nativehost.Items.read(b);
+            int start=b.readerIndex();
+            item=creative ? readCreative() : Items.read(b);
+            // Bukkit cannot represent every component. Keep the original bytes until this stack changes.
+            if (item!=null && frame!=null) STACKS.computeIfAbsent(frame,k->new IdentityHashMap<>())
+                .put(item,new StackBytes(item.clone(),ByteBufUtil.getBytes(b,start,b.readerIndex()-start)));
+            return item;
         }
-        Packets.writeItem(b,item); return item;
+        var originals=item==null ? null : STACKS.get(frame);
+        StackBytes original=originals==null ? null : originals.get(item);
+        if (original!=null && item.equals(original.snapshot)) b.writeBytes(original.data);
+        else if (creative && item!=null && !item.isEmpty()) writeCreative(item);
+        else Packets.writeItem(b,item);
+        return item;
+    }
+    private ItemStack readCreative() {
+        ByteBuf plain=Unpooled.buffer();
+        try {
+            Wire out=new Wire(plain,false);
+            out.v(v(0)); out.v(v(0));
+            int added=out.v(count(0)),removed=out.v(count(0));
+            if (added+removed>256) throw new IllegalArgumentException("Too many components");
+            for (int i=0;i<added;i++) {
+                out.v(v(0));
+                int length=v(0);
+                if (length<0 || length>b.readableBytes()) throw new IllegalArgumentException("Invalid component length");
+                plain.writeBytes(b,length);
+            }
+            for (int i=0;i<removed;i++) out.v(v(0));
+            ItemStack item=Items.read(plain);
+            if (plain.isReadable()) throw new IllegalArgumentException("Trailing item data");
+            return item;
+        } finally { plain.release(); }
+    }
+    private void writeCreative(ItemStack item) {
+        ByteBuf plain=Unpooled.buffer(),single=Unpooled.buffer();
+        try {
+            Packets.writeItem(plain,item);
+            Wire in=new Wire(plain,true),part=new Wire(single,false);
+            int amount=v(in.v(0)),id=v(in.v(0)),added=v(in.count(0));
+            v(in.count(0));
+            // Ask the bridge to measure one component with its own registry and codecs.
+            for (int i=0;i<added;i++) {
+                int component=v(in.v(0));
+                single.clear(); part.v(amount); part.v(id); part.v(1); part.v(0); part.v(component);
+                int header=single.writerIndex();
+                single.writeBytes(plain,plain.readerIndex(),plain.readableBytes());
+                Items.read(single);
+                int length=v(single.readerIndex()-header);
+                b.writeBytes(plain,length);
+            }
+            b.writeBytes(plain);
+        } finally { plain.release(); single.release(); }
     }
     BlockPosition pos(BlockPosition p) {
         long packed=l(read ? 0 : (long)p.getX()<<38 | ((long)p.getZ()&0x3ffffff)<<12 | p.getY()&4095);
