@@ -41,7 +41,7 @@ use std::{
 };
 
 /// Longest time an event may hold the server.
-const LIMIT: Duration = Duration::from_secs(5);
+const LIMIT: Duration = Duration::from_secs(20);
 /// First command handler id.
 const COMMANDS: u32 = 1000;
 
