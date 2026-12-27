@@ -233,7 +233,13 @@ public class NPlayer extends NView {
     @Override public boolean isOp() {
         if (!live || !connected) return false;
         long now = System.nanoTime();
-        if (now - opAsked > 50_000_000) { op = num("op") != 0; opAsked = now; }
+        if (now - opAsked > 50_000_000) {
+            boolean was = op;
+            op = num("op") != 0;
+            opAsked = now;
+            // Made or unmade an operator by the server: the rights that come with it follow.
+            if (op != was) recalculatePermissions();
+        }
         return op;
     }
     @Override public void setOp(boolean v) { if (live) { put("op", v ? 1 : 0); op = v; recalculatePermissions(); } }

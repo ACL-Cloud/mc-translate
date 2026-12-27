@@ -141,6 +141,7 @@ public final class Main {
 
     /** Hides the commands a player has no right to, like the reference server. */
     static void allow(NPlayer p) {
+        p.isOp();
         java.util.Map<String, Boolean> now = new java.util.HashMap<>();
         for (var e : Host.server.getCommandMap().getKnownCommands().entrySet()) {
             Command c = e.getValue();
@@ -239,6 +240,7 @@ public final class Main {
 
     /** A command its sender has no right to does not exist for him: the message is the one of the game. */
     private static boolean run(org.bukkit.command.CommandSender s, String line) {
+        if (s instanceof NPlayer p) p.isOp();
         if (Host.server.run(s, line)) return true;
         var red = net.kyori.adventure.text.format.NamedTextColor.RED;
         if (s != null) s.sendMessage(net.kyori.adventure.text.Component.empty().append(net.kyori.adventure.text.Component.translatable("command.unknown.command", red))
