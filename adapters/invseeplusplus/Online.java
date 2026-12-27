@@ -34,6 +34,13 @@ final class Online implements InvseePlatform, Listener {
     private void finish(Session s) {
         if (sessions.remove(s.viewer.getUniqueId(),s)) s.menu.close();
     }
+    @EventHandler public void disable(org.bukkit.event.server.PluginDisableEvent e) {
+        if (e.getPlugin()!=plugin) return;
+        for (var s : List.copyOf(sessions.values())) {
+            finish(s);
+            if (s.viewer.getOpenInventory().getTopInventory()==s.mirror.display) s.viewer.closeInventory();
+        }
+    }
     @EventHandler public void quit(PlayerQuitEvent e) {
         for (var s : List.copyOf(sessions.values())) {
             if (s.viewer == e.getPlayer()) finish(s);
