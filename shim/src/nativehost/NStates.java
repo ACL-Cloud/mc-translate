@@ -91,10 +91,7 @@ final class NStates {
         var spawner=new CreatureSpawnerStateMock(at) {
             @Override public boolean update(boolean force,boolean physics) { return save(this,force,physics); }
         };
-        if(child(child(nbt,"SpawnData"),"entity").get("id") instanceof String id) {
-            EntityType type=Registry.ENTITY_TYPE.get(NamespacedKey.fromString(id));
-            if(type!=null) spawner.setSpawnedType(type);
-        }
+        org.mockbukkit.mockbukkit.inventory.data.Special.spawner(nbt,spawner);
         return spawner;
     }
     private boolean save(BlockState state,boolean force,boolean physics) {
@@ -104,8 +101,7 @@ final class NStates {
             boolean legacy=face.get("messages") instanceof List<?> l && !l.isEmpty() && l.getFirst() instanceof String s && (s.startsWith("{") || s.startsWith("\""));
             face.put("messages",sign.getSide(side).lines().stream().map(c->legacy?json(c):component(c)).toList());
         }
-        if(state instanceof CreatureSpawner spawner && spawner.getSpawnedType()!=null)
-            child(child(nbt,"SpawnData"),"entity").put("id",spawner.getSpawnedType().getKey().toString());
+        if(state instanceof CreatureSpawner spawner) org.mockbukkit.mockbukkit.inventory.data.Special.spawner(spawner,nbt);
         if(state instanceof Skull skull) {
             var profile=skull.getPlayerProfile();
             if(profile==null) nbt.remove("profile");

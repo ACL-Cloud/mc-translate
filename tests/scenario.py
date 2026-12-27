@@ -122,9 +122,9 @@ try:
         if act == 'mark':
             t = time.time()
             def spent(): return [[int(x) for x in l.split()[1:9]] for l in open('/proc/stat') if re.match(r'cpu([4-9]|1[01]) ', l)]
-            while time.time() - t < 150:
+            while time.time() - t < 40:
                 a = spent(); time.sleep(2); b = [[y - x for x, y in zip(*r)] for r in zip(a, spent())]
-                if sum(r[3] + r[4] for r in b) > .45 * sum(map(sum, b)): break
+                if sum(r[3] + r[4] for r in b) > .3 * sum(map(sum, b)): break
         if os.environ.get('SYNC') and act != 'quit': sync(n)
         got = {n: [l for l in b.lines[before.get(n, 0):] if not l.startswith(('>', 'STAT')) and '~sync' not in l] for n, b in bots.items()}
         if act == 'ping': got['list'] = shown

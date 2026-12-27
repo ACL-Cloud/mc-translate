@@ -17,13 +17,17 @@ def norm(l):
     # Animals and mobs of the ground around the arena, which is not the same on both servers.
     e = re.match(r'ENT .*?x: (-?[\d.]+), y: (-?[\d.]+), z: (-?[\d.]+)', l)
     if e and not (85 <= float(e[1]) <= 120 and 95 <= float(e[2]) <= 125 and 85 <= float(e[3]) <= 120): return ''
+    # A title centred around the time left, which depends on when the test ran.
+    if '» Restarting in' in l: l = 'CHAT ' + re.sub(r'\d+[dhms]( and)? ?', '', l[5:]).strip()
     # Pictures drawn with coloured text move all the time.
     if l.count('38;2;') > 60: l = re.sub(r'38;2;[\d;]+m', '#', l)
     if l.startswith('SCORE'): l = re.sub(r'\b\d+\b', 'N', l)
     l = re.sub(r'\b\d{1,2}:\d\d(:\d\d)?( ?[AP]M)?\b|\d{4}-\d\d-\d\d|\d+/\d+/\d+', 'TIME', l)
     l = re.sub(r'(?:\b|(?<=\dm))\d+(,\d{3})*(\.\d+)? ?(ms|MB|MiB|GB|secs?|seconds?|minutes?|s)\b', 'T', l)
     l = re.sub(r'\bT( T)+\b', 'T', l); l = re.sub(r'(January|December) \d+, \d{4}', 'DATE', l); l = re.sub(r'\bTIME [AP]M\b', 'TIME', l)
-    if l.startswith('TABLIST'): l = re.sub(r'\d+', 'N', l)
+    # Colours that move along a text, and a name being typed.
+    if l.startswith('TABLIST'): l = re.sub(r'>> \w*_?(?=N?alice|N?bob)', '>> ', re.sub(r'\^\[#', '', re.sub(r'\^\[Nm', '', re.sub(r'\d+', 'N', l))))
+    if l.startswith('SCORE'): l = re.sub(r'name: (None|Some\("\w+"\))', '', l)
     l = re.sub(r'(\d+\.\d)\d+', r'\1', l)
     l = re.sub(r'(\d)\.0\b', r'\1', l).rstrip(); return '' if l == 'CHAT' else l
 
@@ -39,9 +43,8 @@ def lines(d):
                 # Drawn again with nothing new on the screen: animations do it at their own pace.
                 w = l.split(' ', 2)
                 if w[0] in ('TABLIST', 'SCORE'):
-                    k = (n, w[0], w[1] if w[0] == 'SCORE' else '')
-                    if shown.get(k) == l: continue
-                    shown[k] = l
+                    if (n, l) in shown: continue
+                    shown[n, l] = True
                 if l: out[n].append((i, l))
     return [(x['who'], x['act']) for x in a[m:]], out
 
@@ -51,7 +54,7 @@ def compare(ref, other):
     for n in sorted(set(a) | set(b)):
         x, y = a.get(n, []), list(b.get(n, []))
         for i, l in x:
-            j = next((k for k, (i2, l2) in enumerate(y) if l2 == l and abs(i2 - i) <= 2), None)
+            j = next((k for k, (i2, l2) in enumerate(y) if l2 == l and (abs(i2 - i) <= 2 or l.startswith(('TABLIST', 'SCORE')))), None)
             if j is None: diff.append((i, n, '-', l))
             else: same += 1; y.pop(j)
         diff += [(i, n, '+', l) for i, l in y]

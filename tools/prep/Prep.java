@@ -216,7 +216,7 @@ public final class Prep {
                             super.visitInsn(Opcodes.POP); super.visitLdcInsn(p.presents[2]);
                             super.visitMethodInsn(Opcodes.INVOKESTATIC, "nativehost/Legacy", "build", "(Ljava/lang/String;)Lio/papermc/paper/ServerBuildInfo;", false);
                         }
-                        if (which >= 0) { super.visitInsn(Opcodes.POP); super.visitLdcInsn(which == 2 ? p.presents[1] + " (MC: " + p.presents[0] + ")" : p.presents[which]); }
+                        if (which >= 0) { super.visitInsn(Opcodes.POP); super.visitLdcInsn(which == 2 ? p.presents[p.presents.length - 1] + " (MC: " + p.presents[0] + ")" : p.presents[which]); }
                     }
                 };
             }

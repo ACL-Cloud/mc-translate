@@ -22,11 +22,20 @@ public class NBlock extends BlockMock {
         this.z = z;
     }
 
-    private String state() { return world == null ? "minecraft:air" : Blocks.text(Blocks.at(world.getName(), x, y, z)); }
+    /** The block being placed: plugins see it in the world before the server has put it there. */
+    record Placing(NBlock at, String state) {}
+    static Placing placing;
+
+    private String state() {
+        Placing p = placing;
+        if (p != null && p.at.equals(this) && Host.server.isPrimaryThread()) return p.state;
+        return world == null ? "minecraft:air" : Blocks.text(Blocks.at(world.getName(), x, y, z));
+    }
 
     private void put(String text, boolean physics) {
         int id = Blocks.id(text);
         if (id < 0) throw new IllegalArgumentException("Unknown block " + text);
+        if (placing != null && placing.at.equals(this)) placing = null;
         Blocks.set(world.getName(), x, y, z, id, physics);
     }
 

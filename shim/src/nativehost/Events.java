@@ -392,8 +392,9 @@ public final class Events {
             case "place" -> {
                 NPlayer p = s.player(a.get(0));
                 NBlock at = block(a, 1);
-                BlockPlaceEvent e = new BlockPlaceEvent(new Placed(at, (String) a.get(5)), at.getState(), at, p.getInventory().getItemInMainHand(), p, true, EquipmentSlot.HAND);
-                fire(e);
+                BlockPlaceEvent e = new BlockPlaceEvent(at, at.getState(), at, p.getInventory().getItemInMainHand(), p, true, EquipmentSlot.HAND);
+                NBlock.placing = new NBlock.Placing(at, (String) a.get(5));
+                try { fire(e); } finally { NBlock.placing = null; }
                 return Arrays.asList(e.isCancelled() || !e.canBuild());
             }
             case "teleport", "move" -> {
@@ -465,18 +466,6 @@ public final class Events {
 
     private static NBlock block(List<Object> a, int at) {
         return new org.bukkit.craftbukkit.block.CraftBlock((NWorld) Host.server.getWorld((String) a.get(at)), i(a.get(at + 1)), i(a.get(at + 2)), i(a.get(at + 3)));
-    }
-
-    /** The block of a place event: the server has not written it yet, plugins must see the new type. */
-    private static final class Placed extends org.mockbukkit.mockbukkit.block.BlockMock {
-        private final NBlock at;
-        Placed(NBlock at, String state) {
-            super(java.util.Objects.requireNonNullElse(Material.matchMaterial(state), Material.AIR), at.getLocation());
-            this.at = at;
-        }
-        @Override public Location getLocation() { return at.getLocation(); }
-        @Override public boolean equals(Object o) { return at.equals(o); }
-        @Override public int hashCode() { return at.hashCode(); }
     }
 
     /** null: refused. [message, null]: normal chat. [message, texts by player, console text]: format made by a plugin. */
