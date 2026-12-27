@@ -18,7 +18,7 @@ def norm(l):
     if l.count('38;2;') > 60: l = re.sub(r'38;2;[\d;]+m', '#', l)
     if l.startswith('SCORE'): l = re.sub(r'\b\d+\b', 'N', l)
     l = re.sub(r'\b\d{1,2}:\d\d(:\d\d)?( ?[AP]M)?\b|\d{4}-\d\d-\d\d|\d+/\d+/\d+', 'TIME', l)
-    l = re.sub(r'\b\d+(\.\d+)? ?(ms|MB|MiB|GB|secs?|seconds?|minutes?|s)\b', 'T', l)
+    l = re.sub(r'(?:\b|(?<=\dm))\d+(,\d{3})*(\.\d+)? ?(ms|MB|MiB|GB|secs?|seconds?|minutes?|s)\b', 'T', l)
     l = re.sub(r'\bT( T)+\b', 'T', l); l = re.sub(r'(January|December) \d+, \d{4}', 'DATE', l); l = re.sub(r'\bTIME [AP]M\b', 'TIME', l)
     if l.startswith('TABLIST'): l = re.sub(r'\d+', 'N', l)
     l = re.sub(r'(\d+\.\d)\d+', r'\1', l)
