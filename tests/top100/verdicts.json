@@ -80,9 +80,9 @@
   ""
  ],
  "mycommand": [
-  "passe",
-  "Programme natif, 27/12 08:26 UTC : 9 actions de robots, 58 résultats identiques à Paper, 0 différence, 476 Mio au total.",
-  ""
+  "partiel",
+  "Aide et rechargement identiques à Paper en natif ; aucune commande personnalisée n'est jouée dans l'essai.",
+  "Essai plus complet à faire."
  ],
  "griefprevention-legacy": [
   "passe",
@@ -95,9 +95,9 @@
   "Essai plus complet à faire."
  ],
  "ajleaderboards": [
-  "passe",
-  "Programme natif, 27/12 08:27 UTC : 8 actions de robots, 28 résultats identiques à Paper, 0 différence, 505 Mio au total.",
-  ""
+  "partiel",
+  "Commandes identiques à Paper en natif ; aucun classement n'est créé dans l'essai (valeur refusée des deux côtés).",
+  "Essai plus complet à faire."
  ],
  "fancyholograms": [
   "passe",
@@ -150,9 +150,9 @@
   ""
  ],
  "advancedportals": [
-  "passe",
-  "Programme natif, 27/12 10:08 UTC : 15 actions de robots, 19 résultats identiques à Paper, 0 différence, 491 Mio au total.",
-  ""
+  "partiel",
+  "Création d'une destination et d'un portail identiques à Paper en natif ; le passage dans le portail ne téléporte pas dans l'essai, des deux côtés.",
+  "Essai plus complet à faire."
  ],
  "imageframe": [
   "partiel",
@@ -240,9 +240,9 @@
   ""
  ],
  "multiverse-portals": [
-  "passe",
-  "Programme natif, 27/12 14:04 UTC : 14 actions de robots, 16 résultats identiques à Paper, 0 différence, 442 Mio au total.",
-  ""
+  "partiel",
+  "Commandes identiques à Paper en natif ; aucun portail n'est créé dans l'essai (sélection refusée des deux côtés).",
+  "Essai plus complet à faire."
  ],
  "essentialsxprotect": [
   "passe",
