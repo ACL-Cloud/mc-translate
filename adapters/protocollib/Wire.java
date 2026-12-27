@@ -34,6 +34,31 @@ public class Wire {
         if (n<0 || n>65536 || read && n>b.readableBytes()) throw new IllegalArgumentException("Invalid count");
         return n;
     }
+    org.bukkit.inventory.ItemStack item(org.bukkit.inventory.ItemStack item) {
+        if (read) {
+            if (b.getByte(b.readerIndex())==0) { b.skipBytes(1); return null; }
+            return nativehost.Items.read(b);
+        }
+        Packets.writeItem(b,item); return item;
+    }
+    BlockPosition pos(BlockPosition p) {
+        long packed=l(read ? 0 : (long)p.getX()<<38 | ((long)p.getZ()&0x3ffffff)<<12 | p.getY()&4095);
+        return read ? new BlockPosition((int)(packed>>38),(int)(packed<<52>>52),(int)(packed<<26>>38)) : p;
+    }
+    WrappedBlockData block(WrappedBlockData data) {
+        if (read) return WrappedBlockData.fromHandle(new net.minecraft.world.level.block.state.BlockState(v(0)));
+        v(data==null ? 0 : ((net.minecraft.world.level.block.state.BlockState)data.getHandle()).id()); return data;
+    }
+    long variableLong(long value) {
+        long result=0;
+        for (int i=0;i<70;i+=7) {
+            int next=u((int)(value&127) | ((value & ~127L)!=0 ? 128 : 0));
+            result|=(long)(next&127)<<i;
+            if (next<128) return result;
+            value>>>=7;
+        }
+        throw new IllegalArgumentException("Invalid VarLong");
+    }
     byte octet(byte x) { if (read) return b.readByte(); b.writeByte(x); return x; }
     int u(int x) { return octet((byte)x)&255; }
     boolean flag(boolean x) { if (read) return b.readBoolean(); b.writeBoolean(x); return x; }

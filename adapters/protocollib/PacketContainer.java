@@ -38,6 +38,13 @@ public class PacketContainer extends AbstractStructure implements Serializable {
     public StructureModifier<List<Integer>> getIntLists() { return structureModifier.withType(List.class); }
     public StructureModifier<org.bukkit.util.Vector> getVectors() { return structureModifier.withType(org.bukkit.util.Vector.class); }
     public StructureModifier<org.bukkit.entity.EntityType> getEntityTypeModifier() { return structureModifier.withType(org.bukkit.entity.EntityType.class); }
+
+    public StructureModifier<List<WrappedDataValue>> getDataValueCollectionModifier() { return structureModifier.withType(List.class); }
+    public StructureModifier<List<Pair<EnumWrappers.ItemSlot,org.bukkit.inventory.ItemStack>>> getSlotStackPairLists() { return structureModifier.withType(List.class); }
+    public StructureModifier<org.bukkit.inventory.ItemStack> getItemModifier() { return structureModifier.withType(org.bukkit.inventory.ItemStack.class); }
+    public StructureModifier<List<org.bukkit.inventory.ItemStack>> getItemListModifier() { return structureModifier.withType(List.class); }
+    public StructureModifier<BlockPosition> getBlockPositionModifier() { return structureModifier.withType(BlockPosition.class); }
+    public StructureModifier<WrappedBlockData> getBlockData() { return structureModifier.withType(WrappedBlockData.class); }
     public int getId() { return Frame.format(type).id(); }
     public PacketType getType() { return type; }
     public PacketContainer shallowClone() {

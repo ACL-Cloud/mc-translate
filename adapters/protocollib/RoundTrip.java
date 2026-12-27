@@ -3,7 +3,7 @@ package net.minecraft.network.protocol.game;
 import com.comphenix.protocol.PacketType;
 import com.comphenix.protocol.events.PacketContainer;
 import com.comphenix.protocol.utility.*;
-import com.comphenix.protocol.wrappers.WrappedChatComponent;
+import com.comphenix.protocol.wrappers.*;
 import io.netty.buffer.*;
 import java.util.*;
 import nativehost.Packets;
@@ -29,7 +29,23 @@ public final class RoundTrip {
         // No CraftServer exists in the standalone test.
         var root=MinecraftReflection.class.getDeclaredField("MINECRAFT_FULL_PACKAGE");
         root.setAccessible(true); root.set(null,"net.minecraft");
-        for (var f:Frame.FORMATS) check(f.type(),encode(new PacketContainer(f.type())));
+        for (var f:Frame.FORMATS) {
+            var p=new PacketContainer(f.type());
+            if (f.type()==PacketType.Play.Server.ENTITY_EQUIPMENT)
+                p.getSlotStackPairLists().write(0,List.of(new Pair<>(EnumWrappers.ItemSlot.HEAD,null)));
+            check(f.type(),encode(p));
+        }
+        var watcher=new WrappedDataWatcher();
+        watcher.setByte(0,(byte)64,true);
+        watcher.setOptionalChatComponent(2,Optional.of(WrappedChatComponent.fromText("hey")),true);
+        watcher.setBoolean(3,true,false);
+        var meta=check(PacketType.Play.Server.ENTITY_METADATA,new Packets.Meta(222).bits(0,64).optional(2,Component.text("hey")).bool(3,true).build());
+        byte[] expected=encode(meta);
+        meta.getDataValueCollectionModifier().write(0,watcher.toDataValueCollection());
+        if (!Arrays.equals(expected,encode(meta))) throw new AssertionError();
+        check(PacketType.Play.Server.BLOCK_CHANGE,Packets.block(new org.bukkit.Location(null,-12,-30,345),753));
+        check(PacketType.Play.Server.SET_SLOT,Packets.slot(2,132,5,null));
+        check(PacketType.Play.Server.OPEN_WINDOW,Packets.screen(3,6,Component.text("Test")));
         UUID id=UUID.randomUUID();
         var profile=new Packets.Profile(id,"Alex",List.of(new Packets.Skin("textures","value","signature")),2,true,400,Component.text("A"),7,true);
         var info=check(PacketType.Play.Server.PLAYER_INFO,Packets.info(255,List.of(profile)));
