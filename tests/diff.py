@@ -100,6 +100,8 @@ def lines(d):
             if 'viaversion' in d: got = [re.sub(r'(dump\.viaversion\.com/)\w+', r'\1ID', l) for l in got] # an address of its own for each report
             if '/gsit' in d and n != 'alice': got = [l for l in got if l != 'RIDE ArmorStand 0'] # the seat goes away in the same instant: nothing to see
             if 'libsdisguises' in d: got = [re.sub(r'^CHAT (?=.*Currently disguised)', 'ACTIONBAR ', re.sub(r'(§L§D|\\u00a7L\\u00a7D)(?:(?:§|\\u00a7)\w)+', r'\1ID', l)) for l in got] # the same, and hidden names drawn at random
+            if 'viabackwards' in d or 'viarewind' in d: # entity number; place of the first entry, drawn at random; the same sentence sent whole or in parts
+                got = [re.sub(r"^CHAT chat\.type\.text\['(\w+)', '(.*)'\]$", r"CHAT %s['<\1> \2']", re.sub(r'^(JOIN) \d+', r'\1', re.sub(r'^POS \[-?\d\.\d, .*', 'POS at the start', l))) for l in got]
             if 'betterrtp' in d: got = [re.sub(r'^SUBTITLE x=.*', 'SUBTITLE the place, drawn at random', l) for l in got]
             if 'clickvillagers' in d: got = [re.sub(r'^CHAT (?=.*picked up a villager)', 'ACTIONBAR ', l) for l in got] # the same
             if 'auraskills' in d: got = [re.sub(r'^CHAT (?=.*❤.* Mana)', 'ACTIONBAR ', l) for l in got] # above the hotbar for the player: the original server may send it as a chat message marked so, which the robot does not tell apart
@@ -108,6 +110,7 @@ def lines(d):
             if 'npc-plugin' in d: # hidden team names drawn at random; a name shown empty and filled in the same instant
                 got = [re.sub(r'\["(?:(?:§|\\u00a7)\w)+"\]', '["ID"]', l) for l in got if not (re.fullmatch(r'LISTED \S+ ', l) and any(o.startswith(l) and o != l for o in got))]
             if 'lagfixer' in d: got = [re.sub(r'(?<=\dm)(?!0(\.0)?\^)\d+(\.\d+)?', 'N', l) if re.search('Tps|Mspt|Memory|Cpu', l) else l for l in got] # load of the machine
+            if 'netherportals' in d: got = [re.sub(r'^(POS Ok\(Vec3 \{).*?(\}.*other)', r'\1 N \2', l) for l in got] # the portal made at the other end
             if 'multiverse' in d: got = [re.sub(r'^(POS .*x: 0.5, y: )[\d.]+(.*overworld)', r'\1N\2', l) for l in got] # the tree that stands at the first point of the world
             seen = [y for l in got for y in (['CHAT ' + z for z in l[5:].split('\\n')] if l.startswith('CHAT ') else [l])]
             for l in dict.fromkeys(map(norm, seen)):

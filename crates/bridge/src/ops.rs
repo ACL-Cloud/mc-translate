@@ -230,6 +230,7 @@ pub fn exec(op: &str, a: &[V]) -> R {
         "packets" => crate::packets::enable(),
         "net.versions" => crate::packets::versions(arg(0).list()),
         "p.conn" => return Ok((player(id)?.as_java().ok_or("not a Java client")?.get_connection_id() as i64).into()),
+        "c.receive" => if let (Some(j), Some((n, b))) = (crate::packets::owner(arg(0).int()), crate::packets::split(arg(1).bytes())) { j.receive_raw_packet(n, b); },
         "c.send" => if let (Some(j), Some((n, b))) = (crate::packets::owner(arg(0).int()), crate::packets::split(arg(1).bytes())) { j.send_raw_packet(n, b); },
         "c.close" => if let Some(j) = crate::packets::owner(arg(0).int()) {
             j.kick(JavaKickOptions { reason: TextComponent::text("Disconnected"), log_to_console: false, teardown_policy: SocketTeardownPolicy::Graceful });

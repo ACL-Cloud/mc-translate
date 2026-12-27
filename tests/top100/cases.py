@@ -691,7 +691,14 @@ c mvnp link nether world world_nether @2
 a say /mvnp show
 a say /mvnp unlink nether world
 a say /mvnp linktp nether world world_nether
-c mvnp show''',
+c mvnp show
+c mv create other NORMAL -t FLAT @8
+c mvnp link nether world other @2
+c fill 104 99 104 107 104 104 minecraft:obsidian
+c fill 105 100 104 106 103 104 minecraft:nether_portal[axis=x]
+c tp alice0 105.5 100 104.5 @12
+a pos
+a block 105 100 104''',
 'voidgen': '''c plugins
 a say /version VoidGen
 a say /voidgen''',
