@@ -56,7 +56,7 @@ public class ClientboundSetEntityDataPacket implements Frame {
                 int n=w.v(inner==null ? 0 : 1+(Integer)inner);
                 yield n==0 ? Optional.empty() : Optional.of(n-1);
             }
-            case 20 -> w.v(r ? 0 : x instanceof Enum<?> e ? e.ordinal() : (Integer)x);
+            case 20 -> EnumWrappers.EntityPose.fromNms(w.v(r ? 0 : x instanceof Enum<?> e ? e.ordinal() : (Integer)x));
             case 39 -> {
                 Vector3f a=r ? new Vector3f() : (Vector3f)x;
                 yield new Vector3f(w.f(a.x),w.f(a.y),w.f(a.z));

@@ -48,6 +48,7 @@ public final class RoundTrip {
         check(PacketType.Play.Server.NAMED_SOUND_EFFECT,Packets.sound("minecraft:ambient.cave",2,new org.bukkit.Location(null,4,5,6),1,0.5f,42));
         check(PacketType.Play.Server.COMMANDS,new byte[]{17,2,0,1,1,2,0,1,97,24,1,0,0,0,10,0});
         var watcher=new WrappedDataWatcher();
+        check(PacketType.Play.Server.ENTITY_METADATA,new Packets.Meta(344).pose(6,5).longValue(9,123456789012L).vector(12,1,2,-3).build());
         watcher.setByte(0,(byte)64,true);
         watcher.setOptionalChatComponent(2,Optional.of(WrappedChatComponent.fromText("hey")),true);
         watcher.setBoolean(3,true,false);
