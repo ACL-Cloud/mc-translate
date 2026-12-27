@@ -186,7 +186,7 @@ public final class Net {
     private static Object answer(boolean in, List<Object> a, byte[] b, Passed p) {
         List<byte[]> out = p.out;
         if (DEBUG && !p.answers.isEmpty()) System.err.println("net answers " + p.answers.stream().map(x -> x[0] + " length " + x.length).toList());
-        if (DEBUG && (a.get(1) == null || out.size() != 1 || out.get(0)[0] != b[0] || out.get(0).length != b.length)) System.err.println("net " + (in ? "in " : "out ") + a.get(3) + " id " + b[0] + " length " + b.length + " became " + out.size());
+        if (DEBUG && (a.get(1) == null || out.size() != 1 || out.get(0)[0] != b[0] || out.get(0).length != b.length)) System.err.println("net " + (in ? "in " : "out ") + a.get(3) + " id " + b[0] + " length " + b.length + " became " + out.size() + (in ? " " + out.stream().map(x -> java.util.HexFormat.of().formatHex(x, 0, Math.min(60, x.length))).toList() : ""));
         if (p.answers.isEmpty() && out.size() == 1 && java.util.Arrays.equals(out.get(0), b)) return true;
         if (p.answers.isEmpty()) return out.isEmpty() ? null : out;
         // An answer is a packet in a list of its own.
@@ -278,7 +278,10 @@ public final class Net {
                         if (out != null && out.early) (out.in ? out.out : out.answers).add(bytes(b));
                         // Of a player in game the server takes one packet for one: the others follow.
                         else if (out != null && out.in && out.out.isEmpty()) out.out.add(bytes(b));
-                        else if (!gone) Host.cast("c.receive", id, bytes(b));
+                        else if (!gone) {
+                            if (DEBUG) System.err.println("net to the server " + java.util.HexFormat.of().formatHex(bytes(b)));
+                            Host.cast("c.receive", id, bytes(b));
+                        }
                     }
                 })
                 .addLast("prepender", new ChannelOutboundHandlerAdapter())

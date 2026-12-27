@@ -21,6 +21,32 @@ public final class Lambdas {
         return new ConstantCallSite(h.asCollector(Object[].class, factory.parameterCount()).asType(factory));
     }
 
+    /**
+     * MethodHandles.insertArguments. Plugins write final static fields with Unsafe and give the class as the place of its fields,
+     * which holds in the usual JVM only: a compiled program keeps them elsewhere, and writing into the class stops it.
+     */
+    public static MethodHandle insertArguments(MethodHandle h, int at, Object... values) {
+        if (System.getProperty("org.graalvm.nativeimage.imagecode") != null && values.length >= 2 && values[0] instanceof Class<?> && values[1] instanceof Long
+            && h.type().parameterCount() == at + 3 && h.type().parameterType(at) == Object.class && h.type().parameterType(at + 1) == long.class) {
+            values = values.clone();
+            values[0] = Statics.base(h.type().parameterType(at + 2).isPrimitive());
+        }
+        return MethodHandles.insertArguments(h, at, values);
+    }
+
+    private static final class Statics {
+        static Object object = "";
+        static int primitive = 1;
+        @SuppressWarnings({"deprecation", "removal"})
+        static Object base(boolean primitive) {
+            try {
+                var f = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
+                f.setAccessible(true);
+                return ((sun.misc.Unsafe) f.get(null)).staticFieldBase(primitive ? Statics.class.getDeclaredField("primitive") : Statics.class.getDeclaredField("object"));
+            } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
+        }
+    }
+
     @SuppressWarnings("unused")
     private static Object make(Class<?> type, String name, MethodHandle impl, Object[] kept) {
         if (type == Function.class) return (Function<Object, Object>) a -> call(impl, kept, a);

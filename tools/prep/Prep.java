@@ -67,6 +67,10 @@ public final class Prep {
             if (n.endsWith(".class")) {
                 String c;
                 try { c = new ClassReader(patch(b)).getClassName(); } catch (RuntimeException x) { return; }
+                // The compiler of an old JDK, packed by mistake: the JVM takes its own first, and nothing here compiles.
+                if (c.startsWith("com/sun/tools/") || c.startsWith("com/sun/source/") || c.startsWith("jdk/")) return;
+                var own = ClassLoader.getSystemResource(c + ".class");
+                if (own != null && own.getProtocol().equals("jrt")) return;
                 if (!n.equals(c + ".class") || v < version.getOrDefault(c, -1) || v == 0 && p.classes.containsKey(c)) return;
                 version.put(c, v);
                 p.classes.put(c, patch(b));
@@ -192,6 +196,7 @@ public final class Prep {
                         }
                         if (op == Opcodes.INVOKESTATIC && o.equals("java/lang/reflect/Proxy") && n.equals("newProxyInstance")) { super.visitMethodInsn(op, L, n, d, false); return; }
                         if (op == Opcodes.INVOKESTATIC && o.equals("java/lang/invoke/LambdaMetafactory") && n.equals("metafactory")) o = "nativehost/Lambdas";
+                        if (op == Opcodes.INVOKESTATIC && o.equals("java/lang/invoke/MethodHandles") && n.equals("insertArguments")) o = "nativehost/Lambdas";
                         if (op == Opcodes.INVOKESTATIC && o.equals("java/util/ResourceBundle") && n.equals("getBundle") && !d.contains("Module")) {
                             if (!d.contains("ClassLoader")) { super.visitLdcInsn(Type.getObjectType(self)); d = d.replace(")", "Ljava/lang/Class;)"); }
                             super.visitMethodInsn(op, L, n, d, false);

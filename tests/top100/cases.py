@@ -352,7 +352,8 @@ a say //undo 1 @3
 a say //schem save test @3
 a say //schem list @2
 a say /fawe version''',
-'coreprotect': '''b mine 102 99 100 @12
+'coreprotect': '''b sleep 10 @10
+b mine 102 99 100 @12
 b block 102 99 100
 c give bob0 dirt 5
 b say hello
