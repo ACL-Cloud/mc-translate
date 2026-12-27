@@ -81,6 +81,8 @@ public class NWorld extends WorldMock {
     private Integer ground;
     @Override public Location getSpawnLocation() {
         Location l = place(Host.call("w.spawn", name));
+        // A block, not its middle.
+        l.setX(l.getBlockX()); l.setZ(l.getBlockZ());
         if (l.getY() != UNKNOWN_SPAWN) return l;
         if (ground == null) {
             int x = l.getBlockX(), z = l.getBlockZ(), y = getHighestBlockYAt(l) + 1;
