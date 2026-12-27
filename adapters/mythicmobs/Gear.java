@@ -87,9 +87,29 @@ public final class Gear implements VolatileItemHandler {
     }
     public ItemStack setCanPlaceOn(ItemStack item,Collection<Material> allowed) { return restrictions(item,"can_place_on",allowed); }
     public ItemStack setCanBreak(ItemStack item,Collection<Material> allowed) { return restrictions(item,"can_break",allowed); }
-    public void setCompostableComponent(ItemStack item,String layers) { component(item,"compostable",Map.of("composting_chance",Float.parseFloat(layers))); }
-    public void setCookingFuelComponent(ItemStack item,String time,String speed) { component(item,"cooking_fuel",Map.of("burn_time",Integer.parseInt(time),"speed_multiplier",Float.parseFloat(speed))); }
-    public void setBrewingFuelComponent(ItemStack item,String uses,String speed) { component(item,"brewing_fuel",Map.of("uses",Integer.parseInt(uses),"speed_multiplier",Float.parseFloat(speed))); }
+    private static Object number(String s,boolean integer) {
+        if (s==null || s.isBlank()) return null;
+        try {
+            if (integer) return Integer.valueOf(s);
+            float value=Float.parseFloat(s);
+            return Float.isFinite(value)?value:null;
+        } catch (NumberFormatException ignored) {
+            var key=NamespacedKey.fromString(s);
+            return key==null?null:key.toString();
+        }
+    }
+    private void fuel(ItemStack item,String type,String field,String count,String speed) {
+        var data=new LinkedHashMap<String,Object>();
+        if (getComponentData(item).get("minecraft:"+type) instanceof Map<?,?> old) old.forEach((k,v) -> data.put(k.toString(),v));
+        var units=number(count,true);
+        var factor=number(speed,false);
+        if (units!=null) data.put(field,units);
+        if (factor!=null) data.put("speed_multiplier",factor);
+        if (data.containsKey(field)) component(item,type,data);
+    }
+    public void setCompostableComponent(ItemStack item,String layers) { fuel(item,"compostable","layers",layers,null); }
+    public void setCookingFuelComponent(ItemStack item,String time,String speed) { fuel(item,"cooking_fuel","burn_time",time,speed); }
+    public void setBrewingFuelComponent(ItemStack item,String uses,String speed) { fuel(item,"brewing_fuel","uses",uses,speed); }
 
     public int spawnFakeItem(Player p,ItemStack item,AbstractLocation pos) {
         int id=Packets.nextId();

@@ -28,7 +28,7 @@ public final class Terrain implements VolatileWorldHandler,VolatileBlockHandler,
             biomes.put(key,new AbstractBiome(key) { public String getType() { return key; } });
         }
         for (var s : Registry.STRUCTURE) {
-            String key=s.getKey().toString();
+            String key=Registry.STRUCTURE.getKeyOrThrow(s).toString();
             structures.put(key,new AbstractStructure(key) {});
         }
     }
@@ -45,7 +45,7 @@ public final class Terrain implements VolatileWorldHandler,VolatileBlockHandler,
         var l=adapt(pos);
         try {
             return l.getWorld().getStructures(l.getBlockX()>>4,l.getBlockZ()>>4).stream()
-                .filter(s -> s.getBoundingBox().contains(l.toVector())).map(s -> structures.get(s.getStructure().getKey().toString()))
+                .filter(s -> s.getBoundingBox().contains(l.toVector())).map(s -> structures.get(Registry.STRUCTURE.getKeyOrThrow(s.getStructure()).toString()))
                 .filter(Objects::nonNull).toList();
         } catch (UnsupportedOperationException ignored) { return List.of(); }
     }
@@ -153,6 +153,40 @@ public final class Terrain implements VolatileWorldHandler,VolatileBlockHandler,
     public PacketBlockDisplay.PacketBlockDisplayEntityRenderer createVirtualDisplayBlockEntityRenderer(PacketBlockDisplay e) { return new Visual(e,EntityType.BLOCK_DISPLAY); }
     public PacketItemDisplay.PacketItemDisplayEntityRenderer createVirtualDisplayItemEntityRenderer(PacketItemDisplay e) { return new Visual(e,EntityType.ITEM_DISPLAY); }
     public PacketTextDisplay.PacketTextDisplayEntityRenderer createVirtualTextDisplayEntityRenderer(PacketTextDisplay e) { return new Visual(e,EntityType.TEXT_DISPLAY); }
+
+    private Set<String> variants(Keyed variant) {
+        if (variant==null) return Set.of();
+        var key=variant.getKey();
+        return VolatileCompatibilityHandler.variantValues(key.getKey().toUpperCase(Locale.ROOT),key);
+    }
+    public Set<String> getWolfVariantValues(Wolf mob) { return variants(mob.getVariant()); }
+    public Set<String> getChickenVariantValues(Chicken mob) { return variants(mob.getVariant()); }
+    public Set<String> getCowVariantValues(Cow mob) { return variants(mob.getVariant()); }
+    public Set<String> getPigVariantValues(Pig mob) { return variants(mob.getVariant()); }
+    public void setCowVariant(Cow cow,String name) {
+        var registry=Bukkit.getRegistry(Cow.Variant.class);
+        var variant=registry==null ? null : registry.get(NamespacedKey.fromString(key(name)));
+        if (variant!=null) cow.setVariant(variant);
+    }
+    public void setCubeMobSize(Entity e,int size) {
+        if (e instanceof AbstractCubeMob cube) cube.setSize(Math.max(1,size));
+    }
+    public void setSulfurCubeArchetype(Entity e,String name) {
+        Material m=Material.matchMaterial(name);
+        if (e instanceof SulfurCube cube && m!=null && m.isBlock() && m.isItem()) cube.setEquipped(new org.bukkit.inventory.ItemStack(m));
+    }
+    private org.bukkit.block.banner.Pattern pattern(DyeColor color,String name) {
+        var type=Registry.BANNER_PATTERN.get(NamespacedKey.fromString(key(name)));
+        return type==null ? null : new org.bukkit.block.banner.Pattern(color,type);
+    }
+    public void setLegacyBannerPattern(Banner banner,DyeColor color,String name) {
+        var pattern=pattern(color,name);
+        if (pattern!=null) banner.addPattern(pattern);
+    }
+    public void setLegacyBannerPattern(org.bukkit.inventory.meta.BannerMeta meta,DyeColor color,String name) {
+        var pattern=pattern(color,name);
+        if (pattern!=null) meta.addPattern(pattern);
+    }
 
     private record Category(String getName) implements MobSpawnCategory {}
     private record Population(AbstractWorld getWorld,int getSpawnableChunkCount,int getMaxMobsPerPlayer,

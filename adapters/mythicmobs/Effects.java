@@ -14,8 +14,10 @@ public final class Effects implements VolatileParticleHandler,VolatilePacketHand
         if (raw!=null) for (Player p : players) if (VolatileParticleHandler.shouldDispatchTo(p)) Packets.send(p,raw);
     }
     public ParticleBundle openBundle(Collection<? extends Player> players,int size) { return ParticleBundle.direct(this,players); }
-    public void injectPlayer(Player p) {}
-    public void ejectPlayer(Player p) {}
+    private volatile boolean actions;
+    public void enablePlayerActionEvent() { actions=true; }
+    public void injectPlayer(Player p) { MythicChannel.attach(p,() -> actions); }
+    public void ejectPlayer(Player p) { MythicChannel.attach(p,null); }
     public void setPlayerPositionSilent(Player p,double x,double y,double z) {
         var pos=p.getLocation();
         pos.set(x,y,z);

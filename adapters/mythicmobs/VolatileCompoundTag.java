@@ -21,6 +21,7 @@ public final class VolatileCompoundTag extends CompoundTag {
             }
             case byte[] a -> new ByteArrayTag(a);
             case int[] a -> new IntArrayTag(a);
+            case long[] a -> new Tag() { public Object getValue() { return a.clone(); } };
             case Byte b -> new ByteTag(b);
             case Boolean b -> new ByteTag((byte)(b?1:0));
             case Integer i -> new IntTag(i);
