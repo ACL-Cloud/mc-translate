@@ -13,6 +13,7 @@ def norm(l):
     # Names and ids made at random.
     l = re.sub(r'(§[0-9a-fk-or]){6,}|\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b', 'ID', l)
     l = re.sub(r'\b([A-Z]\w+@)[0-9a-f]{5,8}\b', r'\1ID', l)
+    l = re.sub(r'(/mv confirm )\d+', r'\1N', l)
     # Animals and mobs of the ground around the arena, which is not the same on both servers.
     e = re.match(r'ENT .*?x: (-?[\d.]+), y: (-?[\d.]+), z: (-?[\d.]+)', l)
     if e and not (85 <= float(e[1]) <= 120 and 95 <= float(e[2]) <= 125 and 85 <= float(e[3]) <= 120): return ''
