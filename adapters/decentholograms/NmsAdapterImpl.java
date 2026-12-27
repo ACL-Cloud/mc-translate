@@ -37,55 +37,67 @@ public final class NmsAdapterImpl implements NmsAdapter, NmsHologramRendererFact
     private static class Part {
         final int id = Packets.nextId();
         final UUID uuid = UUID.randomUUID();
-        Location location(DecentPosition p) { return new Location(null,p.getX(),p.getY(),p.getZ(),p.getYaw(),p.getPitch()); }
+        static Location location(DecentPosition p) { return new Location(null,p.getX(),p.getY(),p.getZ(),p.getYaw(),p.getPitch()); }
         byte[] add(EntityType type,DecentPosition pos) { return Packets.add(id,uuid,type,location(pos),pos.getYaw(),0,null); }
         byte[] sync(DecentPosition pos) { return Packets.sync(id,location(pos),pos.getYaw(),false); }
         Packets.Meta meta() { return new Packets.Meta(id).bool(5,true).bool(4,true); }
+        /** What the original shows its lines with: 1 small, 8 without plate, 16 without a body to click. */
+        Packets.Meta stand(int look) { return new Packets.Meta(id).bits(0,32).bool(5,true).bits(15,8|look); }
         public void hide(Player player) { Packets.send(player,Packets.remove(id)); }
     }
     private static class Click extends Part implements NmsClickableHologramRenderer {
-        public void display(Player p,DecentPosition pos) {
-            Packets.bundle(p,List.of(add(EntityType.INTERACTION,pos),meta().decimal(8,1).decimal(9,.35f).build()));
-        }
+        public void display(Player p,DecentPosition pos) { Packets.bundle(p,List.of(add(EntityType.ARMOR_STAND,pos),stand(0).build())); }
         public void move(Player p,DecentPosition pos) { Packets.send(p,sync(pos)); }
         public int getEntityId() { return id; }
     }
     private abstract static class Line<T> extends Part implements NmsHologramRenderer<T> {
-        abstract EntityType type(T value);
+        final double down;
+        Line(double down) { this.down = down; }
+        abstract List<byte[]> show(T value,DecentPosition at);
+        abstract byte[] content(T value);
         public int[] getEntityIds() { return new int[]{id}; }
-        abstract byte[] data(T value);
-        public void display(Player p,NmsHologramPartData<T> d) {
-            T value = d.getContent();
-            Packets.bundle(p,List.of(add(type(value),d.getPosition()),data(value)));
-        }
-        public void updateContent(Player p,NmsHologramPartData<T> d) { Packets.send(p,data(d.getContent())); }
-        public void move(Player p,NmsHologramPartData<T> d) { Packets.send(p,sync(d.getPosition())); }
-        public double getHeight(NmsHologramPartData<T> d) { return .25; }
+        public void display(Player p,NmsHologramPartData<T> d) { Packets.bundle(p,show(d.getContent(),d.getPosition())); }
+        public void updateContent(Player p,NmsHologramPartData<T> d) { Packets.send(p,content(d.getContent())); }
+        public void move(Player p,NmsHologramPartData<T> d) { Packets.send(p,sync(d.getPosition().subtractY(down))); }
     }
     private static final class Label extends Line<String> implements NmsTextHologramRenderer {
-        EntityType type(String value) { return EntityType.TEXT_DISPLAY; }
-        byte[] data(String value) { return meta().bits(15,3).component(23,text(value)).integer(24,2048).integer(25,0).build(); }
+        Label() { super(.5); }
+        List<byte[]> show(String value,DecentPosition at) { return List.of(add(EntityType.ARMOR_STAND,at.subtractY(down)),name(stand(17),value)); }
+        byte[] content(String value) { return name(new Packets.Meta(id),value); }
+        private static byte[] name(Packets.Meta m,String value) { return m.optional(2,value == null ? null : text(value)).bool(3,value != null && !value.isEmpty()).build(); }
+        public double getHeight(NmsHologramPartData<String> d) { return .25; }
     }
-    private static class Icon extends Line<ItemStack> implements NmsIconHologramRenderer {
-        final float scale;
-        Icon(float scale) { this.scale = scale; }
-        EntityType type(ItemStack value) { return EntityType.ITEM_DISPLAY; }
-        byte[] data(ItemStack value) { return meta().item(23,value).bits(24,8).vector(12,scale,scale,scale).build(); }
-        public double getHeight(NmsHologramPartData<ItemStack> d) { return scale; }
+    private static final class Icon extends Line<ItemStack> implements NmsIconHologramRenderer {
+        final int item = Packets.nextId();
+        Icon() { super(.55); }
+        List<byte[]> show(ItemStack value,DecentPosition at) {
+            return List.of(add(EntityType.ARMOR_STAND,at.subtractY(down)),stand(17).build(),
+                Packets.add(item,UUID.randomUUID(),EntityType.ITEM,location(at),0,0,null),content(value),Packets.passengers(id,item));
+        }
+        byte[] content(ItemStack value) { return new Packets.Meta(item).item(8,value).build(); }
+        public int[] getEntityIds() { return new int[]{id,item}; }
+        public void hide(Player player) { Packets.send(player,Packets.remove(id,item)); }
+        public double getHeight(NmsHologramPartData<ItemStack> d) { return .5; }
     }
-    private static final class Head extends Icon implements NmsSmallHeadHologramRenderer {
-        Head(float scale) { super(scale); }
+    private static final class Head extends Line<ItemStack> implements NmsSmallHeadHologramRenderer {
+        final boolean small;
+        Head(boolean small) { super(small ? 1.1875 : 2); this.small = small; }
+        List<byte[]> show(ItemStack value,DecentPosition at) { return List.of(add(EntityType.ARMOR_STAND,at.subtractY(down)),stand(small ? 17 : 16).build(),content(value)); }
+        byte[] content(ItemStack value) { return Packets.equipment(id,Map.of(5,value)); }
+        public double getHeight(NmsHologramPartData<ItemStack> d) { return small ? .5 : .7; }
     }
     private static final class Mob extends Line<EntityType> implements NmsEntityHologramRenderer {
-        EntityType type(EntityType value) { return value; }
-        byte[] data(EntityType value) { return meta().build(); }
+        Mob() { super(.25); }
+        List<byte[]> show(EntityType value,DecentPosition at) { return List.of(add(value,at.subtractY(down)),content(value)); }
+        byte[] content(EntityType value) { return meta().build(); }
         public void updateContent(Player p,NmsHologramPartData<EntityType> d) { hide(p); display(p,d); }
-        public double getHeight(NmsHologramPartData<EntityType> d) { return 1.8; }
+        public void move(Player p,NmsHologramPartData<EntityType> d) { updateContent(p,d); }
+        public double getHeight(NmsHologramPartData<EntityType> d) { return org.mockbukkit.mockbukkit.entity.data.EntityDataRegistry.loadEntityData(d.getContent()).getHeight(org.mockbukkit.mockbukkit.entity.data.EntitySubType.DEFAULT,org.mockbukkit.mockbukkit.entity.data.EntityState.DEFAULT); }
     }
     public NmsTextHologramRenderer createTextRenderer() { return new Label(); }
-    public NmsIconHologramRenderer createIconRenderer() { return new Icon(.5f); }
-    public NmsHeadHologramRenderer createHeadRenderer() { return new Head(.625f); }
-    public NmsSmallHeadHologramRenderer createSmallHeadRenderer() { return new Head(.3125f); }
+    public NmsIconHologramRenderer createIconRenderer() { return new Icon(); }
+    public NmsHeadHologramRenderer createHeadRenderer() { return new Head(false); }
+    public NmsSmallHeadHologramRenderer createSmallHeadRenderer() { return new Head(true); }
     public NmsEntityHologramRenderer createEntityRenderer() { return new Mob(); }
     public NmsClickableHologramRenderer createClickableRenderer() { return new Click(); }
 
