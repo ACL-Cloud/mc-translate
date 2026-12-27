@@ -1,0 +1,2 @@
+needs de/oliver/fancynpcs/v26_4/Npc_26_4
+drop de/oliver/fancynpcs/v26_4/
