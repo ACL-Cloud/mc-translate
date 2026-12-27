@@ -131,6 +131,13 @@ public final class Prep {
                 version = ver;
                 super.visit(ver, a, n, s, "java/net/URLClassLoader".equals(parent) ? "nativehost/Loader" : parent, f);
             }
+            // Shrinking tools remove or rename a method and leave its name in the classes written inside it: the builder refuses that.
+            @Override public void visitOuterClass(String o, String n, String d) {
+                byte[] outer = p.classes.get(o);
+                if (outer == null && !platform.containsKey(o)) return;
+                if (n != null && outer != null && !info(outer).methods.contains(new Member(n, d))) n = d = null;
+                super.visitOuterClass(o, n, d);
+            }
             @Override public MethodVisitor visitMethod(int a, String mn, String md, String s, String[] e) {
                 return new MethodVisitor(Opcodes.ASM9, super.visitMethod(a, mn, md, s, e)) {
                     @Override public void visitLdcInsn(Object o) {

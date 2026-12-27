@@ -18046,6 +18046,38 @@ index 71225da..a435359 100644
  	}
  
  }
+diff --git a/src/main/java/org/mockbukkit/mockbukkit/potion/PotionEffectTypeMock.java b/src/main/java/org/mockbukkit/mockbukkit/potion/PotionEffectTypeMock.java
+index 0731ff0..2f36b32 100644
+--- a/src/main/java/org/mockbukkit/mockbukkit/potion/PotionEffectTypeMock.java
++++ b/src/main/java/org/mockbukkit/mockbukkit/potion/PotionEffectTypeMock.java
+@@ -13,7 +13,6 @@ import org.bukkit.potion.PotionEffectType;
+ import org.bukkit.potion.PotionEffectTypeCategory;
+ import org.jetbrains.annotations.ApiStatus;
+ import org.jetbrains.annotations.NotNull;
+-import org.mockbukkit.mockbukkit.exception.UnimplementedOperationException;
+ import org.mockbukkit.mockbukkit.registry.RegistryElementMock;
+ 
+ import java.util.HashMap;
+@@ -134,8 +133,7 @@ public class PotionEffectTypeMock extends PotionEffectType implements RegistryEl
+ 	@Override
+ 	public @NotNull PotionEffectTypeCategory getCategory()
+ 	{
+-		// TODO Auto-generated method stub
+-		throw new UnimplementedOperationException();
++		return PotionEffectTypeCategory.valueOf(category.name());
+ 	}
+ 
+ 	@Override
+@@ -233,7 +231,8 @@ public class PotionEffectTypeMock extends PotionEffectType implements RegistryEl
+ 	@Override
+ 	public String toString()
+ 	{
+-		return name;
++		// The text of the reference server, which plugins show in their settings.
++		return "CraftPotionEffectType{holder=Reference{ResourceKey[minecraft:mob_effect / " + key + "]=net.minecraft.world.effect.MobEffect@" + Integer.toHexString(System.identityHashCode(this)) + "}}";
+ 	}
+ 
+ }
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/profile/PlayerProfileMock.java b/src/main/java/org/mockbukkit/mockbukkit/profile/PlayerProfileMock.java
 index 65b1fb1..06a276c 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/profile/PlayerProfileMock.java
