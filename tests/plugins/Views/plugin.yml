@@ -1,0 +1,6 @@
+name: Views
+version: 1.0
+main: Views
+api-version: '1.21'
+commands:
+  views: {}

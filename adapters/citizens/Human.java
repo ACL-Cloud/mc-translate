@@ -25,6 +25,11 @@ final class Human extends PlayerMock implements SkinnableEntity, EntityPacketTra
     private final int id = Packets.nextId(), label = Packets.nextId(), seat = Packets.nextId();
     private final UUID labelId = UUID.randomUUID(), seatId = UUID.randomUUID();
     private final String team = "cit" + Integer.toHexString(id);
+    @Override public org.bukkit.attribute.AttributeInstance getAttribute(org.bukkit.attribute.Attribute a) {
+        var now = super.getAttribute(a);
+        return now != null ? now : defaults.getAttribute(a);
+    }
+    private final org.bukkit.attribute.Attributable defaults = EntityType.PLAYER.getDefaultAttributes();
     final Set<Player> viewers = new HashSet<>();
     private SkinPacketTracker tracker;
     private int layers = 127, use, pose;

@@ -1,12 +1,12 @@
 //! Operations plugins ask of the server.
 use crate::{
     api::pumpkin::plugin::{
-        common::{BlockPos, GameMode},
+        common::{BlockPos, GameMode, Hand},
         damage_types::DamageType,
         entity_types::EntityType,
         gui::Gui,
         item_stack::ItemStack,
-        player::{JavaKickOptions, PermissionLevel, Player, SocketTeardownPolicy},
+        player::{JavaKickOptions, JavaResourcePack, PlayerWeather, PermissionLevel, Player, SocketTeardownPolicy},
         screens::Screen,
         server::{CommandSender, Server},
         sounds::SoundCategory,
@@ -253,6 +253,29 @@ pub fn exec(op: &str, a: &[V]) -> R {
         "p.notitle" => player(id)?.reset_title(),
         "p.tablist" => player(id)?.set_tab_list_header_footer(text(arg(1).str()), text(arg(2).str())),
         "p.listname" => player(id)?.set_tab_list_name((!arg(1).is_null()).then(|| text(arg(1).str()))),
+        "p.order" => player(id)?.set_tab_list_order(arg(1).int() as i32),
+        "p.sign" => player(id)?.open_sign_editor(BlockPos { x: arg(1).int() as i32, y: arg(2).int() as i32, z: arg(3).int() as i32 }, arg(4).bool()),
+        "p.cooldown" => player(id)?.start_cooldown(arg(1).str(), arg(2).int() as i32),
+        "p.speed" => { let (p, v) = (player(id)?, arg(2).num() as f32); if arg(1).str() == "fly" { p.set_fly_speed(v) } else { p.set_walk_speed(v) } }
+        "p.move" => { let (p, v) = (player(id)?, arg(2).bool()); match arg(1).str() { "sneak" => p.set_sneaking(v), "sprint" => p.set_sprinting(v), _ => p.set_sleeping_ignored(v) } }
+        "p.swing" => player(id)?.swing_hand(if arg(1).bool() { Hand::Left } else { Hand::Right }),
+        "p.transfer" => { player(id)?.transfer(arg(1).str(), arg(2).int() as u16); }
+        "p.time" => { let p = player(id)?; if arg(1).is_null() { p.reset_player_time() } else if arg(2).is_null() { p.set_player_time(arg(1).int() as u64, false) } else { p.set_player_time(arg(2).int() as u64, true) } }
+        "p.weather" => { let p = player(id)?; if arg(1).is_null() { p.reset_player_weather() } else { p.set_player_weather(if arg(1).bool() { PlayerWeather::Downfall } else { PlayerWeather::Clear }) } }
+        "p.complete" => {
+            let (p, l) = (player(id)?, arg(2).list().iter().map(|x| x.str().to_string()).collect::<Vec<_>>());
+            match arg(1).str() { "add" => p.add_custom_chat_completions(&l), "remove" => p.remove_custom_chat_completions(&l), _ => p.set_custom_chat_completions(&l) }
+        }
+        "p.pack" => player(id)?.as_java().ok_or("not a Java client")?.send_resource_pack(JavaResourcePack {
+            id: parse_uuid(arg(1).str()).ok_or("bad uuid")?, url: arg(2).str().into(), hash: arg(3).str().into(), forced: arg(4).bool(), prompt_message: (!arg(5).is_null()).then(|| text(arg(5).str())),
+        }),
+        "p.unpack" => { let j = player(id)?.as_java().ok_or("not a Java client")?; if arg(1).is_null() { j.clear_resource_packs() } else { j.remove_resource_pack(parse_uuid(arg(1).str()).ok_or("bad uuid")?) } }
+        "p.setbed" => {
+            let (p, at) = (player(id)?, arg(1));
+            if at.is_null() { p.clear_respawn_location() } else {
+                p.set_respawn_location_full(new_world(at.at(0).str())?, BlockPos { x: at.at(1).num().floor() as i32, y: at.at(2).num().floor() as i32, z: at.at(3).num().floor() as i32 }, at.at(4).num() as f32, at.at(5).num() as f32, arg(2).bool());
+            }
+        }
         "p.sound" => {
             let at = arg(1);
             player(id)?.play_custom_sound_at((at.at(1).num(), at.at(2).num(), at.at(3).num()), arg(2).str(), category(arg(3).str()), arg(4).num() as f32, arg(5).num() as f32);
@@ -367,10 +390,20 @@ pub fn exec(op: &str, a: &[V]) -> R {
         "w.difficulty" => return Ok(match world(id)?.get_difficulty() {
             WorldDifficulty::Peaceful => "PEACEFUL", WorldDifficulty::Easy => "EASY", WorldDifficulty::Normal => "NORMAL", WorldDifficulty::Hard => "HARD",
         }.into()),
-        "w.border" => { let b = world(id)?.get_border(); return Ok(V::List(vals![b.get_center_x(), b.get_center_z(), b.get_diameter(), b.get_warning_distance()])); }
-        "w.setborder" => {
+        "w.border" => {
             let b = world(id)?.get_border();
-            if arg(3).is_null() { b.set_center(arg(1).num(), arg(2).num()) } else { b.set_diameter(arg(3).num(), None) }
+            return Ok(V::List(vals![b.get_center_x(), b.get_center_z(), b.get_diameter(), b.get_warning_distance(), b.get_warning_time(), b.get_damage_buffer(), b.get_damage_amount(), b.get_target_diameter()]));
+        }
+        "w.setborder" => {
+            let (b, v) = (world(id)?.get_border(), arg(2).num());
+            match arg(1).str() {
+                "center" => b.set_center(v, arg(3).num()),
+                "size" => b.set_diameter(v, (arg(3).int() > 0).then(|| arg(3).int() as u64)),
+                "distance" => b.set_warning_distance(v as i32),
+                "time" => b.set_warning_time(v as i32),
+                "buffer" => b.set_damage_buffer(v),
+                _ => b.set_damage_amount(v),
+            }
         }
         "w.load" => return Ok(world(id)?.load_chunk(arg(1).int() as i32, arg(2).int() as i32, arg(3).bool()).is_some().into()),
         "w.sound" => {

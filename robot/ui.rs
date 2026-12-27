@@ -25,9 +25,22 @@ pub fn label(s: &ItemStack) -> String {
     out
 }
 
+/// With ROBOT_ALL, also what is rarely looked at, as it comes.
+fn raw(p: &P, kinds: &HashMap<i32, String>) {
+    match p {
+        P::PlayerAbilities(_) | P::GameEvent(_) | P::LevelEvent(_) | P::StopSound(_) | P::BlockUpdate(_) | P::BlockEntityData(_) | P::BlockDestruction(_) | P::HurtAnimation(_) | P::SetHealth(_)
+        | P::Cooldown(_) | P::InitializeBorder(_) | P::OpenBook(_) | P::MerchantOffers(_) | P::ResourcePackPush(_) | P::ResourcePackPop(_) | P::SetDefaultSpawnPosition(_) | P::CustomChatCompletions(_)
+        | P::ClearTitles(_) | P::SetTitlesAnimation(_) | P::SetEquipment(_) | P::MapItemData(_) | P::SetExperience(_) => println!("RAW {}", format!("{p:?}").chars().take(500).collect::<String>()),
+        P::AddEntity(a) if a.data != 0 => println!("RAW AddEntity {:?} data={}", a.entity_type, a.data),
+        P::SetEntityData(d) => for i in &d.packed_items.0 { println!("RAW DATA {} {} {:?}", kinds.get(&d.id.0).map_or("?", String::as_str), i.index, i.value); },
+        _ => {}
+    }
+}
+
 pub fn show(p: &P) {
     let mut kinds = KINDS.lock().unwrap();
     let kinds = kinds.get_or_insert_default();
+    if std::env::var_os("ROBOT_ALL").is_some() { raw(p, kinds); }
     match p {
         P::SetTitleText(t) => println!("TITLE {}", text(&t.text)),
         P::SetSubtitleText(t) => println!("SUBTITLE {}", text(&t.text)),

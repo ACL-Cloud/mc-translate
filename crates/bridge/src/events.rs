@@ -130,6 +130,7 @@ pub const TABLE: &[(&str, u32, EventType)] = &[
     ("player-animation", 123, EventType::PlayerAnimation),
     ("payload", 190, EventType::PlayerCustomPayload),
     ("player-locale-change", 124, EventType::PlayerLocaleChange),
+    ("player-resource-pack-status", 191, EventType::PlayerResourcePackStatus),
     ("entity-break-door", 125, EventType::EntityBreakDoor),
     ("entity-interact", 126, EventType::EntityInteract),
     ("entity-enter-block", 127, EventType::EntityEnterBlock),
@@ -1039,6 +1040,7 @@ pub fn handle(event_id: u32, e: &Event) -> Result<(), ()> {
                 e.set_player_locale_change(d)?;
             }
         }
+        191 => { let d = e.get_player_resource_pack_status()?; ask("player-resource-pack-status", vals![id(&d.player), d.pack_id.as_str(), d.status.as_str()]); }
         125 => {
             let mut d = e.get_entity_break_door()?;
             if let Some(r) = ask("entity-break-door", vals![row(None,d.entity_id), block(d.block_pos)]).filter(|r| !r.list().is_empty()) {

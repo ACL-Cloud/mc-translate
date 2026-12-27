@@ -19,6 +19,8 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.plugin.Plugin;
 import java.util.function.BiPredicate;
 import org.bukkit.util.Vector;
+import org.bukkit.SoundCategory;
+import io.papermc.paper.scoreboard.numbers.NumberFormat;
 
 /** Play payloads for protocol 779, before framing and compression. */
 public final class Packets {
@@ -537,14 +539,25 @@ public final class Packets {
         if (method == 0 || method == 3 || method == 4) { p.v(members.size()); members.forEach(p::str); }
         return p.done();
     }
-    public static byte[] objective(String name, int mode, Component display, int render) {
+    public static byte[] objective(String name, int mode, Component display, int render) { return objective(name, mode, display, render, null); }
+    public static byte[] objective(String name, int mode, Component display, int render, NumberFormat format) {
         Packets p = new Packets(109).str(name).u(mode);
-        if (mode != 1) p.text(display).v(render).flag(false);
+        if (mode != 1) p.text(display).v(render).format(format);
         return p.done();
     }
+    private Packets format(NumberFormat f) {
+        flag(f != null);
+        if (f == null) return this;
+        if (f instanceof io.papermc.paper.scoreboard.numbers.FixedFormat x) return v(2).text(x.component());
+        if (!(f instanceof io.papermc.paper.scoreboard.numbers.StyledFormat x)) return v(0);
+        JsonObject style = JsonParser.parseString(Convert.json(Component.text("x", x.style()).append(Component.empty()))).getAsJsonObject();
+        style.remove("text"); style.remove("extra");
+        return v(1).tagValue(style);
+    }
     public static byte[] display(int slot, String name) { return new Packets(101).v(slot).str(name).done(); }
-    public static byte[] score(String owner, String name, int value, Component display) {
-        return new Packets(113).str(owner).str(name).v(value).optional(display).flag(false).done();
+    public static byte[] score(String owner, String name, int value, Component display) { return score(owner, name, value, display, null); }
+    public static byte[] score(String owner, String name, int value, Component display, NumberFormat format) {
+        return new Packets(113).str(owner).str(name).v(value).optional(display).format(format).done();
     }
     public static byte[] resetScore(String owner, String name) {
         Packets p = new Packets(81).str(owner).flag(name != null);
@@ -668,7 +681,8 @@ public final class Packets {
         if (networkNbt.length == 0) p.u(0); else p.b.writeBytes(networkNbt);
         return p.done();
     }
-    public static byte[] signText(Location l,Component[] lines) {
+    public static byte[] signText(Location l,Component[] lines) { return signText(l,lines,null,false); }
+    public static byte[] signText(Location l,Component[] lines,org.bukkit.DyeColor color,boolean glowing) {
         JsonArray messages = new JsonArray();
         for (int i=0;i<4;i++) {
             Component line = i<lines.length ? lines[i] : null;
@@ -676,6 +690,8 @@ public final class Packets {
         }
         JsonObject face = new JsonObject(), root = new JsonObject();
         face.add("messages",messages);
+        if (color != null) face.addProperty("color",color.name().toLowerCase(Locale.ROOT));
+        face.addProperty("has_glowing_text",glowing);
         root.add("front_text",face);
         return new Packets(7).pos(l).v(7).tagValue(root).done();
     }
@@ -710,4 +726,46 @@ public final class Packets {
     public static byte[] event(int id, int event) {
         Packets p = new Packets(35); p.b.writeInt(id).writeByte(event); return p.done();
     }
+
+    // What is shown to one player only.
+    public static byte[] bar(UUID id, int action, net.kyori.adventure.bossbar.BossBar bar) {
+        Packets p = new Packets(10).uuid(id).v(action);
+        if (action == 0 || action == 3) p.text(bar.name());
+        if (action == 0 || action == 2) p.b.writeFloat(bar.progress());
+        if (action == 0 || action == 4) p.v(bar.color().ordinal()).v(bar.overlay().ordinal());
+        if (action == 0 || action == 5) {
+            int flags = 0;
+            for (var f : bar.flags()) flags |= switch (f) { case DARKEN_SCREEN -> 1; case PLAY_BOSS_MUSIC -> 2; case CREATE_WORLD_FOG -> 4; };
+            p.u(flags);
+        }
+        return p.done();
+    }
+    public static byte[] effect(int event, Location l, int data, boolean global) {
+        Packets p = new Packets(48); p.b.writeInt(event); p.pos(l).b.writeInt(data); return p.flag(global).done();
+    }
+    public static byte[] cracks(int breaker, Location l, int stage) { return new Packets(6).v(breaker).pos(l).u(stage).done(); }
+    public static byte[] hurt(int id, float yaw) { Packets p = new Packets(44).v(id); p.b.writeFloat(yaw); return p.done(); }
+    public static byte[] health(float health, int food, float saturation) {
+        Packets p = new Packets(107); p.b.writeFloat(health); p.v(food).b.writeFloat(saturation); return p.done();
+    }
+    public static byte[] silence(String sound, SoundCategory category) {
+        Packets p = new Packets(122).u((category == null ? 0 : 1) | (sound == null ? 0 : 2));
+        if (category != null) p.v(category.ordinal());
+        return (sound == null ? p : p.str(sound)).done();
+    }
+    public static byte[] book(boolean off) { return new Packets(60).v(off ? 1 : 0).done(); }
+    public static byte[] compass(Location l) {
+        Packets p = new Packets(100).str(l.getWorld().getKey().toString()).pos(l); p.b.writeFloat(l.getYaw()).writeFloat(l.getPitch()); return p.done();
+    }
+    public static byte[] border(double x, double z, double from, double to, long ticks, double limit, int distance, int time) {
+        Packets p = new Packets(45); p.b.writeDouble(x).writeDouble(z).writeDouble(from).writeDouble(to);
+        long n = ticks;
+        while ((n & ~127L) != 0) { p.u((int) (n & 127 | 128)); n >>>= 7; }
+        return p.u((int) n).v((int) limit).v(distance).v(time).done();
+    }
+    public static byte[] cookie(String key, byte[] value) { Packets p = new Packets(123).str(key).v(value.length); p.b.writeBytes(value); return p.done(); }
+    public static byte[] addEffect(int id, int effect, int amplifier, int duration, int flags) { return new Packets(136).v(id).v(effect).v(amplifier).v(duration).u(flags).done(); }
+    public static byte[] removeEffect(int id, int effect) { return new Packets(80).v(id).v(effect).done(); }
+    public static byte[] experience(float progress, int level, int total) { Packets p = new Packets(106); p.b.writeFloat(progress); return p.v(level).v(total).done(); }
+    public static byte[] win() { return gameEvent(4, 1); }
 }

@@ -104,6 +104,7 @@ public final class Main {
             }
             Host.cast("enabled", p.getName(), p.getPluginMeta().getVersion(), p.isEnabled(), (System.nanoTime() - t) / 1000);
         }
+        NScoreboard.start();
         collectCommands(ReloadableRegistrarEvent.Cause.INITIAL);
         for (Object p : list(Host.call("players"))) if (server.getPlayer(UUID.fromString((String) list(p).get(0))) == null) arrive(list(p));
         sync();
@@ -212,6 +213,7 @@ public final class Main {
             };
         } finally {
             NInventory.flushAll();
+            NScoreboard.flush();
             Menus.refresh();
             // Listeners and commands change rarely: looked at once per second, and at once after commands.
             if (!op.equals("tick") && !op.equals("event") || ticks % 20 == 0) sync();

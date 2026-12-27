@@ -185,6 +185,16 @@ record NEvents(List<Object> a) {
             case "player-item-damage": return new PlayerItemDamageEvent(player(0),stack(1),num(2));
             case "player-item-break": return new PlayerItemBreakEvent(player(0),stack(1));
             case "player-animation": return new PlayerAnimationEvent(player(0),kind(1,PlayerAnimationType.ARM_SWING));
+            case "player-resource-pack-status": {
+                var status=switch(str(2)) {
+                    case "DownloadSuccess" -> PlayerResourcePackStatusEvent.Status.SUCCESSFULLY_LOADED;
+                    case "DownloadFail" -> PlayerResourcePackStatusEvent.Status.FAILED_DOWNLOAD;
+                    case "ReloadFailed" -> PlayerResourcePackStatusEvent.Status.FAILED_RELOAD;
+                    default -> PlayerResourcePackStatusEvent.Status.valueOf(str(2).replaceAll("([a-z])([A-Z])","$1_$2").toUpperCase(Locale.ROOT));
+                };
+                ((NPlayer)player(0)).packed(status);
+                return new PlayerResourcePackStatusEvent(player(0),UUID.fromString(str(1)),status);
+            }
             case "player-locale-change": return new PlayerLocaleChangeEvent(player(0),str(1));
             case "player-recipe-discover": return new PlayerRecipeDiscoverEvent(player(0),NamespacedKey.fromString(str(1)),true);
             case "player-harvest-block": return new PlayerHarvestBlockEvent(player(0),local(1),new ArrayList<>(list(v(2)).stream().map(Convert::item).toList()));

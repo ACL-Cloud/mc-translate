@@ -51,7 +51,7 @@ final class NInventory extends PlayerInventoryMock {
         }
     }
 
-    @Override public ItemStack getItem(int slot) { return player == null ? null : give(slot, item(Host.call("i.get", id(), slot))); }
+    @Override public ItemStack getItem(int slot) { return player == null || slot < 0 || slot >= 41 ? null : give(slot, item(Host.call("i.get", id(), slot))); }
     @Override public void setItem(int slot, ItemStack s) {
         if (player == null) { super.setItem(slot, s); return; }
         synchronized (DIRTY) { given.removeIf(g -> g.slot == slot && g.live != s); }

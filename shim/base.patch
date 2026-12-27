@@ -5510,6 +5510,307 @@ index 527645f..ca1d19d 100644
  	}
  
  	@Override
+diff --git a/src/main/java/org/mockbukkit/mockbukkit/boss/BossBarImplementationMock.java b/src/main/java/org/mockbukkit/mockbukkit/boss/BossBarImplementationMock.java
+index 3e3951f..0184308 100644
+--- a/src/main/java/org/mockbukkit/mockbukkit/boss/BossBarImplementationMock.java
++++ b/src/main/java/org/mockbukkit/mockbukkit/boss/BossBarImplementationMock.java
+@@ -1,5 +1,6 @@
+ package org.mockbukkit.mockbukkit.boss;
+ 
++import net.kyori.adventure.bossbar.BossBar;
+ import net.kyori.adventure.bossbar.BossBarImplementation;
+ import net.kyori.adventure.bossbar.BossBarViewer;
+ import org.jetbrains.annotations.ApiStatus;
+@@ -7,14 +8,39 @@ import org.jetbrains.annotations.NotNull;
+ import org.mockbukkit.mockbukkit.entity.PlayerMock;
+ 
+ import java.util.Collections;
+-import java.util.HashSet;
+ import java.util.Set;
++import java.util.UUID;
++import java.util.concurrent.ConcurrentHashMap;
+ 
+ @ApiStatus.Internal
+-public class BossBarImplementationMock implements BossBarImplementation
++public class BossBarImplementationMock implements BossBarImplementation, BossBar.Listener
+ {
+ 
+-	private final Set<BossBarViewer> viewers = new HashSet<>();
++	/**
++	 * What a viewer is told: actions as numbered in the protocol of the game.
++	 */
++	public interface Sender
++	{
++		int ADD = 0;
++		int REMOVE = 1;
++		int PROGRESS = 2;
++		int NAME = 3;
++		int STYLE = 4;
++		int FLAGS = 5;
++
++		void send(PlayerMock to, UUID id, int action, BossBar bar);
++	}
++
++	public static volatile Sender sender = (to, id, action, bar) -> { };
++
++	private final BossBar bar;
++	private final UUID id = UUID.randomUUID();
++	private final Set<PlayerMock> viewers = ConcurrentHashMap.newKeySet();
++
++	BossBarImplementationMock(BossBar bar)
++	{
++		this.bar = bar;
++	}
+ 
+ 	@Override
+ 	public @NotNull Iterable<? extends BossBarViewer> viewers()
+@@ -24,12 +50,64 @@ public class BossBarImplementationMock implements BossBarImplementation
+ 
+ 	public void playerShow(PlayerMock playerMock)
+ 	{
+-		viewers.add(playerMock);
++		if (viewers.isEmpty())
++		{
++			bar.addListener(this);
++		}
++		if (viewers.add(playerMock))
++		{
++			sender.send(playerMock, id, Sender.ADD, bar);
++		}
+ 	}
+ 
+ 	public void playerHide(PlayerMock playerMock)
+ 	{
+-		viewers.remove(playerMock);
++		if (viewers.remove(playerMock))
++		{
++			sender.send(playerMock, id, Sender.REMOVE, bar);
++			if (viewers.isEmpty())
++			{
++				bar.removeListener(this);
++			}
++		}
++	}
++
++	private void tell(int action)
++	{
++		for (PlayerMock viewer : viewers)
++		{
++			sender.send(viewer, id, action, bar);
++		}
++	}
++
++	@Override
++	public void bossBarNameChanged(@NotNull BossBar bar, @NotNull net.kyori.adventure.text.Component before, @NotNull net.kyori.adventure.text.Component now)
++	{
++		tell(Sender.NAME);
++	}
++
++	@Override
++	public void bossBarProgressChanged(@NotNull BossBar bar, float before, float now)
++	{
++		tell(Sender.PROGRESS);
++	}
++
++	@Override
++	public void bossBarColorChanged(@NotNull BossBar bar, BossBar.@NotNull Color before, BossBar.@NotNull Color now)
++	{
++		tell(Sender.STYLE);
++	}
++
++	@Override
++	public void bossBarOverlayChanged(@NotNull BossBar bar, BossBar.@NotNull Overlay before, BossBar.@NotNull Overlay now)
++	{
++		tell(Sender.STYLE);
++	}
++
++	@Override
++	public void bossBarFlagsChanged(@NotNull BossBar bar, @NotNull Set<BossBar.Flag> added, @NotNull Set<BossBar.Flag> removed)
++	{
++		tell(Sender.FLAGS);
+ 	}
+ 
+ }
+diff --git a/src/main/java/org/mockbukkit/mockbukkit/boss/BossBarImplementationProvider.java b/src/main/java/org/mockbukkit/mockbukkit/boss/BossBarImplementationProvider.java
+index e1f01cc..1837408 100644
+--- a/src/main/java/org/mockbukkit/mockbukkit/boss/BossBarImplementationProvider.java
++++ b/src/main/java/org/mockbukkit/mockbukkit/boss/BossBarImplementationProvider.java
+@@ -12,7 +12,7 @@ public class BossBarImplementationProvider implements BossBarImplementation.Prov
+ 	@Override
+ 	public @NotNull BossBarImplementation create(@NotNull BossBar bar)
+ 	{
+-		return new BossBarImplementationMock();
++		return new BossBarImplementationMock(bar);
+ 	}
+ 
+ }
+diff --git a/src/main/java/org/mockbukkit/mockbukkit/boss/BossBarMock.java b/src/main/java/org/mockbukkit/mockbukkit/boss/BossBarMock.java
+index aafe32c..869e517 100644
+--- a/src/main/java/org/mockbukkit/mockbukkit/boss/BossBarMock.java
++++ b/src/main/java/org/mockbukkit/mockbukkit/boss/BossBarMock.java
+@@ -5,13 +5,13 @@ import org.bukkit.boss.BarColor;
+ import org.bukkit.boss.BarFlag;
+ import org.bukkit.boss.BarStyle;
+ import org.bukkit.boss.BossBar;
++import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+ import org.bukkit.entity.Player;
+ import org.jetbrains.annotations.NotNull;
+ import org.jetbrains.annotations.Nullable;
+ 
+ import java.util.ArrayList;
+ import java.util.EnumSet;
+-import java.util.HashSet;
+ import java.util.List;
+ import java.util.Set;
+ 
+@@ -24,10 +24,11 @@ public class BossBarMock implements BossBar
+ 	private String title;
+ 	private BarColor color;
+ 	private BarStyle style;
+-	private final Set<Player> players = new HashSet<>();
++	private final Set<Player> players = java.util.concurrent.ConcurrentHashMap.newKeySet();
+ 	private final Set<BarFlag> barFlags = EnumSet.noneOf(BarFlag.class);
+ 	private boolean visible = true;
+ 	private double progress = 1.0;
++	private final net.kyori.adventure.bossbar.BossBar shown;
+ 
+ 	/**
+ 	 * Constructs a new {@link BossBarMock} with the provided parameters.
+@@ -42,12 +43,33 @@ public class BossBarMock implements BossBar
+ 		this.title = title;
+ 		this.color = color;
+ 		this.style = style;
++		this.shown = net.kyori.adventure.bossbar.BossBar.bossBar(text(title), 1, colorOf(color), overlayOf(style));
+ 		for (BarFlag flag : flags)
+ 		{
+ 			addFlag(flag);
+ 		}
+ 	}
+ 
++	private static net.kyori.adventure.text.Component text(String title)
++	{
++		return LegacyComponentSerializer.legacySection().deserialize(title == null ? "" : title);
++	}
++
++	private static net.kyori.adventure.bossbar.BossBar.Color colorOf(BarColor color)
++	{
++		return net.kyori.adventure.bossbar.BossBar.Color.valueOf(color.name());
++	}
++
++	private static net.kyori.adventure.bossbar.BossBar.Overlay overlayOf(BarStyle style)
++	{
++		return net.kyori.adventure.bossbar.BossBar.Overlay.valueOf(style == BarStyle.SOLID ? "PROGRESS" : style.name().replace("SEGMENTED", "NOTCHED"));
++	}
++
++	private static net.kyori.adventure.bossbar.BossBar.Flag flagOf(BarFlag flag)
++	{
++		return net.kyori.adventure.bossbar.BossBar.Flag.valueOf(flag == BarFlag.DARKEN_SKY ? "DARKEN_SCREEN" : flag == BarFlag.CREATE_FOG ? "CREATE_WORLD_FOG" : flag.name());
++	}
++
+ 	@Override
+ 	public @NotNull String getTitle()
+ 	{
+@@ -58,6 +80,7 @@ public class BossBarMock implements BossBar
+ 	public void setTitle(@Nullable String title)
+ 	{
+ 		this.title = title == null ? "" : title;
++		shown.name(text(title));
+ 	}
+ 
+ 	@Override
+@@ -70,6 +93,7 @@ public class BossBarMock implements BossBar
+ 	public void setColor(@NotNull BarColor color)
+ 	{
+ 		this.color = color;
++		shown.color(colorOf(color));
+ 	}
+ 
+ 	@Override
+@@ -83,6 +107,7 @@ public class BossBarMock implements BossBar
+ 	{
+ 		Preconditions.checkNotNull(style, "Style cannot be null");
+ 		this.style = style;
++		shown.overlay(overlayOf(style));
+ 	}
+ 
+ 	@Override
+@@ -90,6 +115,7 @@ public class BossBarMock implements BossBar
+ 	{
+ 		Preconditions.checkNotNull(flag, "Flag cannot be null");
+ 		barFlags.remove(flag);
++		shown.removeFlag(flagOf(flag));
+ 	}
+ 
+ 	@Override
+@@ -97,6 +123,7 @@ public class BossBarMock implements BossBar
+ 	{
+ 		Preconditions.checkNotNull(flag, "Flag cannot be null");
+ 		barFlags.add(flag);
++		shown.addFlag(flagOf(flag));
+ 	}
+ 
+ 	@Override
+@@ -114,6 +141,7 @@ public class BossBarMock implements BossBar
+ 			throw new IllegalArgumentException("Progress must be between 0.0 and 1.0");
+ 		}
+ 		this.progress = progress;
++		shown.progress((float) progress);
+ 	}
+ 
+ 	@Override
+@@ -126,20 +154,26 @@ public class BossBarMock implements BossBar
+ 	public void addPlayer(@NotNull Player player)
+ 	{
+ 		Preconditions.checkNotNull(player, "Player cannot be null");
+-		this.players.add(player);
++		if (this.players.add(player) && visible)
++		{
++			player.showBossBar(shown);
++		}
+ 	}
+ 
+ 	@Override
+ 	public void removePlayer(@NotNull Player player)
+ 	{
+ 		Preconditions.checkNotNull(player, "Player cannot be null");
+-		this.players.remove(player);
++		if (this.players.remove(player) && visible)
++		{
++			player.hideBossBar(shown);
++		}
+ 	}
+ 
+ 	@Override
+ 	public void removeAll()
+ 	{
+-		this.players.clear();
++		List.copyOf(this.players).forEach(this::removePlayer);
+ 	}
+ 
+ 	@Override
+@@ -151,7 +185,22 @@ public class BossBarMock implements BossBar
+ 	@Override
+ 	public void setVisible(boolean visible)
+ 	{
++		if (this.visible == visible)
++		{
++			return;
++		}
+ 		this.visible = visible;
++		for (Player player : players)
++		{
++			if (visible)
++			{
++				player.showBossBar(shown);
++			}
++			else
++			{
++				player.hideBossBar(shown);
++			}
++		}
+ 	}
+ 
+ 	@Override
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/command/CommandBlockHolderMock.java b/src/main/java/org/mockbukkit/mockbukkit/command/CommandBlockHolderMock.java
 index 896d204..ea4cd45 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/command/CommandBlockHolderMock.java
@@ -8263,7 +8564,7 @@ index b6f80fb..38a595e 100644
  
  }
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/entity/HumanEntityMock.java b/src/main/java/org/mockbukkit/mockbukkit/entity/HumanEntityMock.java
-index 24928a4..82c123a 100644
+index 24928a4..981ae36 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/entity/HumanEntityMock.java
 +++ b/src/main/java/org/mockbukkit/mockbukkit/entity/HumanEntityMock.java
 @@ -28,7 +28,6 @@ import org.jetbrains.annotations.NotNull;
@@ -8310,6 +8611,15 @@ index 24928a4..82c123a 100644
  	private InventoryView inventoryView;
  	private @NotNull ItemStack cursor = ItemStack.empty();
  	private @NotNull GameMode gameMode = GameMode.SURVIVAL;
+@@ -155,7 +177,7 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
+ 
+ 		// reset the cursor as it is a new InventoryView
+ 		this.cursor = null;
+-		inventoryView = new SimpleInventoryViewMock(this, null, inventory, InventoryType.CRAFTING);
++		inventoryView = new SimpleInventoryViewMock(this, new org.mockbukkit.mockbukkit.inventory.WorkbenchInventoryMock(this, InventoryType.CRAFTING), inventory, InventoryType.CRAFTING);
+ 	}
+ 
+ 	@Override
 @@ -223,8 +245,11 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
  	@Override
  	public @Nullable Firework fireworkBoost(@NotNull ItemStack fireworkItemStack)
@@ -10379,7 +10689,7 @@ index aa8f102..90a5a63 100644
  
  	@Override
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/entity/PlayerMock.java b/src/main/java/org/mockbukkit/mockbukkit/entity/PlayerMock.java
-index f44e969..70291a9 100644
+index f44e969..3652a62 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/entity/PlayerMock.java
 +++ b/src/main/java/org/mockbukkit/mockbukkit/entity/PlayerMock.java
 @@ -125,7 +125,6 @@ import org.mockbukkit.mockbukkit.ServerMock;
@@ -10491,7 +10801,7 @@ index f44e969..70291a9 100644
  
  	private static final Component DEFAULT_KICK_COMPONENT = Component.text("You are not whitelisted on this server!");
  	private static final PointersSupplier<PlayerMock> POINTERS_SUPPLIER = PointersSupplier.<PlayerMock>builder()
-@@ -220,7 +313,7 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -220,16 +313,16 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	private final Set<UUID> hiddenPlayersDeprecated = new HashSet<>();
  	private final PlayerPostEffects playerPostEffects = new PlayerPostEffectsMock();
  
@@ -10500,8 +10810,10 @@ index f44e969..70291a9 100644
  	private final Queue<Component> messages = new LinkedTransferQueue<>();
  	private final Queue<String> title = new LinkedTransferQueue<>();
  	private final Queue<String> subitles = new LinkedTransferQueue<>();
-@@ -229,7 +322,7 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
- 	private final Set<BossBar> bossBars = new HashSet<>();
+ 	private final Queue<Component> actionBar = new LinkedTransferQueue<>();
+ 
+-	private final Set<BossBar> bossBars = new HashSet<>();
++	private final Set<BossBar> bossBars = java.util.concurrent.ConcurrentHashMap.newKeySet();
  
  	private Scoreboard scoreboard;
 -	private final StatisticsMock statistics = new StatisticsMock();
@@ -12624,7 +12936,7 @@ index 8e6361e..60fbf73 100644
  	}
  
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/inventory/InventoryViewMock.java b/src/main/java/org/mockbukkit/mockbukkit/inventory/InventoryViewMock.java
-index ea43f5e..44bed2c 100644
+index ea43f5e..f785c06 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/inventory/InventoryViewMock.java
 +++ b/src/main/java/org/mockbukkit/mockbukkit/inventory/InventoryViewMock.java
 @@ -11,7 +11,6 @@ import org.bukkit.inventory.ItemStack;
@@ -12643,7 +12955,45 @@ index ea43f5e..44bed2c 100644
  
  	private Inventory topInventory;
  	private Inventory bottomInventory;
-@@ -403,14 +403,15 @@ public abstract class InventoryViewMock implements InventoryView
+@@ -186,14 +186,7 @@ public abstract class InventoryViewMock implements InventoryView
+ 			return;
+ 		}
+ 
+-		slot -= topSize;
+-		if (slot < getBottomInventory().getSize())
+-		{
+-			getBottomInventory().setItem(slot, stack);
+-			return;
+-		}
+-
+-		throw new IndexOutOfBoundsException(slot);
++		getBottomInventory().setItem(bottomSlot(slot), stack);
+ 	}
+ 
+ 	@Override
+@@ -210,13 +203,16 @@ public abstract class InventoryViewMock implements InventoryView
+ 			return getTopInventory().getItem(slot);
+ 		}
+ 
+-		slot -= topSize;
+-		if (slot < getBottomInventory().getSize())
++		return getBottomInventory().getItem(bottomSlot(slot));
++	}
++
++	private int bottomSlot(int rawSlot)
++	{
++		if (rawSlot >= countSlots())
+ 		{
+-			return getBottomInventory().getItem(slot);
++			throw new IndexOutOfBoundsException(rawSlot);
+ 		}
+-
+-		throw new IndexOutOfBoundsException(slot);
++		return convertSlot(rawSlot);
+ 	}
+ 
+ 	@Override
+@@ -403,14 +399,15 @@ public abstract class InventoryViewMock implements InventoryView
  	@Override
  	public boolean setProperty(@NotNull InventoryView.Property prop, int value)
  	{
@@ -14188,6 +14538,140 @@ index fa2af14..5a1e054 100644
 +			return recipe;
 +		}
 +		return null;
+ 	}
+ 
+ }
+diff --git a/src/main/java/org/mockbukkit/mockbukkit/inventory/WorkbenchInventoryMock.java b/src/main/java/org/mockbukkit/mockbukkit/inventory/WorkbenchInventoryMock.java
+index 43e894e..1cbffb9 100644
+--- a/src/main/java/org/mockbukkit/mockbukkit/inventory/WorkbenchInventoryMock.java
++++ b/src/main/java/org/mockbukkit/mockbukkit/inventory/WorkbenchInventoryMock.java
+@@ -2,7 +2,8 @@ package org.mockbukkit.mockbukkit.inventory;
+ 
+ import com.google.common.base.Preconditions;
+ import org.bukkit.Bukkit;
+-import org.bukkit.Location;
++import org.bukkit.World;
++import org.bukkit.entity.Entity;
+ import org.bukkit.event.inventory.InventoryType;
+ import org.bukkit.inventory.CraftingInventory;
+ import org.bukkit.inventory.InventoryHolder;
+@@ -11,6 +12,8 @@ import org.bukkit.inventory.Recipe;
+ import org.jetbrains.annotations.NotNull;
+ import org.jetbrains.annotations.Nullable;
+ 
++import java.util.Arrays;
++
+ /**
+  * Mock implementation of a {@link CraftingInventory}.
+  *
+@@ -19,8 +22,6 @@ import org.jetbrains.annotations.Nullable;
+ public class WorkbenchInventoryMock extends InventoryMock implements CraftingInventory
+ {
+ 
+-	private @Nullable ItemStack result = null;
+-
+ 	/**
+ 	 * Constructs a new {@link WorkbenchInventoryMock} for the given holder.
+ 	 *
+@@ -28,72 +29,63 @@ public class WorkbenchInventoryMock extends InventoryMock implements CraftingInv
+ 	 */
+ 	public WorkbenchInventoryMock(@Nullable InventoryHolder holder)
+ 	{
+-		super(holder, InventoryType.WORKBENCH);
++		this(holder, InventoryType.WORKBENCH);
++	}
++
++	/**
++	 * The result is in the first slot, the matrix after it.
++	 *
++	 * @param holder The holder of the inventory.
++	 * @param type   {@link InventoryType#CRAFTING} for the four slots of a player, {@link InventoryType#WORKBENCH} for a table.
++	 */
++	public WorkbenchInventoryMock(@Nullable InventoryHolder holder, @NotNull InventoryType type)
++	{
++		super(holder, type);
+ 	}
+ 
+ 	@Override
+ 	public @Nullable ItemStack getResult()
+ 	{
+-		return this.result;
++		return getItem(0);
+ 	}
+ 
+ 	@Override
+ 	public @Nullable ItemStack @NotNull [] getMatrix()
+ 	{
+-		return this.getContents();
++		ItemStack[] all = getContents();
++		return Arrays.copyOfRange(all, 1, all.length);
+ 	}
+ 
+ 	@Override
+ 	public void setResult(@Nullable ItemStack newResult)
+ 	{
+-		this.result = newResult;
++		setItem(0, newResult);
+ 	}
+ 
+ 	@Override
+ 	public void setMatrix(@Nullable ItemStack @NotNull [] contents)
+ 	{
+ 		Preconditions.checkNotNull(contents);
+-		Preconditions.checkArgument(contents.length <= super.getSize(), "Invalid inventory size. Expected " + super.getSize() + " or less, got " + contents.length);
+-		for (int i = 0; i < this.getSize(); i++)
++		Preconditions.checkArgument(contents.length < getSize(), "Invalid inventory size. Expected " + (getSize() - 1) + " or less, got " + contents.length);
++		for (int i = 1; i < getSize(); i++)
+ 		{
+-			if (i < contents.length)
+-			{
+-				ItemStack content = contents[i];
+-				if (content == null)
+-				{
+-					this.setItem(i, ItemStack.empty());
+-				}
+-				else
+-				{
+-					this.setItem(i, contents[i]);
+-				}
+-			}
+-			else
+-			{
+-				this.setItem(i, ItemStack.empty());
+-			}
++			setItem(i, i <= contents.length ? contents[i - 1] : null);
+ 		}
+ 	}
+ 
+ 	@Override
+ 	public @Nullable Recipe getRecipe()
+ 	{
+-		Location location = this.getLocation();
+-		Preconditions.checkState(location != null, "The location can't be null!");
+-		Preconditions.checkState(location.getWorld() != null, "The world can't be null!");
+-
+-		ItemStack[] craftingItems = new ItemStack[]{
+-				this.getItem(0),
+-				this.getItem(1),
+-				this.getItem(2),
+-				this.getItem(3),
+-				this.getItem(4),
+-				this.getItem(5),
+-				this.getItem(6),
+-				this.getItem(7),
+-				this.getItem(8),
+-		};
+-		return Bukkit.getCraftingRecipe(craftingItems, location.getWorld());
++		World world = getLocation() != null ? getLocation().getWorld() : getHolder() instanceof Entity entity ? entity.getWorld() : null;
++		Preconditions.checkState(world != null, "The world can't be null!");
++		ItemStack[] matrix = getMatrix();
++		int width = (int) Math.sqrt(matrix.length);
++		ItemStack[] grid = new ItemStack[9];
++		for (int i = 0; i < matrix.length; i++)
++		{
++			grid[i / width * 3 + i % width] = matrix[i];
++		}
++		return Bukkit.getCraftingRecipe(grid, world);
  	}
  
  }
@@ -16641,6 +17125,19 @@ index 1a0b871..7d46b93 100644
  		}
  
  		@Override
+diff --git a/src/main/java/org/mockbukkit/mockbukkit/map/MapCanvasMock.java b/src/main/java/org/mockbukkit/mockbukkit/map/MapCanvasMock.java
+index 5320d3a..a86f087 100644
+--- a/src/main/java/org/mockbukkit/mockbukkit/map/MapCanvasMock.java
++++ b/src/main/java/org/mockbukkit/mockbukkit/map/MapCanvasMock.java
+@@ -31,7 +31,7 @@ public class MapCanvasMock implements MapCanvas
+ 	 *
+ 	 * @param mapView The map view this canvas is for.
+ 	 */
+-	protected MapCanvasMock(MapViewMock mapView)
++	public MapCanvasMock(MapViewMock mapView)
+ 	{
+ 		this.mapView = mapView;
+ 		Arrays.stream(pixels).forEach(x -> Arrays.fill(x, (byte) -1));
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/map/MapRendererMock.java b/src/main/java/org/mockbukkit/mockbukkit/map/MapRendererMock.java
 index 7d7ce06..295e411 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/map/MapRendererMock.java
@@ -17667,7 +18164,7 @@ index 3d16d49..f51892a 100644
  
  }
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/scoreboard/ObjectiveMock.java b/src/main/java/org/mockbukkit/mockbukkit/scoreboard/ObjectiveMock.java
-index 94594ef..8672693 100644
+index 94594ef..300ba34 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/scoreboard/ObjectiveMock.java
 +++ b/src/main/java/org/mockbukkit/mockbukkit/scoreboard/ObjectiveMock.java
 @@ -13,7 +13,6 @@ import org.bukkit.scoreboard.RenderType;
@@ -17678,7 +18175,7 @@ index 94594ef..8672693 100644
  
  import java.util.HashMap;
  import java.util.Map;
-@@ -23,6 +22,8 @@ import java.util.Map;
+@@ -23,11 +22,13 @@ import java.util.Map;
   */
  public class ObjectiveMock implements Objective
  {
@@ -17687,7 +18184,80 @@ index 94594ef..8672693 100644
  
  	private @Nullable ScoreboardMock scoreboard;
  	private final @NotNull String name;
-@@ -206,29 +207,25 @@ public class ObjectiveMock implements Objective
+ 	private final @NotNull Criteria criteria;
+-	private final Map<String, ScoreMock> scores = new HashMap<>();
++	private final Map<String, ScoreMock> scores = new java.util.concurrent.ConcurrentHashMap<>();
+ 	private @NotNull Component displayName;
+ 	private @Nullable DisplaySlot displaySlot;
+ 	private RenderType renderType;
+@@ -61,6 +62,33 @@ public class ObjectiveMock implements Objective
+ 	 *
+ 	 * @throws IllegalStateException if this objective has been unregistered.
+ 	 */
++	void changed()
++	{
++		if (scoreboard != null)
++		{
++			scoreboard.changed = true;
++		}
++	}
++
++	void hidden(DisplaySlot slot)
++	{
++		if (displaySlot == slot)
++		{
++			displaySlot = null;
++		}
++	}
++
++	public boolean hasScore(String entry)
++	{
++		ScoreMock score = scores.get(entry);
++		return score != null && score.isScoreSet();
++	}
++
++	public java.util.Collection<ScoreMock> getScores()
++	{
++		return scores.values();
++	}
++
+ 	private void validate() throws IllegalStateException
+ 	{
+ 		if (!isRegistered())
+@@ -86,6 +114,7 @@ public class ObjectiveMock implements Objective
+ 	public void displayName(@Nullable Component displayName) throws IllegalStateException, IllegalArgumentException
+ 	{
+ 		this.displayName = displayName == null ? Component.empty() : displayName;
++		changed();
+ 	}
+ 
+ 	@Override
+@@ -105,6 +134,7 @@ public class ObjectiveMock implements Objective
+ 
+ 		validate();
+ 		this.displayName = LegacyComponentSerializer.legacySection().deserialize(displayName);
++		changed();
+ 	}
+ 
+ 	@Override
+@@ -167,6 +197,7 @@ public class ObjectiveMock implements Objective
+ 	{
+ 		validate();
+ 		this.renderType = renderType;
++		changed();
+ 	}
+ 
+ 	@Override
+@@ -190,7 +221,7 @@ public class ObjectiveMock implements Objective
+ 	public @NotNull ScoreMock getScore(@NotNull String entry) throws IllegalArgumentException, IllegalStateException
+ 	{
+ 		Preconditions.checkNotNull(entry, "The entry cannot be null");
+-		Preconditions.checkArgument(entry.length() <= 40, "Objective entries cannot be longer than 40 characters");
++		Preconditions.checkArgument(entry.length() <= Short.MAX_VALUE, "Score '" + entry + "' is longer than the limit of 32767 characters");
+ 		validate();
+ 
+ 		return scores.computeIfAbsent(entry, e -> new ScoreMock(this, e));
+@@ -206,29 +237,26 @@ public class ObjectiveMock implements Objective
  	@Override
  	public boolean willAutoUpdateDisplay()
  	{
@@ -17718,11 +18288,12 @@ index 94594ef..8672693 100644
 -		// TODO Auto-generated method stub
 -		throw new UnimplementedOperationException();
 +		format = numberFormat;
++		changed();
  	}
  
  	@Override
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/scoreboard/ScoreMock.java b/src/main/java/org/mockbukkit/mockbukkit/scoreboard/ScoreMock.java
-index 83a8b5b..c739951 100644
+index 83a8b5b..2806ab9 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/scoreboard/ScoreMock.java
 +++ b/src/main/java/org/mockbukkit/mockbukkit/scoreboard/ScoreMock.java
 @@ -7,13 +7,15 @@ import org.bukkit.scoreboard.Score;
@@ -17742,7 +18313,21 @@ index 83a8b5b..c739951 100644
  
  	private final ObjectiveMock objective;
  	private final String entry;
-@@ -104,43 +106,37 @@ public class ScoreMock implements Score
+@@ -80,6 +82,7 @@ public class ScoreMock implements Score
+ 	{
+ 		this.score = score;
+ 		set = true;
++		objective.changed();
+ 	}
+ 
+ 	@Override
+@@ -99,48 +102,45 @@ public class ScoreMock implements Score
+ 	{
+ 		score = 0;
+ 		set = false;
++		objective.changed();
+ 	}
+ 
  	@Override
  	public boolean isTriggerable()
  	{
@@ -17773,6 +18358,7 @@ index 83a8b5b..c739951 100644
 -		// TODO Auto-generated method stub
 -		throw new UnimplementedOperationException();
 +		name = customName;
++		objective.changed();
  	}
  
  	@Override
@@ -17789,9 +18375,334 @@ index 83a8b5b..c739951 100644
 -		// TODO Auto-generated method stub
 -		throw new UnimplementedOperationException();
 +		format = numberFormat;
++		objective.changed();
  	}
  
  }
+diff --git a/src/main/java/org/mockbukkit/mockbukkit/scoreboard/ScoreboardMock.java b/src/main/java/org/mockbukkit/mockbukkit/scoreboard/ScoreboardMock.java
+index 01c9458..fe4cfa8 100644
+--- a/src/main/java/org/mockbukkit/mockbukkit/scoreboard/ScoreboardMock.java
++++ b/src/main/java/org/mockbukkit/mockbukkit/scoreboard/ScoreboardMock.java
+@@ -32,9 +32,13 @@ public class ScoreboardMock implements Scoreboard
+ 	private static final String OFFLINE_PLAYER_CANNOT_BE_NULL = "OfflinePlayer cannot be null";
+ 	private static final String ENTITY_CANNOT_BE_NULL = "Entity cannot be null";
+ 
+-	private final @NotNull Map<String, ObjectiveMock> objectives = new HashMap<>();
++	/**
++	 * Something visible changed since the players were last told.
++	 */
++	public volatile boolean changed = true;
++	private final @NotNull Map<String, ObjectiveMock> objectives = new java.util.concurrent.ConcurrentHashMap<>();
+ 	private final @NotNull Map<DisplaySlot, ObjectiveMock> objectivesByDisplaySlot = new EnumMap<>(DisplaySlot.class);
+-	private final @NotNull Map<String, Team> teams = new HashMap<>();
++	private final @NotNull Map<String, Team> teams = new java.util.concurrent.ConcurrentHashMap<>();
+ 
+ 	@Override
+ 	@Deprecated(since = "1.13")
+@@ -71,6 +75,7 @@ public class ScoreboardMock implements Scoreboard
+ 		Preconditions.checkArgument(!this.objectives.containsKey(name), "An objective of name '%s' already exists", name);
+ 		ObjectiveMock objective = new ObjectiveMock(this, name, displayName, criteria, renderType);
+ 		this.objectives.put(name, objective);
++		changed = true;
+ 		return objective;
+ 	}
+ 
+@@ -150,9 +155,12 @@ public class ScoreboardMock implements Scoreboard
+ 	{
+ 		Set<Score> scores = new HashSet<>();
+ 
+-		for (Objective o : objectives.values())
++		for (ObjectiveMock o : objectives.values())
+ 		{
+-			scores.add(o.getScore(entry));
++			if (o.hasScore(entry))
++			{
++				scores.add(o.getScore(entry));
++			}
+ 		}
+ 
+ 		return scores;
+@@ -168,10 +176,12 @@ public class ScoreboardMock implements Scoreboard
+ 	@Override
+ 	public void resetScores(@NotNull String entry) throws IllegalArgumentException
+ 	{
+-		for (Objective o : objectives.values())
++		for (ObjectiveMock o : objectives.values())
+ 		{
+-			// Since Scores are always non-null, we don't need a null-check here.
+-			o.getScore(entry).setScore(0);
++			if (o.hasScore(entry))
++			{
++				o.getScore(entry).resetScore();
++			}
+ 		}
+ 	}
+ 
+@@ -218,6 +228,7 @@ public class ScoreboardMock implements Scoreboard
+ 		}
+ 		Team team = new TeamMock(name, this);
+ 		teams.put(name, team);
++		changed = true;
+ 		return team;
+ 	}
+ 
+@@ -240,9 +251,9 @@ public class ScoreboardMock implements Scoreboard
+ 	{
+ 		Set<String> entries = new HashSet<>();
+ 
+-		for (Team t : teams.values())
++		for (ObjectiveMock o : objectives.values())
+ 		{
+-			entries.addAll(t.getEntries());
++			o.getScores().stream().filter(ScoreMock::isScoreSet).forEach(s -> entries.add(s.getEntry()));
+ 		}
+ 
+ 		return entries;
+@@ -252,7 +263,12 @@ public class ScoreboardMock implements Scoreboard
+ 	public void clearSlot(@NotNull DisplaySlot slot) throws IllegalArgumentException
+ 	{
+ 		Preconditions.checkNotNull(slot, "Slot cannot be null");
+-		objectivesByDisplaySlot.remove(slot);
++		ObjectiveMock shown = objectivesByDisplaySlot.remove(slot);
++		if (shown != null)
++		{
++			shown.hidden(slot);
++			changed = true;
++		}
+ 	}
+ 
+ 	@Override
+@@ -284,7 +300,16 @@ public class ScoreboardMock implements Scoreboard
+ 	 */
+ 	protected void setDisplaySlot(@NotNull ObjectiveMock objective, DisplaySlot slot)
+ 	{
+-		objectivesByDisplaySlot.put(slot, objective);
++		objectivesByDisplaySlot.values().removeIf(shown -> shown == objective);
++		if (slot != null)
++		{
++			ObjectiveMock before = objectivesByDisplaySlot.put(slot, objective);
++			if (before != null)
++			{
++				before.hidden(slot);
++			}
++		}
++		changed = true;
+ 	}
+ 
+ 	/**
+@@ -296,10 +321,11 @@ public class ScoreboardMock implements Scoreboard
+ 	{
+ 		if (objectiveMock.getDisplaySlot() != null)
+ 		{
+-			objectivesByDisplaySlot.remove(objectiveMock.getDisplaySlot());
++			objectivesByDisplaySlot.remove(objectiveMock.getDisplaySlot(), objectiveMock);
+ 		}
+ 
+ 		objectives.remove(objectiveMock.getName());
++		changed = true;
+ 	}
+ 
+ 	/**
+@@ -310,6 +336,7 @@ public class ScoreboardMock implements Scoreboard
+ 	protected void unregister(@NotNull TeamMock teamMock)
+ 	{
+ 		teams.remove(teamMock.getName());
++		changed = true;
+ 	}
+ 
+ }
+diff --git a/src/main/java/org/mockbukkit/mockbukkit/scoreboard/TeamMock.java b/src/main/java/org/mockbukkit/mockbukkit/scoreboard/TeamMock.java
+index ae39337..430d0a9 100644
+--- a/src/main/java/org/mockbukkit/mockbukkit/scoreboard/TeamMock.java
++++ b/src/main/java/org/mockbukkit/mockbukkit/scoreboard/TeamMock.java
+@@ -42,8 +42,8 @@ public class TeamMock implements Team
+ 	private @NotNull Component prefix = Component.empty();
+ 	private @NotNull Component suffix = Component.empty();
+ 	private @NotNull ChatColor color = ChatColor.RESET;
+-	private boolean allowFriendlyFire = false;
+-	private final @NotNull HashSet<String> entries;
++	private boolean allowFriendlyFire = true;
++	private final @NotNull Set<String> entries;
+ 	private boolean canSeeFriendly = true;
+ 	private final EnumMap<Option, OptionStatus> options = new EnumMap<>(Option.class);
+ 	private @Nullable ScoreboardMock board;
+@@ -59,8 +59,11 @@ public class TeamMock implements Team
+ 		this.name = name;
+ 		this.displayName = Component.text(name);
+ 		this.board = board;
+-		this.entries = new HashSet<>();
+-		this.options.put(Option.NAME_TAG_VISIBILITY, OptionStatus.ALWAYS);
++		this.entries = java.util.concurrent.ConcurrentHashMap.newKeySet();
++		for (Option option : Option.values())
++		{
++			this.options.put(option, OptionStatus.ALWAYS);
++		}
+ 	}
+ 
+ 	@Override
+@@ -82,6 +85,7 @@ public class TeamMock implements Team
+ 	{
+ 		checkRegistered();
+ 		this.displayName = displayName == null ? Component.empty() : displayName;
++		this.board.changed = true;
+ 	}
+ 
+ 	@Override
+@@ -96,6 +100,7 @@ public class TeamMock implements Team
+ 	{
+ 		checkRegistered();
+ 		this.prefix = prefix == null ? Component.empty() : prefix;
++		this.board.changed = true;
+ 	}
+ 
+ 	@Override
+@@ -110,6 +115,7 @@ public class TeamMock implements Team
+ 	{
+ 		checkRegistered();
+ 		this.suffix = suffix == null ? Component.empty() : suffix;
++		this.board.changed = true;
+ 	}
+ 
+ 	@Override
+@@ -131,6 +137,7 @@ public class TeamMock implements Team
+ 	{
+ 		checkRegistered();
+ 		this.color = color == null ? ChatColor.RESET : ChatColor.valueOf(color.toString().toUpperCase(Locale.ROOT));
++		this.board.changed = true;
+ 	}
+ 
+ 	@Override
+@@ -147,6 +154,7 @@ public class TeamMock implements Team
+ 		Preconditions.checkArgument(ChatColor.stripColor(displayName).length() <= 128, "Display name is longer than the limit of 128 characters");
+ 		checkRegistered();
+ 		this.displayName = LegacyComponentSerializer.legacySection().deserialize(displayName);
++		this.board.changed = true;
+ 	}
+ 
+ 	@Override
+@@ -163,6 +171,7 @@ public class TeamMock implements Team
+ 		Preconditions.checkArgument(ChatColor.stripColor(prefix).length() <= 64, "Prefix is longer than the limit of 64 characters");
+ 		checkRegistered();
+ 		this.prefix = LegacyComponentSerializer.legacySection().deserialize(prefix);
++		this.board.changed = true;
+ 	}
+ 
+ 	@Override
+@@ -179,6 +188,7 @@ public class TeamMock implements Team
+ 		Preconditions.checkArgument(ChatColor.stripColor(suffix).length() <= 64, "Suffix is longer than the limit of 64 characters");
+ 		checkRegistered();
+ 		this.suffix = LegacyComponentSerializer.legacySection().deserialize(suffix);
++		this.board.changed = true;
+ 	}
+ 
+ 	@Override
+@@ -194,6 +204,7 @@ public class TeamMock implements Team
+ 		Preconditions.checkNotNull(chatColor, "Color cannot be null");
+ 		checkRegistered();
+ 		this.color = chatColor;
++		this.board.changed = true;
+ 	}
+ 
+ 	@Override
+@@ -208,6 +219,7 @@ public class TeamMock implements Team
+ 	{
+ 		checkRegistered();
+ 		this.allowFriendlyFire = b;
++		this.board.changed = true;
+ 	}
+ 
+ 	@Override
+@@ -222,6 +234,7 @@ public class TeamMock implements Team
+ 	{
+ 		checkRegistered();
+ 		this.canSeeFriendly = b;
++		this.board.changed = true;
+ 	}
+ 
+ 	/**
+@@ -291,7 +304,7 @@ public class TeamMock implements Team
+ 	public @NotNull Set<String> getEntries() throws IllegalStateException
+ 	{
+ 		checkRegistered();
+-		return this.entries;
++		return Set.copyOf(this.entries);
+ 	}
+ 
+ 	@Override
+@@ -313,7 +326,20 @@ public class TeamMock implements Team
+ 	{
+ 		Preconditions.checkNotNull(offlinePlayer, OFFLINE_PLAYER_CANNOT_BE_NULL);
+ 		checkRegistered();
+-		this.entries.add(offlinePlayer.getName());
++		join(offlinePlayer.getName());
++		this.board.changed = true;
++	}
++
++	/**
++	 * An entry is in one team at most.
++	 */
++	private void join(String entry)
++	{
++		if (board.getEntryTeam(entry) instanceof TeamMock team && team != this)
++		{
++			team.entries.remove(entry);
++		}
++		this.entries.add(entry);
+ 	}
+ 
+ 	@Override
+@@ -321,7 +347,8 @@ public class TeamMock implements Team
+ 	{
+ 		Preconditions.checkNotNull(entry, ENTRY_CANNOT_BE_NULL);
+ 		checkRegistered();
+-		this.entries.add(entry);
++		join(entry);
++		this.board.changed = true;
+ 	}
+ 
+ 	@Override
+@@ -336,7 +363,8 @@ public class TeamMock implements Team
+ 	{
+ 		Preconditions.checkNotNull(entries, "Entries cannot be null");
+ 		checkRegistered();
+-		this.entries.addAll(entries);
++		entries.forEach(this::join);
++		this.board.changed = true;
+ 	}
+ 
+ 	/**
+@@ -348,6 +376,7 @@ public class TeamMock implements Team
+ 	{
+ 		Preconditions.checkNotNull(offlinePlayer, OFFLINE_PLAYER_CANNOT_BE_NULL);
+ 		checkRegistered();
++		this.board.changed = true;
+ 		return this.entries.remove(offlinePlayer.getName());
+ 	}
+ 
+@@ -356,6 +385,7 @@ public class TeamMock implements Team
+ 	{
+ 		Preconditions.checkNotNull(entry, ENTRY_CANNOT_BE_NULL);
+ 		checkRegistered();
++		this.board.changed = true;
+ 		return this.entries.remove(entry);
+ 	}
+ 
+@@ -371,6 +401,7 @@ public class TeamMock implements Team
+ 	{
+ 		Preconditions.checkNotNull(entries, "Entries cannot be null");
+ 		checkRegistered();
++		this.board.changed = true;
+ 		return this.entries.removeAll(entries);
+ 	}
+ 
+@@ -417,6 +448,7 @@ public class TeamMock implements Team
+ 		Preconditions.checkNotNull(optionStatus, "OptionStatus cannot be null");
+ 		checkRegistered();
+ 		this.options.put(option, optionStatus);
++		this.board.changed = true;
+ 	}
+ 
+ 	@Override
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/services/ServerBuildInfoMock.java b/src/main/java/org/mockbukkit/mockbukkit/services/ServerBuildInfoMock.java
 index 3679a53..df4f4aa 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/services/ServerBuildInfoMock.java

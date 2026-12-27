@@ -204,6 +204,12 @@ public class NWorld extends WorldMock {
     @Override public void setBiome(int x,int y,int z,Biome v) { Host.call("w.setbiome",name,x,y,z,v.getKey().getKey()); }
     @Override public void setBiome(Location l,Biome v) { setBiome(l.getBlockX(),l.getBlockY(),l.getBlockZ(),v); }
     @Override public void setBiome(int x,int z,Biome v) { for(int y=getMinHeight();y<getMaxHeight();y+=4) setBiome(x,y,z,v); }
+    @Override public void playEffect(Location l,Effect effect,int data,int radius) { super.playEffect(l,effect,data,radius); show(l,effect,data,radius); }
+    @Override public <T> void playEffect(Location l,Effect effect,T data,int radius) { Object d=NView.data(effect,data); super.playEffect(l,effect,d,radius); show(l,effect,d,radius); }
+    private void show(Location l,Effect effect,Object data,int radius) {
+        byte[] packet=NView.effect(l,effect,data);
+        for(Player p:getPlayers()) if(p.getLocation().distanceSquared(l)<=radius*radius) Packets.send(p,packet);
+    }
     @Override public int getSeaLevel() { return i(Host.call("w.sea",name)); }
     @Override public long getGameTime() { return ((Number)Host.call("w.age",name)).longValue(); }
     @Override public void setGameTime(long t) { Host.call("w.setage",name,t); }

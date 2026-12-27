@@ -28,7 +28,7 @@ import io.papermc.paper.entity.TeleportFlag;
 import org.mockbukkit.mockbukkit.world.WorldMock;
 
 /** A connected player: state lives in the server, plugin-side bookkeeping in the base class. */
-public class NPlayer extends org.bukkit.craftbukkit.entity.CraftHumanEntity {
+public class NPlayer extends NView {
     private final String id;
     private final int entityId;
     private final InetSocketAddress address;
@@ -59,7 +59,7 @@ public class NPlayer extends org.bukkit.craftbukkit.entity.CraftHumanEntity {
         return Host.call(op, all);
     }
 
-    private void tell(String op, Object... a) {
+    @Override protected void tell(String op, Object... a) {
         if (!live || !connected) return;
         Object[] all = new Object[a.length + 1];
         all[0] = id;
@@ -97,7 +97,6 @@ public class NPlayer extends org.bukkit.craftbukkit.entity.CraftHumanEntity {
     private static long ticks(Duration d) { return d.toMillis() / 50; }
     @Override public void resetTitle() { tell("p.notitle"); }
     @Override public void clearTitle() { tell("p.notitle"); }
-    @Override public void sendPlayerListHeaderAndFooter(Component h, Component f) { tell("p.tablist", json(h), json(f)); }
     @Override public void displayName(Component c) { super.displayName(c); }
     @Override public void playerListName(Component c) { super.playerListName(c); if (live) tell("p.listname", c == null ? null : json(c)); }
 
@@ -172,6 +171,10 @@ public class NPlayer extends org.bukkit.craftbukkit.entity.CraftHumanEntity {
     @Override public Location getPotentialBedLocation() { return getRespawnLocation(); }
     @Override public Location getPotentialRespawnLocation() { return getRespawnLocation(); }
     @Override public Location getBedSpawnLocation() { return getRespawnLocation(); }
+    @Override public void setRespawnLocation(Location l, boolean force) {
+        if (l == null) ask("p.setbed");
+        else if (force || org.bukkit.Tag.BEDS.isTagged(l.getBlock().getType())) ask("p.setbed", place(l), force);
+    }
 
     // State
     private double num(String n) { return d(ask("p.get", n)); }
@@ -279,6 +282,7 @@ public class NPlayer extends org.bukkit.craftbukkit.entity.CraftHumanEntity {
     void left() {
         remember(getLocation());
         connected = false;
+        for (var bar : List.copyOf(getBossBars())) hideBossBar(bar);
     }
 
     public static net.minecraft.server.level.ServerPlayer handle(NPlayer p) { return Net.handle(p); }
