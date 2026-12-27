@@ -1,0 +1,202 @@
+package com.comphenix.protocol;
+
+import com.comphenix.protocol.async.AsyncFilterManager;
+import com.comphenix.protocol.events.*;
+import com.comphenix.protocol.injector.PacketConstructor;
+import com.comphenix.protocol.injector.netty.WirePacket;
+import com.comphenix.protocol.utility.MinecraftVersion;
+import com.google.common.collect.ImmutableSet;
+import io.netty.buffer.*;
+import io.netty.channel.*;
+import java.util.*;
+import java.util.concurrent.*;
+import java.util.logging.Level;
+import nativehost.Packets;
+import net.minecraft.network.protocol.game.Frame;
+import org.bukkit.*;
+import org.bukkit.entity.*;
+import org.bukkit.event.*;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.server.PluginDisableEvent;
+import org.bukkit.plugin.Plugin;
+
+final class NativeManager implements ProtocolManager,Listener {
+    private static final String KEY="protocollib";
+    private final Set<PacketListener> listeners=new CopyOnWriteArraySet<>();
+    private final Map<Integer,PacketType> types=new HashMap<>();
+    private final Map<PacketType,List<PacketListener>> routes=new ConcurrentHashMap<>();
+    private final Set<PacketType> warned=ConcurrentHashMap.newKeySet();
+    private final Set<Channel> channels=ConcurrentHashMap.newKeySet();
+    private volatile AsyncFilterManager async;
+    private volatile boolean closed;
+
+    NativeManager() {
+        for (var f:Frame.FORMATS) types.put(f.type().isServer()?f.id():~f.id(),f.type());
+    }
+    static ListeningWhitelist whitelist(PacketListener l,boolean out) {
+        return out ? l.getSendingWhitelist() : l.getReceivingWhitelist();
+    }
+    private synchronized void rebuild() {
+        Map<PacketType,List<PacketListener>> next=new HashMap<>();
+        for (PacketListener l:listeners) for (boolean out:new boolean[]{false,true}) {
+            ListeningWhitelist w=whitelist(l,out);
+            if (!ListeningWhitelist.isEmpty(w)) for (PacketType t:w.getTypes())
+                next.computeIfAbsent(t,k->new ArrayList<>()).add(l);
+        }
+        next.forEach((t,list)->list.sort(Comparator.comparingInt(l->whitelist(l,t.isServer()).getPriority().getSlot())));
+        routes.keySet().retainAll(next.keySet()); routes.putAll(next);
+    }
+    public void addPacketListener(PacketListener l) { if (listeners.add(Objects.requireNonNull(l))) rebuild(); }
+    public void removePacketListener(PacketListener l) { if (listeners.remove(l)) rebuild(); }
+    public void removePacketListeners(Plugin p) { if (listeners.removeIf(l->l.getPlugin()==p)) rebuild(); }
+    public ImmutableSet<PacketListener> getPacketListeners() { return ImmutableSet.copyOf(listeners); }
+    public void verifyWhitelist(PacketListener l,ListeningWhitelist w) { Objects.requireNonNull(w); }
+    private Set<PacketType> filter(boolean out) {
+        Set<PacketType> set=new HashSet<>();
+        for (PacketType t:routes.keySet()) if (out==t.isServer()) set.add(t);
+        return set;
+    }
+    public Set<PacketType> getSendingFilterTypes() { return filter(true); }
+    public Set<PacketType> getReceivingFilterTypes() { return filter(false); }
+    @EventHandler(priority=EventPriority.LOWEST)
+    public void join(PlayerJoinEvent e) { attach(e.getPlayer()); }
+    @EventHandler public void disable(PluginDisableEvent e) { removePacketListeners(e.getPlugin()); }
+    void attach(Player p) {
+        Channel c=Packets.channel(p);
+        if (!channels.add(c)) return;
+        c.closeFuture().addListener(f->channels.remove(c));
+        c.pipeline().addBefore("decoder",KEY,new Hook(p));
+    }
+    void close() {
+        closed=true;
+        for (Channel c:channels) if (c.pipeline().get(KEY)!=null) c.pipeline().remove(KEY);
+        channels.clear(); listeners.clear(); routes.clear();
+        if (async!=null) async.cleanupAll();
+    }
+    public boolean isClosed() { return closed; }
+    public synchronized AsynchronousManager getAsynchronousManager() {
+        if (async==null) {
+            var a=new AsyncFilterManager(ProtocolLibrary.getErrorReporter(),ProtocolLibrary.getScheduler());
+            a.setManager(this); async=a;
+        }
+        return async;
+    }
+    PacketContainer dispatch(Player p,PacketContainer packet,NetworkMarker marker,boolean filters) {
+        PacketType t=packet.getType();
+        boolean out=t.isServer();
+        PacketEvent event=out ? PacketEvent.fromServer(this,packet,marker,p,filters)
+                              : PacketEvent.fromClient(this,packet,marker,p,filters);
+        if (filters && async!=null && async.hasAsynchronousListeners(event)) event.setAsyncMarker(async.createAsyncMarker());
+        for (PacketListener l:routes.getOrDefault(t,List.of())) {
+            boolean monitor=whitelist(l,out).getPriority()==ListenerPriority.MONITOR;
+            if (!filters && !monitor) continue;
+            event.setReadOnly(monitor);
+            try {
+                if (out) l.onPacketSending(event); else l.onPacketReceiving(event);
+            } catch (RuntimeException | LinkageError e) {
+                l.getPlugin().getLogger().log(Level.WARNING,"Listener failed for "+t.name(),e);
+            }
+        }
+        event.setReadOnly(false);
+        if (event.isCancelled()) return null;
+        if (event.getAsyncMarker()!=null && async!=null && !event.getAsyncMarker().isAsyncCancelled()) {
+            async.enqueueSyncPacket(event,event.getAsyncMarker()); return null;
+        }
+        return event.getPacket();
+    }
+    static byte[] encode(PacketContainer p) {
+        ByteBuf b=Unpooled.buffer();
+        try { Frame.id(b,p.getId(),false); Frame.encode(p.getHandle(),b); return ByteBufUtil.getBytes(b); }
+        finally { b.release(); }
+    }
+    final class Hook extends ChannelDuplexHandler {
+        private final Player player;
+        private boolean bypass;
+        Hook(Player player) { this.player=player; }
+        Object process(Object msg,boolean out) {
+            if (bypass || !(msg instanceof ByteBuf original) || routes.isEmpty()) return msg;
+            ByteBuf b=original.duplicate();
+            PacketType t=null;
+            try {
+                int id=Frame.id(b,0,true);
+                t=types.get(out?id:~id);
+                if (t==null || !routes.containsKey(t)) return msg;
+                PacketContainer packet=new PacketContainer(t,Frame.decode(t,b));
+                PacketContainer result=dispatch(player,packet,null,true);
+                ByteBuf replacement=result==null ? null : Unpooled.wrappedBuffer(encode(result));
+                original.release();
+                return replacement;
+            } catch (RuntimeException | LinkageError e) {
+                if (t!=null && warned.add(t)) ProtocolLibrary.getPlugin().getLogger().log(Level.WARNING,"Passing through "+t.name(),e);
+                return msg;
+            }
+        }
+        public void channelRead(ChannelHandlerContext ctx,Object msg) {
+            Object value=process(msg,false);
+            if (value!=null) ctx.fireChannelRead(value);
+        }
+        public void write(ChannelHandlerContext ctx,Object msg,ChannelPromise promise) {
+            Object value=process(msg,true);
+            if (value!=null) ctx.write(value,promise); else promise.trySuccess();
+        }
+    }
+    private void inject(Player p,PacketContainer packet,NetworkMarker marker,boolean filters,boolean out) {
+        if (packet.getType().isServer()!=out) throw new IllegalArgumentException("Wrong packet direction");
+        Channel c=Packets.channel(p);
+        Runnable run=()->{
+            PacketContainer result=dispatch(p,packet,marker,filters);
+            if (result==null) return;
+            byte[] data=encode(result);
+            Hook hook=(Hook)c.pipeline().get(KEY);
+            if (hook!=null) hook.bypass=true;
+            try {
+                if (out) Packets.send(p,data);
+                else c.pipeline().fireChannelRead(Unpooled.wrappedBuffer(data));
+            } finally { if (hook!=null) hook.bypass=false; }
+        };
+        // Net collects writes during an intercepted frame as replacements in the same direction.
+        c.eventLoop().execute(run);
+    }
+    public void sendServerPacket(Player p,PacketContainer packet) { sendServerPacket(p,packet,true); }
+    public void sendServerPacket(Player p,PacketContainer packet,boolean filters) { sendServerPacket(p,packet,null,filters); }
+    public void sendServerPacket(Player p,PacketContainer packet,NetworkMarker marker,boolean filters) { inject(p,packet,marker,filters,true); }
+    public void receiveClientPacket(Player p,PacketContainer packet) { receiveClientPacket(p,packet,true); }
+    public void receiveClientPacket(Player p,PacketContainer packet,boolean filters) { receiveClientPacket(p,packet,null,filters); }
+    public void receiveClientPacket(Player p,PacketContainer packet,NetworkMarker marker,boolean filters) { inject(p,packet,marker,filters,false); }
+    public void sendWirePacket(Player p,WirePacket packet) { sendWirePacket(p,packet.getId(),packet.getBytes()); }
+    public void sendWirePacket(Player p,int id,byte[] bytes) {
+        ByteBuf b=Unpooled.buffer();
+        try {
+            Frame.id(b,id,false); b.writeBytes(bytes);
+            byte[] data=ByteBufUtil.getBytes(b);
+            Packets.channel(p).eventLoop().execute(()->Packets.send(p,data));
+        } finally { b.release(); }
+    }
+    public void broadcastServerPacket(PacketContainer packet) { broadcastServerPacket(packet,Bukkit.getOnlinePlayers()); }
+    public void broadcastServerPacket(PacketContainer packet,Collection<? extends Player> players) {
+        for (Player p:players) sendServerPacket(p,packet.shallowClone());
+    }
+    public void broadcastServerPacket(PacketContainer packet,Entity e,boolean self) {
+        List<Player> players=getEntityTrackers(e);
+        if (self && e instanceof Player p && !players.contains(p)) players.add(p);
+        broadcastServerPacket(packet,players);
+    }
+    public void broadcastServerPacket(PacketContainer packet,Location center,int radius) {
+        broadcastServerPacket(packet,center.getWorld().getNearbyPlayers(center,radius));
+    }
+    public int getProtocolVersion(Player p) { return 779; }
+    public MinecraftVersion getMinecraftVersion() { return MinecraftVersion.getCurrentVersion(); }
+    public PacketContainer createPacket(PacketType t) { return new PacketContainer(t); }
+    public PacketContainer createPacket(PacketType t,boolean defaults) { return createPacket(t); }
+    public PacketConstructor createPacketConstructor(PacketType t,Object... args) { return PacketConstructor.DEFAULT.withPacket(t,args); }
+    public Entity getEntityFromID(World w,int id) {
+        for (Entity e:w.getEntities()) if (e.getEntityId()==id) return e;
+        return null;
+    }
+    public List<Player> getEntityTrackers(Entity e) { return new ArrayList<>(e.getTrackedBy()); }
+    public void updateEntity(Entity e,List<Player> viewers) {
+        for (Player p:viewers) if (p.canSee(e)) {
+            p.hideEntity(ProtocolLibrary.getPlugin(),e); p.showEntity(ProtocolLibrary.getPlugin(),e);
+        }
+    }
+}

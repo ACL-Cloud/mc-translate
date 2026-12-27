@@ -34,6 +34,7 @@ public final class RoundTrip {
         chat.getChatComponents().write(0,WrappedChatComponent.fromText("ok"));
         chat.getBooleans().write(0,true);
         if (!Arrays.equals(encode(chat),Packets.chat(Component.text("ok"),true))) throw new AssertionError();
+        com.comphenix.protocol.ListenerTest.run();
         System.out.println(Frame.FORMATS.size()+" round trips OK");
     }
 }
