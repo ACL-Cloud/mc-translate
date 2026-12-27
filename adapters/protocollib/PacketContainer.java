@@ -8,6 +8,7 @@ import io.netty.buffer.*;
 import java.io.*;
 import java.util.*;
 import net.minecraft.network.protocol.game.Frame;
+import net.minecraft.network.protocol.game.SoundRef;
 
 public class PacketContainer extends AbstractStructure implements Serializable {
     private static final long serialVersionUID=3L;
@@ -63,7 +64,18 @@ public class PacketContainer extends AbstractStructure implements Serializable {
     public StructureModifier<Optional<WrappedTeamParameters>> getOptionalTeamParameters() { return structureModifier.withType(Optional.class); }
     public StructureModifier<EnumWrappers.NativeGameMode> getGameModes() { return structureModifier.withType(EnumWrappers.NativeGameMode.class); }
     public StructureModifier<EnumWrappers.SoundCategory> getSoundCategories() { return structureModifier.withType(EnumWrappers.SoundCategory.class); }
-    public StructureModifier<MinecraftKey> getMinecraftKeys() { return structureModifier.withType(MinecraftKey.class); }
+    public StructureModifier<MinecraftKey> getMinecraftKeys() {
+        if (type==PacketType.Play.Server.NAMED_SOUND_EFFECT)
+            return structureModifier.withType(SoundRef.class,Converters.handle(SoundRef::direct,o->((SoundRef)o).name(),MinecraftKey.class));
+        return structureModifier.withType(MinecraftKey.class);
+    }
+    public StructureModifier<org.bukkit.Sound> getSoundEffects() {
+        return structureModifier.withType(SoundRef.class,Converters.handle(
+            s->{
+                var key=org.bukkit.Registry.SOUND_EVENT.getKeyOrThrow(s);
+                return SoundRef.direct(new MinecraftKey(key.getNamespace(),key.getKey()));
+            },o->((SoundRef)o).sound(),org.bukkit.Sound.class));
+    }
     public StructureModifier<WrappedParticle> getNewParticles() { return structureModifier.withType(WrappedParticle.class); }
     public StructureModifier<WrappedServerPing> getServerPings() { return getSpecificModifier(WrappedServerPing.class); }
     public StructureModifier<Integer> getGameStateIDs() { return getIntegers(); }

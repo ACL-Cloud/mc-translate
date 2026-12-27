@@ -58,6 +58,8 @@ public final class RoundTrip {
         check(Server.OPEN_SIGN_EDITOR,Packets.sign(location,true));
         check(Server.WINDOW_ITEMS,Packets.content(5,150,Collections.nCopies(3,null),null));
         check(Server.SYSTEM_CHAT,Packets.chat(Component.text("hello"),true));
+        if (!new SoundRef(8,null,null).name().getFullKey().equals("minecraft:ambient.cave")) throw new AssertionError();
+        sample(Server.NAMED_SOUND_EFFECT,"78 8601 02 "+"00".repeat(12)+" 3f800000 40000000 0000000000000002");
         sample(Server.ENTITY_EQUIPMENT,"69 8c02 80 00 05 00");
         sample(Server.CLOSE_WINDOW,"12 8a01");
         sample(Server.CLEAR_TITLES,"0f 01");

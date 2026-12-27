@@ -29,20 +29,18 @@ class ClientboundBlockEntityDataPacket implements Frame {
     public void transfer(Wire w) { position=w.pos(position); type=w.v(type); nbt=Tags.transfer(w,nbt); }
 }
 class ClientboundSoundPacket implements Frame {
-    public Integer soundId=0;
-    public MinecraftKey sound=new MinecraftKey("ambient.cave");
-    public Float range;
+    public SoundRef sound=SoundRef.direct(new MinecraftKey("ambient.cave"));
     public SoundCategory category=SoundCategory.MASTER;
     public int x,y,z;
     public float volume,pitch;
     public long seed;
     public void transfer(Wire w) {
-        soundId=w.v(soundId);
-        if (soundId==0) {
-            String name=w.str(sound.getFullKey());
-            if (w.read) sound=Wire.key(name);
-            range=w.flag(range!=null) ? w.f(w.read?0:range) : null;
-        }
+        int id=w.v(sound.id());
+        if (id==0) {
+            String name=w.str(sound.key().getFullKey());
+            Float range=w.flag(sound.range()!=null) ? w.f(w.read?0:sound.range()) : null;
+            if (w.read) sound=new SoundRef(0,Wire.key(name),range);
+        } else if (w.read) sound=new SoundRef(id,null,null);
         category=SoundCategory.values()[w.v(category.ordinal())];
         x=w.i(x); y=w.i(y); z=w.i(z); volume=w.f(volume); pitch=w.f(pitch); seed=w.l(seed);
     }
