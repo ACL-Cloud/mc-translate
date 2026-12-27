@@ -6,6 +6,7 @@ systemctl stop mct-service 2>/dev/null; cp target/release/plugin-translate bin/;
 FAST=1 repo/shim/build.sh $T/repo/shim $MB $LIBS $EXTRA $T/work/shim $JDK || exit 1
 rm -rf libs-clean; python3 -I repo/tools/clean_libs.py libs libs-clean
 cp=$T/work/shim/classes$(ls $T/libs/*.jar | sed 's/^/:/' | tr -d '\n'); repo/tools/prep/build.sh $T/work/prep "$cp" $JDK/bin || exit 1
+chmod -R a+rX captured # the build runs under an account of its own
 ln -sfn $T/work/prep home/prep; ln -sfn $T/repo/adapters home/adapters; ln -sfn $T/captured home/captured
 # Copies: a rehearsal that was cut short leaves its lock.
 rm -rf work/agent-in; i=(); n=0; for f in $(find work/agent work/agent-base -name reachability-metadata.json -size +0); do d=work/agent-in/$((n++)); mkdir -p $d; cp $f $d; i+=(--input-dir=$d); done
