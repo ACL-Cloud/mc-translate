@@ -168,7 +168,13 @@ class NEntityLink implements EntityMock.EntityLink {
 
     private static EntityMock create(EntityType type, UUID uuid) {
         if (type == EntityType.ITEM) return new ItemMock(Host.server,uuid,new ItemStack(Material.STONE)) {
-            @Override public ItemStack getItemStack() { return item((Object)entityLink.call("item")); }
+            // An item that has just gone keeps the last one seen: plugins never expect null.
+            private ItemStack last=new ItemStack(Material.STONE);
+            @Override public ItemStack getItemStack() {
+                ItemStack now=item((Object)entityLink.call("item"));
+                if(now!=null) last=now;
+                return now==null?last.clone():now;
+            }
             @Override public void setItemStack(ItemStack stack) { entityLink.call("setitem",item(stack)); }
             @Override public int getPickupDelay() { return entityLink.number("delay").intValue(); }
             @Override public void setPickupDelay(int ticks) { entityLink.call("setdelay",ticks); }
