@@ -169,7 +169,7 @@ public class NPlayer extends NView {
     @Override public boolean teleport(Location l, TeleportCause c, TeleportFlag... f) { return teleport(l, c); }
     @Override public boolean teleport(Entity e) { return teleport(e.getLocation()); }
     @Override public boolean teleport(Entity e, TeleportCause c) { return teleport(e.getLocation(), c); }
-    @Override public CompletableFuture<Boolean> teleportAsync(Location l, TeleportCause c, TeleportFlag... f) { return CompletableFuture.completedFuture(teleport(l, c)); }
+    @Override public CompletableFuture<Boolean> teleportAsync(Location l, TeleportCause c, TeleportFlag... f) { return l.getWorld().getChunkAtAsync(l).thenApply(x -> teleport(l, c)); }
     @Override public Vector getVelocity() { List<Object> v = list(ask("p.vel")); return new Vector(d(v.get(0)), d(v.get(1)), d(v.get(2))); }
     @Override public void setVelocity(Vector v) { tell("p.setvel", v.getX(), v.getY(), v.getZ()); }
     @Override public Location getRespawnLocation() { Object o = ask("p.bed"); return o == null ? null : place(o); }

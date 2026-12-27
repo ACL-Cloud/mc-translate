@@ -150,7 +150,11 @@ impl Link {
         let link = Arc::new(Self {
             write: Mutex::new(stream), ids: AtomicU32::new(1), waiting: Mutex::default(), alive: AtomicBool::new(true), exec,
         });
-        // One ordered worker for the plugin main thread when the server is not waiting on it, a few for its other threads.
+        // One ordered worker for the plugins when the server is not waiting on them, another for the chunks their other
+        // threads wait for: making one takes long and must not hold the rest.
+        let (chunk_tx, chunk_rx) = channel::<Frame>();
+        let worker = link.clone();
+        std::thread::Builder::new().name("plugins-chunks".into()).spawn(move || for f in chunk_rx { worker.serve(f) })?;
         let (main_tx, main_rx) = channel::<Frame>();
         let worker = link.clone();
         std::thread::Builder::new().name("plugins-main".into()).spawn(move || for f in main_rx { worker.serve(f) })?;
@@ -164,7 +168,7 @@ impl Link {
                 body.resize(n, 0);
                 if read.read_exact(&mut body).is_err() { break; }
                 let Ok(f) = Self::parse(&body) else { break };
-                l.route(f, &main_tx);
+                l.route(f, &main_tx, &chunk_tx);
             }
             l.alive.store(false, Ordering::Release);
             l.waiting.lock().unwrap().clear();
@@ -181,7 +185,7 @@ impl Link {
         Ok(Frame { kind, id, parent, op, args })
     }
 
-    fn route(self: &Arc<Self>, f: Frame, main: &Sender<Frame>) {
+    fn route(self: &Arc<Self>, f: Frame, main: &Sender<Frame>, chunks: &Sender<Frame>) {
         let key = if f.kind == RESULT || f.kind == ERROR { f.id } else { f.parent };
         // Sent under the lock: a request that ends removes itself first, then reads what is left.
         let f = {
@@ -191,7 +195,7 @@ impl Link {
                 None => f,
             }
         };
-        if f.kind == CALL || f.kind == CAST { let _ = main.send(f); }
+        if f.kind == CALL || f.kind == CAST { let _ = if f.op == "w.make" { chunks } else { main }.send(f); }
     }
 
     fn serve(&self, f: Frame) {

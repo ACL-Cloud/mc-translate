@@ -113,6 +113,23 @@ public class NWorld extends WorldMock {
     @Override public ChunkMock getChunkAt(int x, int z, boolean generate) { return new NChunk(this, x, z); }
     @Override public boolean loadChunk(int x, int z, boolean generate) { return b(Host.call("w.load", name, x, z, generate)); }
     @Override public void loadChunk(int x, int z) { loadChunk(x, z, true); }
+    private static final java.util.concurrent.ExecutorService CHUNKS = java.util.concurrent.Executors.newCachedThreadPool(r -> { Thread t = new Thread(r, "host-chunks"); t.setDaemon(true); return t; });
+    @Override public java.util.concurrent.CompletableFuture<Chunk> getChunkAtAsync(int x, int z, boolean gen, boolean urgent) {
+        if (isChunkLoaded(x, z)) return java.util.concurrent.CompletableFuture.completedFuture(getChunkAt(x, z));
+        var done = new java.util.concurrent.CompletableFuture<Chunk>();
+        CHUNKS.execute(() -> {
+            try {
+                boolean there = b(Host.call("w.make", name, x, z, gen));
+                Host.later(() -> done.complete(there ? getChunkAt(x, z) : null));
+            } catch (Throwable t) { Host.later(() -> done.completeExceptionally(t)); }
+        });
+        return done;
+    }
+    @Override public void getChunksAtAsync(int minX, int minZ, int maxX, int maxZ, boolean urgent, Runnable then) {
+        var all = new ArrayList<java.util.concurrent.CompletableFuture<Chunk>>();
+        for (int x = minX; x <= maxX; x++) for (int z = minZ; z <= maxZ; z++) all.add(getChunkAtAsync(x, z, true, urgent));
+        java.util.concurrent.CompletableFuture.allOf(all.toArray(new java.util.concurrent.CompletableFuture[0])).thenRun(then);
+    }
     @Override public WorldBorderMock getWorldBorder() { if (border == null) border = new NBorder(this); return border; }
     private NBorder border;
     @Override public Difficulty getDifficulty() { return Difficulty.valueOf((String) Host.call("w.difficulty", name)); }
