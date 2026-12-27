@@ -9,7 +9,6 @@ import org.bukkit.block.BlockState;
 import org.bukkit.entity.Player;
 import org.dynmap.DynmapChunk;
 import org.dynmap.bukkit.helper.*;
-import org.dynmap.common.BiomeMap;
 import org.dynmap.renderer.DynmapBlockState;
 import org.dynmap.utils.*;
 
@@ -48,10 +47,12 @@ public final class BukkitVersionHelperSpigot121_4 extends BukkitVersionHelper {
     public String getBiomeBaseIDString(Object b) { return ((Biome)b).getKey().getKey(); }
     public String getBiomeBaseResourceLocsation(Object b) { return ((Biome)b).getKey().toString(); }
     public String[] getBiomeNames() { return biomes.stream().map(this::getBiomeBaseIDString).toArray(String[]::new); }
-    private BiomeMap map(Object b) { return BiomeMap.byBiomeResourceLocation(getBiomeBaseResourceLocsation(b)); }
-    public float getBiomeBaseTemperature(Object b) { return map(b)==BiomeMap.NULL ? 0.8f : (float)map(b).getTemperature(); }
-    public float getBiomeBaseHumidity(Object b) { return map(b)==BiomeMap.NULL ? 0.4f : (float)map(b).getRainfall(); }
-    public int getBiomeBaseWaterMult(Object b) { return map(b)==BiomeMap.NULL ? -1 : map(b).getWaterColorMult(); }
+    private net.minecraft.world.level.biome.Biome climate(Object b) {
+        return net.minecraft.world.level.biome.Biome.of((Biome)b).value();
+    }
+    public float getBiomeBaseTemperature(Object b) { return climate(b).getBaseTemperature(); }
+    public float getBiomeBaseHumidity(Object b) { return climate(b).getDownfall(); }
+    public int getBiomeBaseWaterMult(Object b) { return climate(b).getSpecialEffects().waterColor(); }
     public Object[] getBiomeBaseFromSnapshot(ChunkSnapshot s) {
         Biome[] result = new Biome[256];
         for (int i=0;i<256;i++) result[i] = s.getBiome(i&15,i>>4);
@@ -100,8 +101,21 @@ public final class BukkitVersionHelperSpigot121_4 extends BukkitVersionHelper {
     public Player[] getOnlinePlayers() { return Bukkit.getOnlinePlayers().toArray(Player[]::new); }
     public double getHealth(Player p) { return p.getHealth(); }
     public String getSkinURL(Player p) {
-        var textures = p.getPlayerProfile().getTextures();
-        return textures==null || textures.getSkin()==null ? null : textures.getSkin().toExternalForm();
+        var profile=p.getPlayerProfile();
+        var textures=profile.getTextures();
+        if (textures!=null && textures.getSkin()!=null) return textures.getSkin().toExternalForm();
+        for (var prop : profile.getProperties()) {
+            if (!prop.getName().equals("textures")) continue;
+            try {
+                String json=new String(Base64.getDecoder().decode(prop.getValue()),java.nio.charset.StandardCharsets.UTF_8);
+                var root=com.google.gson.JsonParser.parseString(json).getAsJsonObject();
+                var skin=root.getAsJsonObject("textures").getAsJsonObject("SKIN");
+                var uri=java.net.URI.create(skin.get("url").getAsString());
+                if ("textures.minecraft.net".equalsIgnoreCase(uri.getHost()) && uri.getPath().matches("/texture/[a-fA-F0-9]+"))
+                    return "https://textures.minecraft.net"+uri.getPath();
+            } catch (IllegalArgumentException | IllegalStateException | NullPointerException | com.google.gson.JsonParseException ignored) {}
+        }
+        return null;
     }
     public void sendTitleText(Player p,String title,String subtitle,int in,int stay,int out) { p.sendTitle(title,subtitle,in,stay,out); }
 }
