@@ -25,6 +25,7 @@ import io.papermc.paper.scoreboard.numbers.NumberFormat;
 /** Play payloads for protocol 779, before framing and compression. */
 public final class Packets {
     private static final AtomicInteger NEXT = new AtomicInteger(Integer.MAX_VALUE / 2);
+    public static int peekId() { return NEXT.get(); }
     public static int nextId() {
         return NEXT.getAndUpdate(i -> {
             if (i < 0) throw new IllegalStateException("Entity IDs exhausted");
@@ -438,6 +439,13 @@ public final class Packets {
             p.item(e.getValue());
         }
         return p.done();
+    }
+
+    /** Metadata already encoded by a packet plugin, including its end marker. */
+    public static byte[] metadata(int id, ByteBuf fields) {
+        Packets packet = new Packets(102).v(id);
+        packet.b.writeBytes(fields, fields.readerIndex(), fields.readableBytes());
+        return packet.done();
     }
 
     public static final class Meta {
