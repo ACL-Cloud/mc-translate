@@ -1215,7 +1215,11 @@ pub fn handle(event_id: u32, e: &Event) -> Result<(), ()> {
         }
         150 => {
             let mut d = e.get_player_login()?;
-            if let Some(r) = ask("player-login", vals![id(&d.player), d.kick_message.to_json()]).filter(|r| !r.list().is_empty()) {
+            let who = uuid(d.player.get_id());
+            state().players.lock().unwrap().insert(who.clone(), Arc::new(e.get_player_login()?.player));
+            let answer = ask("player-login", vals![crate::ops::player_info(&d.player), d.kick_message.to_json()]).filter(|r| !r.list().is_empty());
+            state().players.lock().unwrap().remove(&who);
+            if let Some(r) = answer {
                 d.cancelled |= r.at(0).bool(); d.kick_message = text(r.at(1).str());
                 e.set_player_login(d)?;
             }

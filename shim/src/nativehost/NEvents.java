@@ -207,8 +207,8 @@ record NEvents(List<Object> a) {
             case "player-egg-throw": return byUuid(1) instanceof Egg egg?new PlayerEggThrowEvent(player(0),egg,flag(2),(byte)num(3),kind(4,EntityType.CHICKEN)):null;
             case "player-advancement-done": return new PlayerAdvancementDoneEvent(player(0),new Earned(NamespacedKey.fromString(str(1))));
             case "player-login": {
-                Player p=player(0);
-                return p==null?null:new PlayerLoginEvent(p,"",p.getAddress().getAddress());
+                Player p=Main.candidate(list(v(0)));
+                return new PlayerLoginEvent(p,"",p.getAddress().getAddress());
             }
             case "async-player-pre-login": return new AsyncPlayerPreLoginEvent(str(0),address(str(2)),UUID.fromString(str(1)));
             case "player-pre-login": return new PlayerPreLoginEvent(str(0),address(str(2)),UUID.fromString(str(1)));

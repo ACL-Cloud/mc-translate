@@ -94,6 +94,11 @@ pub fn exec(op: &str, a: &[V]) -> R {
     let attr = || attribute(x.str()).ok_or("unknown attribute");
     Ok(match op {
         "info" => info(&e),
+        "nbt" => V::Bytes(super::nbt::encode(&e.get_nbt())?),
+        "merge" => {
+            e.merge_nbt(&super::nbt::decode(x.bytes())?)?;
+            V::Null
+        }
         "tp" => {
             e.teleport_with_rotation(
                 (x.at(1).num(), x.at(2).num(), x.at(3).num()),

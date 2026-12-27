@@ -176,17 +176,30 @@ public final class Main {
         });
     }
 
+    /** The last player that asked to enter. */
+    private static NPlayer candidate;
+    static NPlayer candidate(List<Object> d) {
+        UUID id = UUID.fromString((String) d.get(0));
+        NPlayer p = new org.bukkit.craftbukkit.entity.CraftPlayer(Host.server, id, (String) d.get(1), i(d.get(2)), (String) d.get(3));
+        p.connected = false;
+        p.recalculatePermissions();
+        p.before = NOffline.of(id).hasPlayedBefore();
+        p.first = NOffline.of(id).getFirstPlayed();
+        return candidate = p;
+    }
+
     static NPlayer arrive(List<Object> d) {
         NServer s = Host.server;
         UUID id = UUID.fromString((String) d.get(0));
         NPlayer old = (NPlayer) s.getPlayer(id);
         if (old != null) return old;
-        NPlayer p = new org.bukkit.craftbukkit.entity.CraftPlayer(s, id, (String) d.get(1), i(d.get(2)), (String) d.get(3));
+        // The object plugins got at login stays the same afterwards.
+        NPlayer p = candidate != null && candidate.getUniqueId().equals(id) && candidate.getEntityId() == i(d.get(2)) ? candidate : candidate(d);
+        candidate = null;
+        p.connected = true;
         s.getPlayerList().addPlayer(p);
         s.registerEntity(p);
         p.recalculatePermissions();
-        p.before = NOffline.of(id).hasPlayedBefore();
-        p.first = NOffline.of(id).getFirstPlayed();
         NOffline.met(p, false);
         allow(p);
         return p;

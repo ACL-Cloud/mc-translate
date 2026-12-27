@@ -195,6 +195,8 @@ public final class Prep {
                             super.visitMethodInsn(Opcodes.INVOKESTATIC, "nativehost/Legacy", "constant", "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;", false);
                         }
                         Info i = platform.get(o);
+                        // Paper returns its own type of profile, plugins made for Spigot expect the parent type.
+                        if (i != null && d.endsWith(PROFILE) && !p.classes.containsKey(o) && !has(o, new Member(n, d), false)) d = d.replace(PROFILE, PAPER_PROFILE);
                         if (i != null && !p.classes.containsKey(o)) {
                             if (!has(o, new Member(n, d), false) && !n.equals("<init>") || n.equals("<init>") && !i.methods.contains(new Member(n, d))) miss("method " + o + "." + n + d, self);
                             itf = i.itf;
@@ -211,6 +213,7 @@ public final class Prep {
         r.accept(v, 0);
         return w.toByteArray();
     }
+    static final String PROFILE = ")Lorg/bukkit/profile/PlayerProfile;", PAPER_PROFILE = ")Lcom/destroystokyo/paper/profile/PlayerProfile;";
     static final List<String> VERSIONS = List.of("getMinecraftVersion", "getBukkitVersion", "getVersion");
     static final Set<String> LOADING = Set.of("getClassLoader()Ljava/lang/ClassLoader;", "getResource(Ljava/lang/String;)Ljava/net/URL;", "getResourceAsStream(Ljava/lang/String;)Ljava/io/InputStream;", "getProtectionDomain()Ljava/security/ProtectionDomain;");
 

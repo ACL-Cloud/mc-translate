@@ -56,7 +56,12 @@ public class NPlayer extends NView {
         Object[] all = new Object[a.length + 1];
         all[0] = id;
         System.arraycopy(a, 0, all, 1, a.length);
-        return Host.call(op, all);
+        try { return Host.call(op, all); }
+        catch (IllegalStateException e) {
+            // As with a player that left on Paper: nothing happens.
+            if (e.getMessage() != null && e.getMessage().endsWith("player is not online")) return null;
+            throw e;
+        }
     }
 
     @Override protected void tell(String op, Object... a) {
