@@ -84,7 +84,7 @@ try:
         before = seen(); cons = os.path.getsize(s.logp)
         if act == 'join':
             # The test client sometimes sends an invalid first movement and is refused (seen without any plugin too): new client.
-            for _ in range(5):
+            for _ in range(1 if who.startswith("old") else 5):
                 bots[who] = b = Bot(who); time.sleep(3)
                 if not any(l.startswith('DISCONNECT') for l in b.lines): break
                 b.p.kill(); time.sleep(3); facts['refused_joins'] = facts.get('refused_joins', 0) + 1

@@ -117,10 +117,10 @@
   "basis": "est",
   "source": "mr:viabackwards",
   "mc": "26.4.1",
-  "version": "5.13.2",
-  "size": 1442227,
-  "sha256": "160582b694ceb3353bcaec726bab11570c52b5349e5dec457f2ce8263c00dc85",
-  "url": "https://cdn.modrinth.com/data/NpvuJQoq/versions/dEwi3U1a/ViaBackwards-5.13.2.jar",
+  "version": "5.13.3-SNAPSHOT+696",
+  "size": 1450328,
+  "sha256": "625574d44ec817bc2bd05e1b3b916833bdb734c0bcb5fc69d7c0ae35a8887f19",
+  "url": "https://cdn.modrinth.com/data/NpvuJQoq/versions/QgYJ5nGg/ViaBackwards-5.13.3-SNAPSHOT.jar",
   "yml": [
    "plugin.yml"
   ],

@@ -2,10 +2,13 @@ package ROOT.axapi.nms.v26_4.entity;
 
 import ROOT.axapi.AxPlugin;
 import ROOT.axapi.events.PacketEntityInteractEvent;
+import ROOT.axapi.hologram.Holograms;
+import ROOT.axapi.hologram.page.TextDisplayHologramPage;
 import ROOT.axapi.items.WrappedItemStack;
 import ROOT.axapi.packetentity.meta.*;
 import ROOT.axapi.packetentity.meta.entity.*;
 import ROOT.axapi.packetentity.tracker.EntityTracker;
+import ROOT.axapi.placeholders.*;
 import ROOT.axapi.utils.EquipmentSlot;
 import ROOT.axapi.utils.Quaternion;
 import ROOT.axapi.utils.Vector3f;
@@ -49,8 +52,19 @@ public final class PacketEntity implements ROOT.axapi.packetentity.PacketEntity 
         };
     }
 
-    private byte[] metadata(List<Metadata.DataItem<?>> values) {
+    private static final int TEXT = 23;
+    private TextDisplayHologramPage personal() { return Holograms.byId(id) instanceof TextDisplayHologramPage page && page.containsPlaceholders() ? page : null; }
+    /** The lines of a hologram as this player reads them. */
+    private Component lines(TextDisplayHologramPage page, Player viewer) {
+        var values = new PlaceholderParameters().merge(page.getParameters()).withParameter(Player.class, viewer);
+        var text = Component.text();
+        for (var line : page.getData())
+            text.append((Component)(line.containsPlaceholders() ? placeholderFormatCache.get(PaperPlaceholderHandler.parseWithPlaceholderAPI(line.content(), values)) : line.component()));
+        return text.build();
+    }
+    private byte[] metadata(List<Metadata.DataItem<?>> values, Player viewer) {
         var m = new Packets.Meta(id);
+        var page = viewer == null ? null : personal();
         if (values != null) for (var field : values) {
             int i = field.id();
             switch (field.getValue()) {
@@ -58,7 +72,7 @@ public final class PacketEntity implements ROOT.axapi.packetentity.PacketEntity 
                 case Integer x -> m.integer(i,x);
                 case Float x -> m.decimal(i,x);
                 case Boolean x -> m.bool(i,x);
-                case Component x -> m.component(i,x);
+                case Component x -> m.component(i,page != null && i == TEXT ? lines(page,viewer) : x);
                 case Optional<?> x -> m.optional(i,(Component)x.orElse(null));
                 case Vector3f x -> m.vector(i,x.x(),x.y(),x.z());
                 case Quaternion x -> m.quaternion(i,x.x(),x.y(),x.z(),x.w());
@@ -75,6 +89,12 @@ public final class PacketEntity implements ROOT.axapi.packetentity.PacketEntity 
         var t = tracker;
         if (t != null) t.broadcast(packet);
     }
+    private void show(List<Metadata.DataItem<?>> values) {
+        var t = tracker;
+        if (t == null) return;
+        if (personal() == null) broadcast(metadata(values,null));
+        else for (Object o : t.seenBy.toArray()) if (o instanceof Player p) Packets.send(p,metadata(values,p));
+    }
     private byte[] equipment() {
         Map<Integer,ItemStack> items = new TreeMap<>();
         gear.forEach((slot,value) -> items.put(slot.ordinal(),value == null ? null : value.toBukkit()));
@@ -83,7 +103,7 @@ public final class PacketEntity implements ROOT.axapi.packetentity.PacketEntity 
     public synchronized void addPairing(Player p) {
         List<byte[]> batch = new ArrayList<>();
         batch.add(Packets.add(id,uuid,type,at,at.getYaw(),0,null));
-        batch.add(metadata(fields.getNonDefaultValues()));
+        batch.add(metadata(fields.getNonDefaultValues(),p));
         if (!gear.isEmpty()) batch.add(equipment());
         if (vehicle >= 0) batch.add(Packets.passengers(vehicle,id));
         Packets.bundle(p,batch);
@@ -110,7 +130,7 @@ public final class PacketEntity implements ROOT.axapi.packetentity.PacketEntity 
     public synchronized WrappedItemStack getItem(EquipmentSlot slot) { return gear.get(slot); }
     public synchronized void sendChanges() {
         var changes = fields.packDirty();
-        if (changes != null) broadcast(metadata(changes));
+        if (changes != null) show(changes);
     }
     public void onInteract(Consumer<PacketEntityInteractEvent> action) { callback = action; }
     public void callInteract(PacketEntityInteractEvent event) {
@@ -128,5 +148,5 @@ public final class PacketEntity implements ROOT.axapi.packetentity.PacketEntity 
         broadcast(Packets.rotate(id,yaw,pitch,false));
     }
     public void rotateHead(float yaw) { broadcast(Packets.head(id,yaw)); }
-    public void update() { broadcast(metadata(fields.getAll())); }
+    public void update() { show(fields.getAll()); }
 }
