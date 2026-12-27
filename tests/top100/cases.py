@@ -569,7 +569,15 @@ a menu
 a close
 a say /invsee nobody123 @4''',
 'vaultunlocked': '''a say /vault-info
-c vault-info''',
+c vault-info
+c eco give alice0 500 @1
+a say /team create reds @2
+a say /team deposit 120 @2
+a say /balance @1
+a say /team bal @2
+a say /team withdraw 20 @2
+a say /balance
+a say /vault-convert''',
 'mythicmobs': '''a say /mm version
 a say /mm mobs list @2
 c gamemode creative alice0
@@ -584,23 +592,37 @@ c gamemode survival alice0
 a say /mm mobs info SkeletonKing
 a say /mm egg get SkeletalKnight 1
 a say /mm reload @4''',
-'imageframe': '''a say /imageframe create test https://www.w3.org/assets/logos/w3c-2025-transitional/w3c-72x48.png 1 1 @8
+'imageframe': '''c give alice0 map 1
+a say /imageframe create test https://www.w3.org/assets/logos/w3c-2025-transitional/w3c-72x48.png 1 1 @10
 a inv
+a slot 0 @4
+a slot 1 @4
+a map
 a say /imageframe list @2
 a say /imageframe info test @2
-a say /imageframe get test @2
+c give alice0 map 1
+a say /imageframe get test @4
 a inv
 a say /imageframe rename test logo @2
+a say /imageframe list @2
 a say /imageframe delete logo @2
 a say /imageframe list''',
 'ajleaderboards': '''a say /ajlb @2
-a say /ajlb add statistic_time_played @3
+a say /points give alice0 120 @2
+a say /points give bob0 45 @2
+a say /ajlb add playerpoints_points @4
 a say /ajlb list @2
-a say /ajlb update statistic_time_played alice0 @3
-a say /ajlb viewer @2
-a say /ajlb signs
-a say /ajlb remove statistic_time_played @2
-a say /ajlb remove statistic_time_played @2''',
+a say /ajlb update playerpoints_points alice0 @4
+a say /ajlb update playerpoints_points bob0 @4
+a say /ajlb list playerpoints_points @3
+a say /papi parse me %ajlb_lb_playerpoints_points_1_alltime_name% @2
+a say /papi parse me %ajlb_lb_playerpoints_points_1_alltime_value% @2
+a say /papi parse me %ajlb_lb_playerpoints_points_2_alltime_name% @2
+a say /papi parse bob0 %ajlb_position_playerpoints_points_alltime% @2
+a say /ajlb signs @2
+a say /ajlb remove playerpoints_points @2
+a say /ajlb remove playerpoints_points @3
+a say /ajlb list''',
 'multiverse-inventories': '''c mv create sky NORMAL -t FLAT @25
 c give alice0 diamond 5
 a inv
@@ -656,12 +678,23 @@ b inv
 a say /itemedit repaircost 5
 a say /itemedit lore reset
 a inv''',
-'instantrestock': '''c summon villager 102 100 100 {NoAI:1b,VillagerData:{profession:"minecraft:farmer",level:1,type:"minecraft:plains"}}
+'instantrestock': '''c summon villager 102 100 100 {NoAI:1b,VillagerData:{profession:"minecraft:farmer",level:1,type:"minecraft:plains"},Offers:{Recipes:[{buy:{id:"minecraft:wheat",count:1},sell:{id:"minecraft:emerald",count:1},maxUses:2,xp:0,rewardExp:0b}]}}
 c give alice0 wheat 64
 a sleep 2 @3
 a interact villager @2
+a trade 0 @2
+a click s 2 @2
 a menu
-a close''',
+a trade 0 @2
+a click s 2 @2
+a menu
+a close @2
+a interact villager @2
+a trade 0 @2
+a click s 2 @2
+a menu
+a close @2
+a inv''',
 'skbee': '''a say /skbee info
 a say /sk reload bee @4
 a say /tag
@@ -674,19 +707,25 @@ a say /bound
 a say /text @2
 a say /skbee nbt''',
 'multiverse-portals': '''c mv create sky NORMAL -t FLAT @25
+c setblock 105 100 105 minecraft:stone
+c setblock 107 102 107 minecraft:stone @2
 a say /mvp wand @2
 a inv
-a say //pos1 105,100,105
-a use 105 99 105
-a mine 107 99 107 @1
+a slot 0 @1
+c tp alice0 104 100 107 @2
+a use 105 100 105 @2
+a mine 107 102 107 @8
+c setblock 105 100 105 minecraft:air
+c setblock 107 102 107 minecraft:air @2
 a say /mvp create gate w:sky @2
 a say /mvp list
 a say /mvp info gate
 a say /mvp select gate
-a say /mvp modify destination w:sky @2
-a goto 106 100 106 @8
+a goto 106 100 106 @10
 a pos
-a say /mvp remove gate''',
+c mv tp alice0 world @6
+a say /mvp remove gate @2
+a say /mvp list''',
 'multiverse-netherportals': '''c mvnp version @2
 c mvnp link nether world world_nether @2
 a say /mvnp show
@@ -702,7 +741,17 @@ a pos
 a block 105 100 104''',
 'voidgen': '''c plugins
 a say /version VoidGen
-a say /voidgen''',
+c mv create void NORMAL -g VoidGen @25
+a say /mv info void @2
+c gamemode creative alice0
+c execute in minecraft:void run tp alice0 8 90 8 @8
+a pos
+a column 8 8 -64 100
+a column 40 40 -64 100
+c execute in minecraft:void run fill 7 89 7 9 89 9 minecraft:stone @2
+a block 8 89 8
+c execute in minecraft:overworld run tp alice0 100 100 100 @5
+a pos''',
 'clickvillagers': '''c summon villager 102 100 100 {NoAI:1b,VillagerData:{profession:"minecraft:farmer",level:1,type:"minecraft:plains"},Offers:{Recipes:[{buy:{id:"minecraft:wheat",count:20},sell:{id:"minecraft:emerald",count:1},maxUses:16,xp:2,rewardExp:1b}]}}
 a sleep 2 @3
 a sneak 1
@@ -853,6 +902,13 @@ a say /quickshop help
 a say /quickshop about''',
 'tab-bridge': '''c plugins
 a say /version TAB-Bridge
+a send minecraft:register 7461623a6272696467652d36 @2
+a send tab:bridge-6 000a506c617965724a6f696e000000060100000002000725776f726c6425000003e80008256865616c746825000003e800000000 @4
+a send tab:bridge-6 000a5065726d697373696f6e00146d696e6563726166742e636f6d6d616e642e7470 @2
+c gamemode creative alice0 @3
+c effect give alice0 minecraft:invisibility 5 @3
+a send tab:bridge-6 0006556e6c6f6164 @2
+c gamemode survival alice0 @3
 a say hello''',
 'worldguard-extra-flags': '''a say //pos1 94,99,94
 a say //pos2 106,108,106
@@ -883,17 +939,21 @@ a say /rg flag zone godmode allow''',
 'advancedportals': '''a say /portal selector @2
 a inv
 a say /destination create there @2
-c fill 108 100 108 110 103 108 minecraft:air
-a slot 0
-a mine 108 99 108 @1
-a use 110 99 110 @1
-a say /portal create name:gate triggerblock:air destination:there @2
-a say /portal list
-a say /destination list
-a say /portal info gate
+c setblock 108 100 108 minecraft:stone
+c setblock 110 102 110 minecraft:stone @2
+a slot 0 @1
+c tp alice0 107 100 110 @2
+a mine 108 100 108 @8
+a use 110 102 110 @2
+c setblock 108 100 108 minecraft:air
+c setblock 110 102 110 minecraft:air @2
+a say /portal create name:gate triggerblock:air destination:there @3
+a say /portal list @2
+a say /destination list @2
+a say /portal info gate @2
 a goto 109 100 109 @8
 a pos
-a say /portal remove gate
+a say /portal remove gate @2
 a say /portal version''',
 'stringdupersreturn': '''c plugins
 a say /version StringDupersReturn
@@ -932,14 +992,21 @@ a close @2
 a inv
 a say /axtrade reload @2
 b say /trade toggle''',
-'mycommand': '''a say /mycmd @2
+'mycommand': '''a say /mycmd
 a say /mycommand
-a say /test
-a say /testgui @2
+b say /mycmd-playerinfo
+b say /mycmd-online
+a say /mycmd-broadcast hello there @2
+a say /mycmd-runconsole @2
+a say /mycmd-shortcut coucou @2
+a say /iconmenu @3
+a menu
+a click l 14 @3
 a menu
 a close
+b say /clearchat @2
 a say /mycommand reload @2
-a say /testrunas
+b say /mycmd-help
 a say /mycommand version''',
 'votingplugin': '''a say /vote @2
 a say /vote url

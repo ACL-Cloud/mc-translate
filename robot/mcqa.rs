@@ -299,6 +299,14 @@ async fn ctl(bot: Client) {
                 println!("TIMEMINE {} {:.1}s", state_at(&bot, p), (t.elapsed().as_secs_f32() * 2.0).round() / 2.0);
             },
             "lookat" => if let Some(p) = bp(&a[1..]) { bot.look_at(p.center()) },
+            // map: what is drawn on the maps this player was sent (their numbers may differ).
+            "map" => for m in ui::MAPS.lock().unwrap().values() {
+                use std::hash::{DefaultHasher, Hash, Hasher};
+                let mut h = DefaultHasher::new(); m.hash(&mut h);
+                println!("MAP drawn={} colors={} {:016x}", m.iter().filter(|c| **c > 3).count(), m.iter().collect::<std::collections::HashSet<_>>().len(), h.finish());
+            },
+            // trade N: chooses an offer of the merchant; its price goes from the inventory to the trade.
+            "trade" => bot.write_packet(azalea::protocol::packets::game::ServerboundSelectTrade { item: a[1].parse().unwrap() }),
             // send CHANNEL [HEX]: as a mod of the client would.
             "send" => {
                 use azalea::protocol::packets::game::ServerboundCustomPayload;

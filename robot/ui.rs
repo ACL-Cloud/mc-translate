@@ -37,6 +37,9 @@ fn raw(p: &P, kinds: &HashMap<i32, String>) {
     }
 }
 
+/// The colors of the maps the server sent, for the action `map`.
+pub static MAPS: std::sync::Mutex<std::collections::BTreeMap<u32, Vec<u8>>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
+
 pub fn show(p: &P) {
     let mut kinds = KINDS.lock().unwrap();
     let kinds = kinds.get_or_insert_default();
@@ -107,6 +110,15 @@ pub fn show(p: &P) {
             if c.identifier.to_string() == "voicechat:secret" { println!("SECRET {}", c.data.iter().map(|b| format!("{b:02x}")).collect::<String>()) }
         }
         P::CustomPayload(c) => println!("PAYLOAD {} {}", c.identifier, c.data.len()),
+        P::MapItemData(m) => if let Some(a) = &m.color_patch.0 {
+            let mut maps = MAPS.lock().unwrap();
+            let map = maps.entry(m.map_id).or_insert_with(|| vec![0; 128 * 128]);
+            let w = a.width.get() as usize;
+            for (i, c) in a.map_colors.iter().enumerate() {
+                let at = (a.start_y as usize + i / w) * 128 + a.start_x as usize + i % w;
+                if let Some(x) = map.get_mut(at) { *x = *c; }
+            }
+        },
         P::Transfer(t) => println!("TRANSFER {t:?}"),
         _ => {}
     }
