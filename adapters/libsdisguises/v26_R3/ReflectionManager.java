@@ -2,7 +2,7 @@ package me.libraryaddict.disguise.utilities.reflection.v26_R3;
 
 import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.ProfileLookupCallback;
-import com.mojang.authlib.properties.Property;
+import net.minecraft.world.item.component.ResolvableProfile;
 import io.netty.buffer.ByteBuf;
 import java.util.*;
 import me.libraryaddict.disguise.utilities.DisguiseValues;
@@ -21,7 +21,7 @@ import org.mockbukkit.mockbukkit.inventory.meta.ItemMetaMock;
 
 public final class ReflectionManager extends ReflectionManagerAbstract {
     private final Map<Player,Integer> states = Collections.synchronizedMap(new WeakHashMap<>());
-    private final Set<Player> self = Collections.newSetFromMap(Collections.synchronizedMap(new WeakHashMap<>()));
+    private final Set<Player> self = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
 
     @Override public Object getMinecraftServer() { return MinecraftServer.getServer(); }
     @Override public Object getWorldServer(World world) { return world; }
@@ -62,7 +62,7 @@ public final class ReflectionManager extends ReflectionManagerAbstract {
             case VILLAGER, WANDERING_TRADER -> 100;
             case BAT -> 80;
             case GHAST -> 10;
-            default -> type.isAlive() && !Animals.class.isAssignableFrom(type.getEntityClass()) ? 80 : 120;
+            default -> type.isAlive() && type.getEntityClass() != null && !Animals.class.isAssignableFrom(type.getEntityClass()) ? 80 : 120;
         });
     }
 
@@ -117,10 +117,7 @@ public final class ReflectionManager extends ReflectionManagerAbstract {
 
     @Override public GameProfile getProfile(Player player) { return profile(player); }
     private static GameProfile profile(OfflinePlayer player) {
-        var result = new GameProfile(player.getUniqueId(), player.getName());
-        for (var p : player.getPlayerProfile().getProperties())
-            result.properties().put(p.getName(), new Property(p.getName(), p.getValue(), p.getSignature()));
-        return result;
+        return ResolvableProfile.of(player.getPlayerProfile()).gameProfile();
     }
 
     @Override public Object getMinecraftSessionService() { return this; }
@@ -141,33 +138,43 @@ public final class ReflectionManager extends ReflectionManagerAbstract {
         // Physics is owned by Pumpkin. Client dimensions follow the spawn type and age.
     }
 
-    @Override public Object getEntityTracker(Entity entity) { return entity; }
-    @Override public Object getTrackerEntryFromTracker(Object tracker) { return tracker; }
-    @Override public Set<Player> getTrackedEntities(Object tracker) {
-        Entity target = getBukkitEntity(tracker);
-        Set<Player> viewers = new HashSet<>(target.getTrackedBy()) {
-            @Override public boolean add(Player p) {
-                if (p == target) self.add(p);
-                return super.add(p);
-            }
-            @Override public boolean remove(Object p) {
-                if (p == target) self.remove(p);
-                return super.remove(p);
-            }
-        };
-        if (target instanceof Player p && self.contains(p)) viewers.add(p);
-        return viewers;
+    // A refresh spans two ticks. Keep its viewer list local, but retain self-view across refreshes.
+    private final class Tracker extends HashSet<Player> {
+        final Entity target;
+
+        Tracker(Entity entity) {
+            target = entity;
+            addAll(entity.getTrackedBy());
+            if (entity instanceof Player p && self.contains(p)) super.add(p);
+        }
+
+        @Override public boolean add(Player viewer) {
+            if (target == viewer) self.add(viewer);
+            return super.add(viewer);
+        }
+
+        @Override public boolean remove(Object viewer) {
+            if (target == viewer) self.remove(viewer);
+            return super.remove(viewer);
+        }
     }
 
+    @Override public Object getEntityTracker(Entity entity) { return new Tracker(entity); }
+    @Override public Object getTrackerEntryFromTracker(Object tracker) { return tracker; }
+    @Override public Set<Player> getTrackedEntities(Object tracker) { return (Tracker) tracker; }
+
     @Override public void clearEntityTracker(Object tracker, Object viewer) {
-        // LibsDisguises sends destroy itself. Keep visibility intact across its delayed respawn.
+        // LibsDisguises sends destroy itself. Keep Bukkit visibility intact for the delayed respawn.
+        getTrackedEntities(tracker).remove(viewer);
     }
 
     @Override public void addEntityTracker(Object tracker, Object viewer) {
-        Entity target = getBukkitEntity(tracker);
+        Tracker tracking = (Tracker) tracker;
+        Entity target = tracking.target;
         Player player = (Player) viewer;
-        if (target != player && target.isValid() && player.isOnline() && target.getTrackedBy().contains(player))
-            Metadata.respawn(target, player);
+        if (target == player || !target.isValid() || !player.isOnline() || !target.getTrackedBy().contains(player)) return;
+        Metadata.respawn(target, player);
+        tracking.add(player);
     }
 
     @Override public void setImpulse(Entity entity) {

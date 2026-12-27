@@ -62,6 +62,14 @@ final class Metadata {
             if (e instanceof LivingEntity l) flags |= (l.isSwimming() ? 16 : 0) | (l.isGliding() ? 128 : 0);
             return (byte) flags;
         }
+        if (field.getDefault() instanceof Enum<?> pose && pose.getDeclaringClass().getSimpleName().equals("EntityPose")) {
+            String name = e.getPose().name();
+            if (e instanceof LivingEntity living && living.isGliding()) name = "FALL_FLYING";
+            else if (e instanceof LivingEntity living && living.isSwimming()) name = "SWIMMING";
+            else if (e.isSneaking()) name = "CROUCHING";
+            for (var candidate : pose.getDeclaringClass().getEnumConstants())
+                if (candidate.name().equals(name)) return candidate;
+        }
         if (field == ENTITY_CUSTOM_NAME) return Optional.ofNullable(e.customName());
         if (field == ENTITY_CUSTOM_NAME_VISIBLE) return e.isCustomNameVisible();
         if (field == ENTITY_NO_GRAVITY) return !e.hasGravity();
@@ -92,8 +100,8 @@ final class Metadata {
         ByteBuf fields = encode(e);
         try { packets.add(Packets.metadata(id, fields)); }
         finally { fields.release(); }
-        if (e instanceof LivingEntity living && living.getEquipment() != null) {
-            var equipment = living.getEquipment();
+        var equipment = e instanceof LivingEntity living ? living.getEquipment() : null;
+        if (equipment != null) {
             var items = new LinkedHashMap<Integer,ItemStack>();
             for (int i = 0; i < SLOTS.size(); i++) {
                 ItemStack stack = equipment.getItem(SLOTS.get(i));
