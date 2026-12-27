@@ -190,7 +190,7 @@ public final class Prep {
                             if (op == Opcodes.INVOKESPECIAL && n.equals("<init>")) o = "nativehost/Loader";
                             if (op == Opcodes.INVOKESTATIC && n.equals("newInstance")) { o = "nativehost/Loader"; }
                         }
-                        if (n.equals("valueOf") && op == Opcodes.INVOKESTATIC && renames.containsKey(o) && d.startsWith("(Ljava/lang/String;)")) {
+                        if ((n.equals("valueOf") || n.equals("getByName") || n.equals("fromName")) && op == Opcodes.INVOKESTATIC && renames.containsKey(o) && d.startsWith("(Ljava/lang/String;)")) {
                             super.visitLdcInsn(o);
                             super.visitMethodInsn(Opcodes.INVOKESTATIC, "nativehost/Legacy", "constant", "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;", false);
                         }
