@@ -130,7 +130,7 @@ public class WrappedDataWatcher implements IDataWatcher {
             Vector3F.class,BlockPosition.class,BlockPosition.class,EnumWrappers.Direction.class,UUID.class,WrappedBlockData.class,
             WrappedBlockData.class,WrappedParticle.class,List.class,WrappedVillagerData.class,Integer.class,EnumWrappers.EntityPose.class
         };
-        public static Serializer byId(int id) {
+        static Serializer byId(int id) {
             Class<?> type=switch(id) {
                 case 39 -> org.joml.Vector3f.class;
                 case 40 -> org.joml.Quaternionf.class;

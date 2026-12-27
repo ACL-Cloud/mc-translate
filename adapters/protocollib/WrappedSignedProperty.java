@@ -22,4 +22,7 @@ public class WrappedSignedProperty extends AbstractWrapper {
             return verifier.verify(Base64.getDecoder().decode(getSignature()));
         } catch (GeneralSecurityException | IllegalArgumentException e) { return false; }
     }
+    public int hashCode() { return handle.hashCode(); }
+    public boolean equals(Object o) { return super.equals(o); }
+    public String toString() { return handle.toString(); }
 }

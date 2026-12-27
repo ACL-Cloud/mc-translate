@@ -18,6 +18,8 @@ public final class ListenerTest implements PacketListener {
     public void onPacketSending(PacketEvent e) { e.getPacket().getBooleans().write(0,true); }
     public void onPacketReceiving(PacketEvent e) { e.setCancelled(true); }
     public static void run() {
+        if (!PacketCommands.select("server","125-126").contains(PacketType.Play.Server.SYSTEM_CHAT) ||
+            !PacketCommands.select("client","USE_ITEM").contains(PacketType.Play.Client.USE_ITEM)) throw new AssertionError();
         NativeManager manager=new NativeManager();
         ListenerTest listener=new ListenerTest();
         manager.addPacketListener(listener);

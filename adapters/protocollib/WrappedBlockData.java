@@ -36,4 +36,7 @@ public abstract class WrappedBlockData extends AbstractWrapper implements Clonab
         }
         public WrappedBlockData deepClone() { return new State(handle); }
     }
+    public int hashCode() { return handle.hashCode(); }
+    public boolean equals(Object o) { return super.equals(o); }
+    public String toString() { return handle.toString(); }
 }

@@ -22,6 +22,7 @@ public class WrappedTeamParameters extends AbstractWrapper {
             .nametagVisibility(p.getNametagVisibility()).collisionRule(p.getCollisionRule()).color(p.getColor()).options(p.getOptions());
     }
     public static class Builder {
+        private Builder() {}
         private WrappedChatComponent display,prefix,suffix;
         private TeamVisibility visibility=TeamVisibility.ALWAYS;
         private TeamCollisionRule collision=TeamCollisionRule.ALWAYS;

@@ -31,6 +31,11 @@ public class ProtocolLib extends JavaPlugin {
     }
     public void onEnable() {
         manager.start();
+        var commands=new PacketCommands(this,manager);
+        for (String name:java.util.List.of("protocol","packet","filter")) {
+            var command=getCommand(name);
+            if (command!=null) command.setExecutor(commands);
+        }
         getServer().getPluginManager().registerEvents(manager,this);
         getServer().getOnlinePlayers().forEach(manager::attach);
     }

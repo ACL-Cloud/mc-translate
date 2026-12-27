@@ -15,7 +15,7 @@ public class ClientboundSetEntityDataPacket implements Frame {
         if (w.read) {
             for (int index;(index=w.u(0))!=255;) {
                 int type=w.v(0);
-                values.add(new WrappedDataValue(index,Registry.byId(type),value(w,type,null)));
+                values.add(new WrappedDataValue(index,Registry.fromHandle(type),value(w,type,null)));
             }
         } else {
             for (WrappedDataValue v:values) {
