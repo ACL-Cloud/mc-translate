@@ -220,7 +220,9 @@ public final class NMSImpl implements NMSBridge, Listener {
         Vector d = goal.toVector().subtract(at.toVector());
         double length = d.length();
         if (length < 1e-5 || speed <= 0) return;
-        at.setDirection(d).add(d.multiply(Math.min(1, .2 * speed / length)));
+        double step = Math.min(1, .2 * speed / length);
+        if (d.getX() != 0 || d.getZ() != 0) at.setDirection(d.clone().setY(0));
+        at.add(d.multiply(step));
         setLocationDirectly(e, at);
         setHeadYaw(e, at.getYaw());
     }
@@ -241,8 +243,15 @@ public final class NMSImpl implements NMSBridge, Listener {
         return new BoundingBox(b.getMinX(), b.getMinY(), b.getMinZ(), b.getMaxX(), b.getMaxY(), b.getMaxZ());
     }
     public BoundingBox getBoundingBox(Entity e) { return box(e.getBoundingBox()); }
+    static org.bukkit.util.BoundingBox shape(Block block) {
+        var boxes = block.getBlockData().getCollisionShape(block.getLocation()).getBoundingBoxes();
+        org.bukkit.util.BoundingBox result = null;
+        for (var part : boxes) result = result == null ? part.clone() : result.union(part);
+        return result;
+    }
     public BoundingBox getCollisionBox(Block b) {
-        return b.isPassable() ? new BoundingBox(0, 0, 0, 0, 0, 0) : BoundingBox.ONE;
+        var bounds = shape(b);
+        return bounds == null ? BoundingBox.EMPTY : box(bounds);
     }
     public List<Entity> getPassengers(Entity e) { return e.getPassengers(); }
     public Entity getVehicle(Entity e) { return e.getVehicle(); }

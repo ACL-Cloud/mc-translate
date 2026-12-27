@@ -152,9 +152,14 @@ final class Human extends PlayerMock implements SkinnableEntity, EntityPacketTra
         }
         double next = at.getY() + (fallSpeed - .08) * .98;
         grounded = false;
-        for (int y = at.getBlockY() - 1; y >= Math.floor(next); y--) {
-            if (y < at.getWorld().getMinHeight() || !at.getWorld().getBlockAt(at.getBlockX(), y, at.getBlockZ()).isPassable()) {
-                next = y + 1;
+        for (int y = at.getBlockY(); y >= Math.floor(next) - 1 && y >= at.getWorld().getMinHeight(); y--) {
+            var block = at.getWorld().getBlockAt(at.getBlockX(), y, at.getBlockZ());
+            if (block.isEmpty()) continue;
+            var bounds = NMSImpl.shape(block);
+            if (bounds == null) continue;
+            double top = y + bounds.getMaxY();
+            if (top <= at.getY() + .001 && top >= next) {
+                next = top;
                 grounded = true;
                 break;
             }
