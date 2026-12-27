@@ -1,0 +1,3 @@
+# The behaviours of animals are the engine's: collisions and silence are applied, its goals are left alone.
+needs xyz/lychee/lagfixer/nms/v26_3/SupportNms
+drop xyz/lychee/lagfixer/nms/

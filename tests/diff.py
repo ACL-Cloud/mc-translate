@@ -26,12 +26,18 @@ def norm(l):
 
 def lines(d):
     a = json.load(open(d + '/chat.json')); m = max([i for i, x in enumerate(a) if x['act'] == 'mark'], default=-1) + 1
-    out = collections.defaultdict(list)
+    out = collections.defaultdict(list); shown = {}
     for i, x in enumerate(a[m:]):
         for n, got in x['got'].items():
             # One message of several lines or several messages: the same on the screen.
             seen = [y for l in got for y in (['CHAT ' + z for z in l[5:].split('\\n')] if l.startswith('CHAT ') else [l])]
             for l in dict.fromkeys(map(norm, seen)):
+                # Drawn again with nothing new on the screen: animations do it at their own pace.
+                w = l.split(' ', 2)
+                if w[0] in ('TABLIST', 'SCORE'):
+                    k = (n, w[0], w[1] if w[0] == 'SCORE' else '')
+                    if shown.get(k) == l: continue
+                    shown[k] = l
                 if l: out[n].append((i, l))
     return [(x['who'], x['act']) for x in a[m:]], out
 
