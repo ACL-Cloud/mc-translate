@@ -516,12 +516,15 @@ a say /invsee nobody123 @4''',
 c vault-info''',
 'mythicmobs': '''a say /mm version
 a say /mm mobs list @2
+c gamemode creative alice0
+c gamemode creative bob0
 a say /mm mobs spawn SkeletonKing 1 @3
 a ents
 a say /mm items list
 a say /mm items get KingsCrown
 a inv
 a say /mm mobs kill SkeletonKing @2
+c gamemode survival alice0
 a say /mm mobs info SkeletonKing
 a say /mm egg get SkeletalKnight 1
 a say /mm reload @4''',

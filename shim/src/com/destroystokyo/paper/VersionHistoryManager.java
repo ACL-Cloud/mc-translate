@@ -1,13 +1,13 @@
 package com.destroystokyo.paper;
 
-/** Plugins look for this name to know which server they run on. Our own class: nothing comes from the original server. */
+/** Plugins look for this class to tell Paper from Spigot. */
 public enum VersionHistoryManager {
     INSTANCE;
 
-    public VersionData getVersionData() { return new VersionData(); }
+    public VersionData getVersionData() { return new VersionData(null, org.bukkit.Bukkit.getVersion()); }
 
-    public static final class VersionData {
-        public String getOldVersion() { return null; }
-        public String getCurrentVersion() { return org.bukkit.Bukkit.getVersion(); }
+    public record VersionData(String oldVersion, String currentVersion) {
+        public String getOldVersion() { return oldVersion; }
+        public String getCurrentVersion() { return currentVersion; }
     }
 }
