@@ -1123,21 +1123,21 @@ interface player {
         /// Opens a written book interface for the player from the specified hand.
         open-book: func(hand: hand);
         /// Forces the sign text editor to open for the player at the specified sign block position.
-        open-sign-editor: func(pos: block-pos, is-front-text: bool);
+        open-sign-editor: async func(pos: block-pos, is-front-text: bool);
         /// Broadcasts an arm-swing animation for this player's specified hand.
         swing-hand: async func(hand: hand);
         /// Sets the player's velocity / motion vector.
-        set-velocity: func(velocity: position);
+        set-velocity: async func(velocity: position);
         /// Applies directional knockback impulse to the player.
-        apply-knockback: func(strength: f64, x: f64, z: f64);
+        apply-knockback: async func(strength: f64, x: f64, z: f64);
         /// Returns whether the player is currently sneaking.
         is-sneaking: func() -> bool;
         /// Sets whether the player is sneaking.
-        set-sneaking: func(sneaking: bool);
+        set-sneaking: async func(sneaking: bool);
         /// Returns whether the player is currently sprinting.
         is-sprinting: func() -> bool;
         /// Sets whether the player is sprinting.
-        set-sprinting: func(sprinting: bool);
+        set-sprinting: async func(sprinting: bool);
         /// Returns whether the player is currently on the ground.
         is-on-ground: func() -> bool;
         /// Returns whether the player is currently sleeping in a bed.
