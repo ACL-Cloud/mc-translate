@@ -1,7 +1,87 @@
 {
- "vulcan": ["échec", "", "Payant : aucun fichier public à essayer."],
- "headdatabase": ["échec", "", "Payant : aucun fichier public à essayer."],
- "nexo": ["échec", "", "Payant : aucun fichier public à essayer."],
- "entitylib-spigot": ["échec", "", "Bibliothèque, pas de plugin publié sous ce nom."],
- "vault2": ["échec", "", "Aucun plugin trouvé sous ce nom."]
+ "vulcan": [
+  "échec",
+  "",
+  "Payant : aucun fichier public à essayer."
+ ],
+ "headdatabase": [
+  "échec",
+  "",
+  "Payant : aucun fichier public à essayer."
+ ],
+ "nexo": [
+  "échec",
+  "",
+  "Payant : aucun fichier public à essayer."
+ ],
+ "entitylib-spigot": [
+  "échec",
+  "",
+  "Bibliothèque, pas de plugin publié sous ce nom."
+ ],
+ "vault2": [
+  "échec",
+  "",
+  "Aucun plugin trouvé sous ce nom."
+ ],
+ "chunky": [
+  "passe",
+  "Programme natif, 27/12 08:05 UTC : 15 actions de robots, 30 résultats identiques à Paper, 0 différence, 464 Mio au total.",
+  ""
+ ],
+ "vault": [
+  "passe",
+  "Programme natif, 27/12 08:05 UTC : 3 actions de robots, 5 résultats identiques à Paper, 0 différence, 520 Mio au total.",
+  ""
+ ],
+ "itemnbtapi": [
+  "passe",
+  "Programme natif, 27/12 08:05 UTC : 3 actions de robots, 4 résultats identiques à Paper, 0 différence, 490 Mio au total.",
+  ""
+ ],
+ "treetimber": [
+  "passe",
+  "Programme natif, 27/12 08:06 UTC : 10 actions de robots, 10 résultats identiques à Paper, 0 différence, 502 Mio au total.",
+  ""
+ ],
+ "itemedit-by-emanon": [
+  "passe",
+  "Programme natif, 27/12 08:07 UTC : 22 actions de robots, 28 résultats identiques à Paper, 0 différence, 472 Mio au total.",
+  ""
+ ],
+ "essentialsxspawn": [
+  "passe",
+  "Programme natif, 27/12 08:08 UTC : 9 actions de robots, 8 résultats identiques à Paper, 0 différence, 513 Mio au total.",
+  ""
+ ],
+ "placeholderapi": [
+  "passe",
+  "Programme natif, 27/12 08:09 UTC : 12 actions de robots, 32 résultats identiques à Paper, 0 différence, 487 Mio au total.",
+  ""
+ ],
+ "deluxemenus": [
+  "passe",
+  "Programme natif, 27/12 08:09 UTC : 18 actions de robots, 25 résultats identiques à Paper, 0 différence, 497 Mio au total.",
+  ""
+ ],
+ "playerkits-2": [
+  "passe",
+  "Programme natif, 27/12 08:25 UTC : 19 actions de robots, 32 résultats identiques à Paper, 0 différence, 491 Mio au total.",
+  ""
+ ],
+ "votingplugin": [
+  "passe",
+  "Programme natif, 27/12 08:25 UTC : 16 actions de robots, 29 résultats identiques à Paper, 0 différence, 514 Mio au total.",
+  ""
+ ],
+ "playerpoints": [
+  "passe",
+  "Programme natif, 27/12 08:25 UTC : 12 actions de robots, 36 résultats identiques à Paper, 0 différence, 473 Mio au total.",
+  ""
+ ],
+ "mycommand": [
+  "passe",
+  "Programme natif, 27/12 08:26 UTC : 9 actions de robots, 58 résultats identiques à Paper, 0 différence, 476 Mio au total.",
+  ""
+ ]
 }
