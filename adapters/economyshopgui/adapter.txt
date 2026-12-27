@@ -1,0 +1,2 @@
+needs me/gypopo/economyshopgui/versions/v26_4/v26_4
+drop me/gypopo/economyshopgui/versions/v26_4/
