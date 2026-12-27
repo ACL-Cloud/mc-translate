@@ -15,6 +15,10 @@ import net.citizensnpcs.api.npc.BlockBreaker;
 import org.bukkit.event.Listener;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.mockbukkit.mockbukkit.ServerMock;
+import org.mockbukkit.mockbukkit.entity.EntityMock;
+import net.citizensnpcs.trait.CommandTrait;
 import net.citizensnpcs.api.util.BoundingBox;
 import net.citizensnpcs.api.util.EntityDim;
 import net.citizensnpcs.api.util.SpigotUtil.InventoryViewAPI;
@@ -50,6 +54,19 @@ public final class NMSImpl implements NMSBridge, Listener {
 
     @EventHandler public void join(PlayerJoinEvent event) { listen(event.getPlayer()); }
 
+    // Citizens resolves clicks through NPCHolder, while the actual mob stays linked to Pumpkin.
+    private static final class ClickTarget extends EntityMock implements NPCHolder {
+        private final NPC npc;
+        ClickTarget(NPC npc, Entity e) {
+            super((ServerMock) Bukkit.getServer(), e.getUniqueId());
+            this.npc = npc;
+            setLocation(e.getLocation());
+        }
+        public NPC getNPC() { return npc; }
+        public EntityType getType() { return npc == null ? EntityType.UNKNOWN : npc.getEntity().getType(); }
+        public int getEntityId() { return npc.getEntity().getEntityId(); }
+    }
+
     private void listen(Player player) {
         Packets.clicks(player, "citizens", (id, left) ->
             Bukkit.getScheduler().runTask(CitizensAPI.getPlugin(), () -> {
@@ -62,8 +79,14 @@ public final class NMSImpl implements NMSBridge, Listener {
                 if (left) {
                     var click = new NPCLeftClickEvent(npc, player);
                     Bukkit.getPluginManager().callEvent(click);
-                    if (!click.isCancelled() && !npc.isProtected() && e instanceof Human h) h.hit(player);
-                } else Bukkit.getPluginManager().callEvent(new NPCRightClickEvent(npc, player));
+                    if (click.isCancelled()) return;
+                    CommandTrait commands = npc.getTraitNullable(CommandTrait.class);
+                    if (commands != null) commands.dispatch(player, CommandTrait.Hand.LEFT);
+                    if (!npc.isProtected() && e instanceof Human h && h.isValid()) h.hit(player);
+                } else {
+                    Entity target = e instanceof Human ? e : new ClickTarget(npc, e);
+                    Bukkit.getPluginManager().callEvent(new PlayerInteractEntityEvent(player, target, EquipmentSlot.HAND));
+                }
             }));
     }
 
@@ -82,6 +105,7 @@ public final class NMSImpl implements NMSBridge, Listener {
                 configure(npc, e);
                 Bukkit.getScheduler().runTaskTimer(CitizensAPI.getPlugin(), task -> {
                     if (getBukkitEntity() != e || !e.isValid()) {
+                        if (getBukkitEntity() == e) npc.despawn(e.isDead() ? DespawnReason.DEATH : DespawnReason.PENDING_RESPAWN);
                         task.cancel();
                         return;
                     }
@@ -153,7 +177,7 @@ public final class NMSImpl implements NMSBridge, Listener {
         else if (getYaw(e) != yaw) setBodyYaw(e, yaw);
     }
     public void setLocationDirectly(Entity e, Location at) {
-        if (e instanceof Human h) h.setLocation(at);
+        if (e instanceof Human h) { h.setLocation(at); h.head = at.getYaw(); }
         else if (!at.equals(e.getLocation())) e.teleport(at);
     }
 
@@ -200,7 +224,7 @@ public final class NMSImpl implements NMSBridge, Listener {
         setHeadYaw(e, at.getYaw());
     }
     public float getMovementSpeed(Entity e) { return .2f; }
-    public void setNoGravity(Entity e, boolean value) { e.setGravity(!value); }
+    public void setNoGravity(Entity e, boolean value) { if (e.hasGravity() == value) e.setGravity(!value); }
     public void setVerticalMovement(Entity e, double value) { e.setVelocity(e.getVelocity().setY(value)); }
     public void setShouldJump(Entity e) { setVerticalMovement(e, .42); }
     public boolean shouldJump(Entity e) { return e.getVelocity().getY() > 0; }
@@ -216,7 +240,9 @@ public final class NMSImpl implements NMSBridge, Listener {
         return new BoundingBox(b.getMinX(), b.getMinY(), b.getMinZ(), b.getMaxX(), b.getMaxY(), b.getMaxZ());
     }
     public BoundingBox getBoundingBox(Entity e) { return box(e.getBoundingBox()); }
-    public BoundingBox getCollisionBox(Block b) { return box(b.getBoundingBox()); }
+    public BoundingBox getCollisionBox(Block b) {
+        return b.isPassable() ? new BoundingBox(0, 0, 0, 0, 0, 0) : BoundingBox.ONE;
+    }
     public List<Entity> getPassengers(Entity e) { return e.getPassengers(); }
     public Entity getVehicle(Entity e) { return e.getVehicle(); }
     public void mount(Entity vehicle, Entity rider) { if (vehicle == null) rider.leaveVehicle(); else vehicle.addPassenger(rider); }
@@ -230,7 +256,7 @@ public final class NMSImpl implements NMSBridge, Listener {
     public void setTextDisplayComponent(Entity e, Object value) {
         if (e instanceof TextDisplay display && value instanceof Component text) display.text(text);
     }
-    public String getSoundPath(Sound sound) { return sound.key().asString(); }
+    public String getSoundPath(Sound sound) { return org.bukkit.Registry.SOUNDS.getKeyOrThrow(sound).toString(); }
     public Entity getSource(BlockCommandSender sender) { return null; }
     public void setOpWithoutSaving(Player p, boolean value) { if (p instanceof Human) p.setOp(value); }
     public InventoryView openAnvilInventory(Player p, Inventory inventory, String title) { return p.openInventory(inventory); }

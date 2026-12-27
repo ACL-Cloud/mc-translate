@@ -28,7 +28,8 @@ final class Human extends PlayerMock implements SkinnableEntity, EntityPacketTra
     final Set<Player> viewers = new HashSet<>();
     private SkinPacketTracker tracker;
     private int layers = 127, use, pose;
-    private boolean removed, sitting;
+    private boolean removed, sitting, grounded;
+    private double fallSpeed;
     private Location previous;
     private float oldHead;
     float head;
@@ -129,7 +130,33 @@ final class Human extends PlayerMock implements SkinnableEntity, EntityPacketTra
         for (Player p : List.copyOf(viewers)) { unlink(p); callback.accept(p); }
     }
 
+    public boolean isOnGround() { return grounded; }
+
+    private void gravity() {
+        Location at = getLocation();
+        if (sitting || !hasGravity() || npc.isFlyable() || npc.getNavigator().isNavigating()
+                || at.getY() <= at.getWorld().getMinHeight()) {
+            fallSpeed = 0;
+            return;
+        }
+        double next = at.getY() + (fallSpeed - .08) * .98;
+        grounded = false;
+        for (int y = at.getBlockY() - 1; y >= Math.floor(next); y--) {
+            if (y < at.getWorld().getMinHeight() || !at.getWorld().getBlockAt(at.getBlockX(), y, at.getBlockZ()).isPassable()) {
+                next = y + 1;
+                grounded = true;
+                break;
+            }
+        }
+        fallSpeed = grounded ? 0 : next - at.getY();
+        if (at.getY() != next) {
+            at.setY(next);
+            setLocation(at);
+        }
+    }
+
     public void run() {
+        gravity();
         Location at = getLocation();
         List<byte[]> out = new ArrayList<>();
         if (!at.equals(previous) || head != oldHead) {
@@ -164,7 +191,7 @@ final class Human extends PlayerMock implements SkinnableEntity, EntityPacketTra
     void hit(Player source) {
         damage(1, source);
         animate(PlayerAnimation.HURT, viewers);
-        if (getHealth() <= 0) npc.despawn(net.citizensnpcs.api.event.DespawnReason.DEATH);
+        if (!removed && getHealth() <= 0) npc.despawn(net.citizensnpcs.api.event.DespawnReason.DEATH);
     }
 
     void animate(PlayerAnimation anim, Iterable<Player> players) {
