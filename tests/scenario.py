@@ -71,7 +71,9 @@ class Bot:
         threading.Thread(target=lambda: [b.lines.append(l.rstrip('\n')) for l in b.p.stdout], daemon=True).start()
         t = time.time()
         while not any(l.startswith('SPAWN') for l in b.lines) and time.time() - t < 60: time.sleep(.1)
-    def do(b, l): b.p.stdin.write(l + '\n'); b.p.stdin.flush()
+    def do(b, l):
+        try: b.p.stdin.write(l + '\n'); b.p.stdin.flush()
+        except BrokenPipeError: b.lines.append('DISCONNECT gone')
 bots, log = {}, []
 def sync(n):
     """Waits until the server's main thread has done everything asked so far and every player has been told."""

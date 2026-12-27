@@ -41,7 +41,7 @@ public final class Skins {
         if (skin != null) { w.str("textures").str(skin.getValue()).flag(skin.getSignature() != null); if (skin.getSignature() != null) w.str(skin.getSignature()); }
         Packets.send(p, w.v(p.getGameMode().getValue()).flag(true).v(p.getPing()).maybe(((NPlayer) p).listName()).done());
         int dimension = switch (p.getWorld().getEnvironment()) { case NETHER -> 3; case THE_END -> 2; default -> 0; };
-        Packets.send(p, new Wire(RESPAWN).v(dimension).str(p.getWorld().getKey().toString()).v(p.getGameMode().getValue()).v(0)
+        Packets.send(p, new Wire(RESPAWN).v(dimension).str(((NWorld) p.getWorld()).dimension.toString()).v(p.getGameMode().getValue()).v(0)
             .flag(p.getWorld().getWorldType() == org.bukkit.WorldType.FLAT).flag(false).v(0).v(p.getWorld().getSeaLevel()).u(3).done());
         Wire event = new Wire(GAME_EVENT).u(13);
         event.b.writeFloat(0);

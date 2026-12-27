@@ -2,6 +2,7 @@ use super::*;
 use crate::api::pumpkin::plugin::{
     block_entity::BlockEntityType,
     game_rules::GameRuleValue,
+    server::Dimension,
     world::{ExplosionInteraction, HeightmapType},
 };
 use entities::{key, rows};
@@ -12,6 +13,28 @@ fn xyz(v: &V) -> (f64, f64, f64) {
 }
 fn point(p: (f64, f64, f64)) -> V {
     V::List(vals![p.0, p.1, p.2])
+}
+
+/// What the plugin side needs to know of a world.
+pub fn row(w: &World) -> V {
+    V::List(vals![world_name(w), uuid(w.get_uuid()), full(&w.get_dimension()), w.get_min_y(), w.get_max_y(), w.get_seed()])
+}
+
+/// name, environment, seed, settings file or null: opens a world, or makes it when it does not exist.
+pub fn create(a: &[V]) -> R {
+    let name = a[0].str();
+    let dimension = match a[1].str() { "NETHER" => Dimension::Nether, "THE_END" => Dimension::End, _ => Dimension::Overworld };
+    let s = server()?;
+    let first = s.get_all_worlds().iter().map(World::get_name).find(|n| !n.contains('/')).unwrap_or_else(|| "world".into());
+    let dir = std::path::Path::new(&first).join(name);
+    if dir.components().any(|c| !matches!(c, std::path::Component::Normal(_))) { return Err(format!("invalid world name {name}")); }
+    if let V::Bytes(settings) = &a[3] && !dir.exists() {
+        let dir = dir.join("data/minecraft");
+        std::fs::create_dir_all(&dir).and_then(|()| std::fs::write(dir.join("world_gen_settings.dat"), settings)).map_err(|e| e.to_string())?;
+    }
+    let w = s.create_world_with_seed(name, dimension, Some(a[2].int()));
+    if world_name(&w) != name { return Err(format!("the server answered with world {} for {name}", world_name(&w))); }
+    Ok(row(&w))
 }
 
 fn snapshot(w: &World, c: &world::Chunk, biomes: bool, light: bool, tiles: bool) -> V {

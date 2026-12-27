@@ -46,6 +46,8 @@ pub fn confine(cmd: &mut Command, program: &Path, plugins: &Path, server: &Path)
         let read = FS_READ_FILE | FS_READ_DIR;
         allow(&r, server, read);
         allow(&r, plugins, r.1 & !FS_EXECUTE);
+        // Plugins that manage worlds copy and delete them.
+        allow(&r, &server.join("world"), r.1 & !FS_EXECUTE);
         allow(&r, program, read | FS_EXECUTE);
         for lib in ["/lib64", "/lib", "/usr/lib", "/usr/lib64"] { allow(&r, Path::new(lib), read | FS_EXECUTE); }
         for f in ["/etc/ld.so.cache", "/etc/resolv.conf", "/etc/hosts", "/etc/nsswitch.conf", "/etc/localtime", "/etc/passwd", "/usr/share/zoneinfo", "/proc", "/sys/fs/cgroup", "/dev/urandom", "/dev/random", "/dev/null"] {

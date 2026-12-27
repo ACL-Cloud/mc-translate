@@ -198,7 +198,7 @@ pub fn exec(op: &str, a: &[V]) -> R {
             worlds.sort_by_key(|w| !w.get_dimension().contains("overworld"));
             let worlds: Vec<V> = worlds
                 .iter()
-                .map(|w| V::List(vals![world_name(w), uuid(w.get_uuid()), full(&w.get_dimension()), w.get_min_y(), w.get_max_y(), w.get_seed()]))
+                .map(worlds::row)
                 .collect();
             return Ok(V::List(vals![info, worlds]));
         }
@@ -218,6 +218,8 @@ pub fn exec(op: &str, a: &[V]) -> R {
         },
 
         "s.op" => return Ok(player(id).map_or_else(|_| parse_uuid(id).is_some_and(|u| server().is_ok_and(|s| s.get_op_manager().is_op(u))), |p| is_op(&p)).into()),
+        "s.world" => return worlds::create(a),
+        "s.unload" => { state().worlds.lock().unwrap().remove(id); server()?.unload_world(id)?; }
         "s.tps" => return Ok(server()?.get_tps().into()),
         "s.mspt" => return Ok(server()?.get_mspt().into()),
         "s.motd" => return Ok(server()?.get_motd().into()),

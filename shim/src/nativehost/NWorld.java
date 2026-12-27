@@ -38,7 +38,12 @@ import org.mockbukkit.mockbukkit.world.WorldMock;
 public class NWorld extends WorldMock {
     private final String name;
     private final UUID uuid;
+    /** The dimension clients are told, and the name of the world of its own. */
+    final NamespacedKey dimension;
     private final NamespacedKey key;
+    org.bukkit.WorldType type = org.bukkit.WorldType.NORMAL;
+    boolean structures = true;
+    org.bukkit.generator.ChunkGenerator generator;
     private final long seed;
 
     /** name, uuid, dimension, min y, max y, seed. */
@@ -46,14 +51,23 @@ public class NWorld extends WorldMock {
         super(Material.AIR, Biome.PLAINS, i(d.get(3)), i(d.get(4)), 0);
         name = (String) d.get(0);
         uuid = UUID.fromString((String) d.get(1));
-        key = NamespacedKey.fromString((String) d.get(2));
+        dimension = NamespacedKey.fromString((String) d.get(2));
         seed = ((Number) d.get(5)).longValue();
-        String k = key.getKey();
+        String k = dimension.getKey(), base = Host.server.getWorlds().isEmpty() ? name : Host.server.getWorlds().getFirst().getName();
+        key = name.equals(base) || name.equals(base + "_nether") || name.equals(base + "_the_end") ? dimension : NamespacedKey.minecraft(name.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9._/-]", "_"));
         setEnvironment(k.contains("nether") ? Environment.NETHER : k.contains("end") ? Environment.THE_END : Environment.NORMAL);
     }
 
     @Override public String getName() { return name; }
-    @Override public java.io.File getWorldFolder() { return new java.io.File(Host.server.getWorldContainer(), name); }
+    @Override public org.bukkit.WorldType getWorldType() { return type; }
+    @Override public boolean canGenerateStructures() { return structures; }
+    @Override public org.bukkit.generator.ChunkGenerator getGenerator() { return generator; }
+    /** The server keeps the other worlds inside the first one. */
+    @Override public java.io.File getWorldFolder() {
+        java.io.File container = Host.server.getWorldContainer();
+        World first = Host.server.getWorlds().isEmpty() ? this : Host.server.getWorlds().getFirst();
+        return key == dimension ? new java.io.File(container, name) : new java.io.File(new java.io.File(container, first.getName()), name);
+    }
     @Override public UUID getUID() { return uuid; }
     @Override public NamespacedKey getKey() { return key; }
     @Override public net.kyori.adventure.key.Key key() { return key; }

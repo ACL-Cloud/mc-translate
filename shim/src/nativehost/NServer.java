@@ -37,6 +37,29 @@ public class NServer extends ServerMock {
         getPlayerList().setMaxPlayers(Integer.MAX_VALUE);
     }
 
+    // Worlds
+    @Override public World createWorld(org.bukkit.WorldCreator c) {
+        World had = getWorld(c.name());
+        if (had != null) return had;
+        boolean flat = c.type() == org.bukkit.WorldType.FLAT;
+        // The server has no generator made by plugins: their worlds start empty.
+        byte[] settings = c.generator() != null || flat ? FlatWorld.settings(c, c.generator() != null) : null;
+        NWorld w = new org.bukkit.craftbukkit.CraftWorld(Convert.list(Host.call("s.world", c.name(), c.environment().name(), c.seed(), settings)));
+        w.type = c.type();
+        w.structures = c.generateStructures();
+        w.generator = c.generator();
+        addWorld(w);
+        Events.fire(new org.bukkit.event.world.WorldInitEvent(w));
+        Events.fire(new org.bukkit.event.world.WorldLoadEvent(w));
+        return w;
+    }
+    @Override public boolean unloadWorld(World w, boolean save) {
+        if (w == null || w == getWorlds().getFirst() || !w.getPlayers().isEmpty()) return false;
+        if (!new org.bukkit.event.world.WorldUnloadEvent(w).callEvent()) return false;
+        Host.call("s.unload", w.getName());
+        return removeWorld((org.mockbukkit.mockbukkit.world.WorldMock) w);
+    }
+
     static final class Console extends ConsoleCommandSenderMock {
         @Override public void sendMessage(Component m) { Host.cast("log", 1, "", json(m)); }
         @Override public void sendRawMessage(String m) { sendMessage(LegacyComponentSerializer.legacySection().deserialize(m)); }

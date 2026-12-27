@@ -236,9 +236,9 @@ record NEvents(List<Object> a) {
             case "sign-change": return new SignChangeEvent(block(0,2),player(1),Arrays.copyOf(list(v(3)).toArray(String[]::new),4),flag(4)?Side.FRONT:Side.BACK);
             case "weather-change": return new WeatherChangeEvent(world(0),flag(1));
             case "thunder-change": return new ThunderChangeEvent(world(0),flag(1));
-            case "world-load": return new WorldLoadEvent(world(0));
-            case "world-unload": return new WorldUnloadEvent(world(0));
-            case "world-init": return new WorldInitEvent(world(0));
+            case "world-load": return world(0) == null ? null : new WorldLoadEvent(world(0));
+            case "world-unload": return world(0) == null ? null : new WorldUnloadEvent(world(0));
+            case "world-init": return world(0) == null ? null : new WorldInitEvent(world(0));
             case "world-save": return new WorldSaveEvent(world(0));
             case "chunk-load": return new ChunkLoadEvent(world(0).getChunkAt(num(1),num(2)),false);
             case "chunk-populate": return new ChunkPopulateEvent(primary().getChunkAt(num(0),num(1)));
