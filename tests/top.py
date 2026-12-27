@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """top.py paper|dev|native [-j N] [KEY...]: runs the case of each plugin of the frozen list (cases/KEY.json, or a start-up check).
 native: the program of its group (group.sh). Results in runs/top/KIND/KEY. dev: the plugin side runs on a JVM of the test machine, to find problems quickly; never counted as a success."""
-import json, os, subprocess, sys, threading, queue
+import fcntl, json, os, signal, subprocess, sys, threading, queue
 T = '/opt/mc-translate'; here = os.path.dirname(os.path.abspath(__file__)) + '/top100'
 a = sys.argv[1:]; kind = a.pop(0); n = int(a[a.index('-j') + 1]) if '-j' in a else 3
 if '-j' in a: del a[a.index('-j'):a.index('-j') + 2]
@@ -19,6 +19,8 @@ def work(i):
         except queue.Empty: return
         # KEY@NAME: another script, tests/check-NAME.json, to look at one thing.
         k, _, other = k.partition('@'); out = f'{T}/runs/top/{kind}/{k}' + ('@' + other if other else ''); os.makedirs(os.path.dirname(out), exist_ok=True)
+        # Another run of the same case writes in the same place.
+        lock = open(out + '.lock', 'w'); fcntl.flock(lock, fcntl.LOCK_EX)
         c = f'{here}/cases/{k}.json'
         if other: c = f'{here}/../check-{other}.json'
         if not os.path.exists(c): c = f'{T}/work/smoke-{k}.json'; json.dump(smoke(k), open(c, 'w'))
@@ -28,7 +30,11 @@ def work(i):
         if kind == 'native': env.update(BRIDGE=T + '/bin/plugin_bridge.so', PLUGIN_BRIDGE_DEV=f'{T}/work/programs/{k}')
         jars = [f'{T}/top/jars/{x}.jar' for x in deps.get(k, []) + [k]]
         with open(out + '.txt', 'w') as o:
-            try: r = subprocess.run(['timeout', os.environ.get('LIMIT', '900'), 'python3', T + '/repo/tests/scenario.py', 'paper' if kind == 'paper' else 'native', out, *jars], stdout=o, stderr=o, env=env).returncode
-            except Exception as x: r = x
+            # A case that never ends leaves a server on its port: the whole group is ended.
+            p = subprocess.Popen(['python3', T + '/repo/tests/scenario.py', 'paper' if kind == 'paper' else 'native', out, *jars], stdout=o, stderr=o, env=env, start_new_session=True)
+            try: r = p.wait(int(os.environ.get('LIMIT', '900')))
+            except subprocess.TimeoutExpired: r = 124
+            try: os.killpg(p.pid, signal.SIGKILL)
+            except ProcessLookupError: pass
         print(k, r, flush=True)
 ts = [threading.Thread(target=work, args=(i,)) for i in range(n)]; [t.start() for t in ts]; [t.join() for t in ts]
