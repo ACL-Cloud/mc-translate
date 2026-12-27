@@ -202,6 +202,7 @@ a say /linkaccount
 a say hello
 g join @8
 g say hello from a phone @2
+c tp .bedrock 100.5 100 101.5 @2
 g pos
 c give .bedrock diamond 3 @2
 g inv
@@ -276,12 +277,13 @@ a say /geyser help
 a say hello
 g join @8
 g say hello from a phone @2
+c tp bedrock 100.5 100 101.5 @2
 g pos
 g chunks
 c give bedrock diamond 3 @2
 g inv
 a say hello you @2
-g say /list @2
+g say /geyser help @2
 c geyser list''',
 'multiverse-core': '''c mv version @2
 c mv create sky NORMAL -t FLAT @25
@@ -440,11 +442,11 @@ a say /dh enable hub @2
 a say /dh delete hub @2
 a say /dh list
 a say /dh version''',
-'citizens': '''a say /npc create Bob @3
+'citizens': '''a say /npc create Bob @10
 a say /npc list
 a say /npc id
 a say /npc lookclose
-a say /npc rename Joe @2
+a say /npc rename Joe @8
 a say /npc type villager @3
 a say /npc skin Notch @3
 a say /npc tphere @2
@@ -1160,7 +1162,7 @@ a say /tp 110 100 110
 a say /home base @7
 a pos
 a say /homelist @2
-a say /setwarp shop @2
+a say /setwarp shop @6
 a say /warplist @2
 a say /warp shop @7
 a say /setspawn @2
@@ -1172,7 +1174,7 @@ a say /back @7
 a say /edithome base description Nice @2
 a say /delhome base @2
 a say /homelist @2
-a say /rtp @12
+a say /rtp @20
 a say /huskhomes version @3''',
 'pl-hide': '''b say /plugins
 b say /pl

@@ -22,7 +22,7 @@ public final class Prep {
     static final Map<String, Set<String>> missing = new TreeMap<>();
     static final String L = "nativehost/Loading";
 
-    static final class Plugin { String name, key, properties; ByteArrayOutputStream files = new ByteArrayOutputStream(); String[] presents; Set<String> made = new HashSet<>(); Map<String, String> sums = new TreeMap<>(); Map<String, byte[]> classes = new TreeMap<>(); Map<String, byte[]> services = new TreeMap<>(); Map<String, String> renamed = new HashMap<>(); }
+    static final class Plugin { String name, key, properties; ByteArrayOutputStream files = new ByteArrayOutputStream(); String[] presents; Map<String, String> views = new HashMap<>(); Set<String> made = new HashSet<>(); Map<String, String> sums = new TreeMap<>(); Map<String, byte[]> classes = new TreeMap<>(); Map<String, byte[]> services = new TreeMap<>(); Map<String, String> renamed = new HashMap<>(); }
 
     static Info info(byte[] raw) {
         byte[] b = patch(raw);
@@ -147,6 +147,8 @@ public final class Prep {
                     // Loading.forName and Legacy push one more value than the plugin did.
                     @Override public void visitMaxs(int st, int lo) { super.visitMaxs(st + 1, lo); }
                     @Override public void visitTypeInsn(int op, String t) {
+                        String by = op == Opcodes.INSTANCEOF || op == Opcodes.CHECKCAST ? p.views.get(t) : null;
+                        if (by != null && !self.equals(by)) super.visitMethodInsn(Opcodes.INVOKESTATIC, by, "view", "(Ljava/lang/Object;)L" + t + ";", false);
                         super.visitTypeInsn(op, op == Opcodes.NEW && t.equals("java/net/URLClassLoader") ? "nativehost/Loader" : t);
                     }
                     @Override public void visitFieldInsn(int op, String o, String n, String d) {
@@ -253,7 +255,8 @@ public final class Prep {
     }
 
     /** Our own sources in place of the part of a plugin that enters the original server. adapters/NAME/adapter.txt says for which jars.
-     *  presents GAME API: this plugin refuses newer versions of the game although it works with them, and reads these ones instead. */
+     *  presents GAME API: this plugin refuses newer versions of the game although it works with them, and reads these ones instead.
+     *  views TYPE CLASS: objects of the server cannot be of the plugin's TYPE; CLASS.view(object) gives it, or null, wherever the plugin asks. */
     record Adapter(Path dir) {
         void apply(Plugin p, String path, Path captured, StringBuilder properties, String[] inputs) throws IOException {
             List<String[]> rules = new ArrayList<>();
@@ -282,6 +285,7 @@ public final class Prep {
             }
             if (Files.isDirectory(captured)) try (var s = Files.walk(captured)) { for (Path f : (Iterable<Path>) s.filter(x -> x.toString().endsWith(".jar"))::iterator) path += ":" + f; }
             for (String[] r : rules) if (r[0].equals("presents")) p.presents = r[1].split("\\s+");
+            for (String[] r : rules) if (r[0].equals("views")) { String[] v = r[1].split("\\s+"); p.views.put(v[0], v[1]); }
             try (var s = Files.walk(dir)) { if (s.noneMatch(x -> x.toString().endsWith(".java"))) return; }
             Path out = Files.createTempDirectory("adapter");
             try {

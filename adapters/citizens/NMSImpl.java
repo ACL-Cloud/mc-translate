@@ -44,7 +44,13 @@ import org.bukkit.scoreboard.Team;
 import org.bukkit.util.Vector;
 
 public final class NMSImpl implements NMSBridge, Listener {
-    private static final Map<Integer,NPC> active = new HashMap<>();
+    private static final Map<Integer,NPC> active = new java.util.concurrent.ConcurrentHashMap<>();
+    /** A creature of the server that stands for an NPC. */
+    public static NPCHolder view(Object o) {
+        if (o instanceof NPCHolder h) return h;
+        NPC npc = o instanceof Entity e ? active.get(e.getEntityId()) : null;
+        return npc == null ? null : () -> npc;
+    }
     private final Map<Entity,Location> goals = new WeakHashMap<>();
 
     public void load(CommandManager commands) {

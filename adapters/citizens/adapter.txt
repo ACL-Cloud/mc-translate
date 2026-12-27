@@ -3,3 +3,4 @@ drop net/citizensnpcs/nms/
 drop net/citizensnpcs/npc/skin/profile/ProfileFetchThread
 drop net/citizensnpcs/api/util/Messaging$
 drop net/citizensnpcs/npc/ai/tree/MolangEngine$
+views net/citizensnpcs/npc/ai/NPCHolder net/citizensnpcs/nms/v26_4_R1/util/NMSImpl

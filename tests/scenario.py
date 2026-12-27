@@ -26,8 +26,9 @@ if kind == 'paper':
     # Ground already made, by an earlier run without plugins (KEEP_WORLD=1).
     if os.path.isdir(T + '/work/paper-world' + old): shutil.copytree(T + '/work/paper-world' + old, d + '/world')
     paper = [f'{x}/{f}' for x in ('/opt/mc-qa/dl', T + '/dl') for f in os.listdir(x) if f.startswith(f'paper-{version}') and f.endswith('.jar')][0]
-    jdk = os.environ.get('PAPER_JDK') or [f'/opt/mc-qa/jdk/{x}' for x in sorted(os.listdir('/opt/mc-qa/jdk'))][-1]
-    cmd = [jdk + '/bin/java', '-Xms1G', '-Xmx1G', '-jar', paper, 'nogui']
+    jdk = os.environ.get('PAPER_JDK') or [f'/opt/mc-qa/jdk/{x}' for x in sorted(os.listdir('/opt/mc-qa/jdk'))][0 if version.startswith('1.') else -1]
+    # Versions of 2024 refuse a Java they do not know.
+    cmd = [jdk + '/bin/java', '-DPaper.IgnoreJavaVersion=true', '-Xms1G', '-Xmx1G', '-jar', paper, 'nogui']
 else:
     shutil.copy(os.environ.get('BRIDGE', T + '/bin/plugin_bridge.so'), d + '/plugins/plugin_bridge.so')
     env = {'PLUGIN_TRANSLATOR': os.environ.get('PLUGIN_TRANSLATOR', f'unix:{T}/run/translate.sock'), 'PLUGIN_BRIDGE_STATS': '1'}

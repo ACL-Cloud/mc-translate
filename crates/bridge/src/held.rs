@@ -1,7 +1,7 @@
 //! Chunks that plugins asked for stay in memory for ten seconds, as on the reference server: a plugin loads a chunk
 //! and only looks at it a moment later.
 use crate::{
-    api::World,
+    api::pumpkin::plugin::world::World,
     ops::{world, world_name},
 };
 use std::{

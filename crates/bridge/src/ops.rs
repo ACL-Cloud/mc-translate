@@ -383,7 +383,11 @@ pub fn exec(op: &str, a: &[V]) -> R {
             return Ok(place(&w, (f64::from(s.pos.x), f64::from(s.pos.y), f64::from(s.pos.z)), s.yaw, s.pitch));
         }
         "w.setspawn" => world(id)?.set_spawn_location(WorldSpawnLocation { pos: block(), yaw: arg(4).num() as f32, pitch: arg(5).num() as f32 }),
-        "w.top" => return Ok(world(id)?.get_motion_blocking_height(arg(1).int() as i32, arg(2).int() as i32).into()),
+        "w.top" => {
+            let (w, x, z) = (world(id)?, arg(1).int() as i32, arg(2).int() as i32);
+            if !w.is_chunk_loaded(x >> 4, z >> 4) { crate::held::load(&w, x >> 4, z >> 4, true); }
+            return Ok(w.get_motion_blocking_height(x, z).into());
+        }
         "w.time" => return Ok((world(id)?.get_time_of_day() as i64).into()),
         "w.settime" => world(id)?.set_time_of_day(arg(1).int().max(0) as u64),
         "w.rain" => return Ok(world(id)?.is_raining().into()),
