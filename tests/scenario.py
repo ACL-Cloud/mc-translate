@@ -102,6 +102,22 @@ def ping():
     p = a.get('players', {})
     return ['PING motd ' + json.dumps(a.get('description'), ensure_ascii=False, sort_keys=True), f"PING players {p.get('online')}/{p.get('max')}", *('PING sample ' + x['name'] for x in p.get('sample', [])),
             f"PING icon {bool(a.get('favicon'))}"]
+def web(paths):
+    """What a browser gets from the pages of a plugin: PORT/PATH, or the first of several that answers."""
+    import urllib.request, urllib.error, gzip
+    t = time.time(); said = ''
+    while True:
+        for p in paths.split('|'):
+            try:
+                with urllib.request.urlopen('http://127.0.0.1:' + p, timeout=8) as r: b, kind = r.read(), r.headers.get_content_type()
+                if b[:2] == b'\x1f\x8b': b = gzip.decompress(b)
+                if b[:4] == b'\x89PNG': return [f'WEB picture {int.from_bytes(b[16:20], "big")}x{int.from_bytes(b[20:24], "big")} {"drawn" if len(b) > 1000 else "empty"}']
+                try: a = json.loads(b); return ['WEB ' + (' '.join(sorted(a)) if isinstance(a, dict) else f'list of {len(a)}')]
+                except ValueError: return [f'WEB {kind} {"empty" if len(b) < 200 else "page"}']
+            except urllib.error.HTTPError as e: said = f'WEB error {e.code}'
+            except OSError as e: said = f'WEB {type(e).__name__}'
+        if time.time() - t > 45: return [said]
+        time.sleep(2)
 def sync(n):
     """Waits until the server's main thread has done everything asked so far and every player has been told."""
     s.cmd('tellraw @a {"text":"~sync %d"}' % n); t = time.time()
@@ -119,6 +135,7 @@ try:
                 b.p.kill(); time.sleep(3); facts['refused_joins'] = facts.get('refused_joins', 0) + 1
         elif act == 'mark': pass
         elif act == 'ping': shown = ping()
+        elif act.startswith('web '): shown = web(act[4:])
         elif who == 'console': s.cmd(act)
         else: bots[who].do(act)
         time.sleep(wait)
@@ -136,7 +153,7 @@ try:
                 if sum(r[3] + r[4] for r in b) > .3 * sum(map(sum, b)): break
         if os.environ.get('SYNC') and act != 'quit': sync(n)
         got = {n: [l for l in b.lines[before.get(n, 0):] if not l.startswith(('>', 'STAT')) and '~sync' not in l] for n, b in bots.items()}
-        if act == 'ping': got['list'] = shown
+        if act == 'ping' or act.startswith('web '): got['list'] = shown
         f = open(s.logp, 'rb'); f.seek(cons)
         con = re.sub(r'\x1b\[[0-9;?]*[a-zA-Z]', '', f.read().decode('utf8', 'replace')).splitlines()
         log.append({'who': who, 'act': act, 'got': got, 'console': con})

@@ -174,7 +174,11 @@ public class NWorld extends WorldMock {
     @Override public Entity spawnEntity(Location l,EntityType type) { return spawnEntity(l,type,true); }
     @Override public Entity spawnEntity(Location l,EntityType type,boolean randomize) {
         if(type==EntityType.PLAYER || type==EntityType.UNKNOWN) return null;
-        return NEntityLink.entity(Host.call("w.summon",name,place(l),type.getKey().getKey(),UUID.randomUUID().toString()));
+        return summon(l,type,UUID.randomUUID());
+    }
+    /** An entity of the game under an id of the plugin's choice, for plugins that know theirs by it. */
+    public Entity summon(Location l,EntityType type,UUID id) {
+        return NEntityLink.entity(Host.call("w.summon",name,place(l),type.getKey().getKey(),id.toString()));
     }
     @Override public <T extends LivingEntity> T spawn(Location l,Class<T> cls,SpawnReason reason,boolean randomize,Consumer<? super T> init) {
         return spawn(l,cls,init,reason,randomize,true);

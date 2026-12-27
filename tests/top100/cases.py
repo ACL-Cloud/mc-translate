@@ -49,10 +49,30 @@ c viaversion displayleaks
 a say hello''',
 'viabackwards': '''a say /viaversion list
 c viaversion list
-a say hello''',
+a say hello
+o join @6
+o say hello from an old game @2
+o pos
+o chunks
+o inv
+c give old340 diamond 3 @2
+o inv
+c tp old340 102 100 102 @2
+o pos
+a say hello you @2''',
 'viarewind': '''a say /viaversion list
 c viaversion list
-a say hello''',
+a say hello
+p join @6
+p say hello from an old game @2
+p pos
+p chunks
+p inv
+c give old47 diamond 3 @2
+p inv
+c tp old47 102 100 102 @2
+p pos
+a say hello you @2''',
 'placeholderapi': '''a say /papi version
 a say /papi list
 a say /papi parse me %player_name%
@@ -435,7 +455,13 @@ c bluemap maps
 c bluemap render world @3
 c bluemap storages
 a say /bluemap
-a say /bluemap marker create''',
+a say /bluemap marker create @8
+c web 8100/index.html
+c web 8100/settings.json
+c web 8100/maps/world/settings.json
+c web 8100/maps/world/textures.json.gz
+c web 8100/maps/world/tiles/1/x0/z0.png
+c web 8100/maps/world/live/players.json''',
 'deluxemenus': '''a say /dm list
 a say /dm open basics_menu alice0 @2
 a menu
@@ -772,7 +798,9 @@ c plan servers @3
 a say /plan players @3
 a say /plan search alice0 @3
 a say /plan ingame alice0 @3
-a say /plan help''',
+a say /plan help @3
+c web 8804/
+c web 8804/v1/health|8804/v1/whoami|8804/v1/serverOverview?server=1''',
 'quickshop-hikari': '''c give alice0 diamond 10
 c setblock 101 100 102 chest
 a slot 0
@@ -839,7 +867,11 @@ a say /dmarker add test @2
 a say /dmarker list
 a say /dynmap hide
 a say /dynmap show
-a say /dynmap version''',
+a say /dynmap version @4
+c web 8123/index.html
+c web 8123/up/configuration
+c web 8123/up/world/world/0
+c web 8123/tiles/world/t/0_0/0_0.webp|8123/tiles/world/t/0_0/0_0.png|8123/tiles/world/t/0_0/0_0.jpg''',
 'commandwhitelistspigot': '''b say /plugins
 b say /help
 b say /seed
@@ -978,7 +1010,12 @@ a say /squaremap progresslogging
 a say /squaremap hide @2
 a say /squaremap show @2
 a say /squaremap cancelrender world
-a say /squaremap reload @3''',
+a say /squaremap reload @3
+c web 8080/index.html
+c web 8080/tiles/settings.json
+c web 8080/tiles/world/settings.json
+c web 8080/tiles/world/3/0_0.png
+c web 8080/tiles/players.json''',
 'zmenu': '''a say /zmenu version
 a say /zmenu list
 a say /zmenu open basic_inventory @2
@@ -1124,7 +1161,7 @@ b say /help''',
 }
 
 CASES = {k: ARENA + '\n' + v for k, v in CASES.items()}
-WHO = {'a': 'alice', 'b': 'bob', 'c': 'console'}
+WHO = {'a': 'alice', 'b': 'bob', 'c': 'console', 'o': 'old340', 'p': 'old47'}
 
 def steps(text):
     for l in text.splitlines():

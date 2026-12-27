@@ -18,7 +18,10 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.mockbukkit.mockbukkit.ServerMock;
 import org.mockbukkit.mockbukkit.entity.EntityMock;
+import net.citizensnpcs.Settings.Setting;
 import net.citizensnpcs.trait.CommandTrait;
+import net.citizensnpcs.trait.DisguiseTrait;
+import net.citizensnpcs.trait.ScoreboardTrait;
 import net.citizensnpcs.api.util.BoundingBox;
 import net.citizensnpcs.api.util.EntityDim;
 import net.citizensnpcs.api.util.SpigotUtil.InventoryViewAPI;
@@ -48,8 +51,8 @@ public final class NMSImpl implements NMSBridge, Listener {
         Bukkit.getPluginManager().registerEvents(this, CitizensAPI.getPlugin());
         Bukkit.getOnlinePlayers().forEach(this::listen);
         for (EntityType type : EntityType.values())
-            if (type.isSpawnable()) EntityControllers.setEntityControllerForType(type, MobController.class);
-        EntityControllers.setEntityControllerForType(EntityType.PLAYER, HumanController.class);
+            if (type.isSpawnable()) EntityControllers.put(type, () -> new MobController(type));
+        EntityControllers.put(EntityType.PLAYER, HumanController::new);
     }
 
     @EventHandler public void join(PlayerJoinEvent event) { listen(event.getPlayer()); }
@@ -91,8 +94,13 @@ public final class NMSImpl implements NMSBridge, Listener {
     }
 
     public static class MobController extends AbstractEntityController {
+        private final EntityType type;
+        MobController(EntityType type) { this.type = type; }
+
         protected Entity createEntity(Location at, NPC npc) {
-            Entity e = at.getWorld().spawnEntity(at, npc.getCosmeticEntityType(), false);
+            // The NPC still says its former type while it changes.
+            Entity e = ((nativehost.NWorld) at.getWorld()).summon(at, npc.hasTrait(DisguiseTrait.class) ? npc.getCosmeticEntityType() : type, npc.getUniqueId());
+            if (Setting.USE_SCOREBOARD_TEAMS.asBoolean()) npc.getOrAddTrait(ScoreboardTrait.class).createTeam(e.getUniqueId().toString());
             if (e instanceof LivingEntity living) living.setAI(false);
             return e;
         }
@@ -131,7 +139,13 @@ public final class NMSImpl implements NMSBridge, Listener {
     }
 
     public static final class HumanController extends MobController {
-        protected Entity createEntity(Location at, NPC npc) { return new Human(npc, at); }
+        HumanController() { super(EntityType.PLAYER); }
+        protected Entity createEntity(Location at, NPC npc) {
+            String name = npc.requiresNameHologram() ? Util.getTeamName(npc.getMinecraftUniqueId()) : npc.getFullName();
+            if (name.length() > 16) name = name.substring(0, 16);
+            if (Setting.USE_SCOREBOARD_TEAMS.asBoolean()) npc.getOrAddTrait(ScoreboardTrait.class).createTeam(name);
+            return new Human(npc, at, name);
+        }
     }
 
     public void addEntityToWorld(Entity e, SpawnReason reason, Consumer<Boolean> done) {

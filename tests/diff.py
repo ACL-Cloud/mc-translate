@@ -24,7 +24,7 @@ def norm(l):
     # What the grass and leaves cleared away left on the ground.
     if e and l.startswith('ENT Some(Item)') and not (96 <= float(e[1]) <= 108 and 96 <= float(e[3]) <= 108): return ''
     l = re.sub(r'runs/top/(paper|dev|native)/', '', l); l = re.sub(r'(Mob ID: (?:\^\[[\d;]*m)*)\d+$', r'\1N', l)
-    l = re.sub(r'(luckperms.net/editor/)\w+', r'\1ID', l); l = re.sub(r'(Ping: (?:\^\[[\d;]*m)*)\d+$', r'\1N', l)
+    l = re.sub(r'(luckperms.net/editor/|ajlb-viewer.\S+id=)\w+', r'\1ID', l); l = re.sub(r'(Ping: (?:\^\[[\d;]*m)*)\d+$', r'\1N', l)
     l = re.sub(r'(per prediction \(avg.*\): (?:\^\[[\d;]*m)*)[\d.]+$', r'\1N', l)
     # A title centred around the time left, which depends on when the test ran.
     if '» Restarting in' in l: l = 'CHAT ' + re.sub(r'\d+[dhms]( and)? ?', '', l[5:]).strip()
@@ -56,6 +56,20 @@ def board(a):
             got[:] = [l for l in got if not l.startswith('BOARD')]
             if was != (title, up): got.append(f'{title} on screen' if up else 'BOARD removed')
 
+def teams(got):
+    """A team made in one go, or empty and then filled: the same names above the same heads."""
+    out, at = [], None
+    for l in got:
+        m = re.match(r"TEAM (?:join (\[.*\])|(prefix='.*' suffix='.*?')(?: (\[.*\]))?)$", l)
+        if not m: out.append(l); continue
+        join, look, who = m.groups(); last = out[at] if at is not None else None
+        if last is None and (join or who is None): out.append(l); continue
+        if join: last[2] += [x for x in json.loads(join) if x not in last[2]]
+        elif who is None: last[1] = look
+        elif last and last[1] == look and set(last[2]) <= set(json.loads(who)): last[2] = json.loads(who)
+        else: at = len(out); out.append(['TEAM', look, json.loads(who)])
+    return [f'TEAM {l[1]} {json.dumps(l[2])}' if isinstance(l, list) else l for l in out]
+
 def flat(t, style=()):
     """The pieces of a text as they are drawn, whatever way they are nested."""
     if isinstance(t, str): return [(t, style)] if t else []
@@ -72,6 +86,7 @@ def lines(d):
     for i, x in enumerate(a[m:]):
         for n, got in x['got'].items():
             # One message of several lines or several messages: the same on the screen.
+            got = teams(got)
             if 'betterrtp' in d: got = [re.sub(r'\bx=-?\d+ y=-?\d+ z=-?\d+', 'x=N y=N z=N', l) for l in got] # places drawn at random
             if 'pvpmanager' in d: got = [re.sub(r'(BOSSBAR progress) .*|\d+ (min|sec)\w* ?', r'\1 ', l) for l in got] # time left of a protection
             if 'lagfixer' in d: got = [re.sub(r'(?<=\dm)(?!0(\.0)?\^)\d+(\.\d+)?', 'N', l) if re.search('Tps|Mspt|Memory|Cpu', l) else l for l in got] # load of the machine

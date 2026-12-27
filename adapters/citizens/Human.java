@@ -9,8 +9,6 @@ import nativehost.Packets;
 import net.citizensnpcs.api.npc.NPC;
 import net.citizensnpcs.npc.skin.*;
 import net.citizensnpcs.util.*;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.*;
@@ -22,9 +20,8 @@ import org.mockbukkit.mockbukkit.entity.PlayerMock;
 final class Human extends PlayerMock implements SkinnableEntity, EntityPacketTracker, Sittable {
     private final NPC npc;
     private final GameProfile profile;
-    private final int id = Packets.nextId(), label = Packets.nextId(), seat = Packets.nextId();
-    private final UUID labelId = UUID.randomUUID(), seatId = UUID.randomUUID();
-    private final String team = "cit" + Integer.toHexString(id);
+    private final int id = Packets.nextId(), seat = Packets.nextId();
+    private final UUID seatId = UUID.randomUUID();
     @Override public org.bukkit.attribute.AttributeInstance getAttribute(org.bukkit.attribute.Attribute a) {
         var now = super.getAttribute(a);
         return now != null ? now : defaults.getAttribute(a);
@@ -38,14 +35,13 @@ final class Human extends PlayerMock implements SkinnableEntity, EntityPacketTra
     private Location previous;
     private float oldHead;
     float head;
-    private byte[] lastMeta, lastGear, lastName;
+    private byte[] lastMeta, lastGear;
     private ItemStack[] worn;
-    private String labelText;
 
-    Human(NPC npc, Location at) {
-        super((ServerMock) Bukkit.getServer(), npc.getName(), npc.getMinecraftUniqueId());
+    Human(NPC npc, Location at, String name) {
+        super((ServerMock) Bukkit.getServer(), name, npc.getMinecraftUniqueId());
         this.npc = npc;
-        profile = new GameProfile(getUniqueId(), team);
+        profile = new GameProfile(getUniqueId(), name);
         setLocation(at);
         head = at.getYaw();
     }
@@ -80,16 +76,12 @@ final class Human extends PlayerMock implements SkinnableEntity, EntityPacketTra
         var skins = profile.properties().values().stream()
             .map(v -> new Packets.Skin(v.name(), v.value(), v.signature())).toList();
         return Packets.info(0xbd, List.of(new Packets.Profile(getUniqueId(), profile.name(), skins,
-            0, !npc.shouldRemoveFromTabList(), 0, nameText(), 0, true)));
+            0, !npc.shouldRemoveFromTabList(), 0, null, 0, true)));
     }
-    private Component nameText() {
-        return LegacyComponentSerializer.legacySection().deserialize(npc.getFullName());
-    }
-    private Location above(Location at) { return at.clone().add(0, sitting ? 1.5 : 2.05, 0); }
     private Location below(Location at) { return at.clone().subtract(0, .35, 0); }
     private byte[] metadata() {
         int flags = (isSneaking() ? 2 : 0) | (isInvisible() ? 32 : 0) | (isGlowing() ? 64 : 0);
-        return new Packets.Meta(id).bits(0, flags).bool(5, true).pose(6, isSneaking() ? 5 : pose)
+        return new Packets.Meta(id).bits(0, flags).optional(2, customName()).bool(3, isCustomNameVisible()).bool(5, true).pose(6, isSneaking() ? 5 : pose)
             .bits(8, use).bed(14, pose == 2 ? getLocation() : null).bits(16, layers).build();
     }
     private byte[] gear() {
@@ -105,12 +97,6 @@ final class Human extends PlayerMock implements SkinnableEntity, EntityPacketTra
         worn = current;
         return Packets.equipment(id, items);
     }
-    private byte[] nameTag() {
-        String text = npc.getFullName();
-        if (lastName != null && text.equals(labelText)) return lastName;
-        labelText = text;
-        return new Packets.Meta(label).bits(15, 3).component(23, nameText()).integer(24, 2048).integer(25, 0).build();
-    }
     private void addSeat(List<byte[]> out, Location at) {
         out.add(Packets.add(seat, seatId, EntityType.ARMOR_STAND, below(at), 0, 0, null));
         out.add(new Packets.Meta(seat).bits(0, 32).bool(5, true).bits(15, 16).build());
@@ -121,15 +107,10 @@ final class Human extends PlayerMock implements SkinnableEntity, EntityPacketTra
         Location at = getLocation();
         List<byte[]> out = new ArrayList<>();
         out.add(info());
-        out.add(Packets.team(team, 0, new Packets.Team(Component.text(team), null, null, 1, 1, -1, 0), List.of(profile.name())));
         out.add(Packets.add(id, getUniqueId(), EntityType.PLAYER, at, head, 0, null));
         out.add(metadata());
         out.add(lastGear == null ? gear() : lastGear);
         if (sitting) addSeat(out, at);
-        if (isCustomNameVisible()) {
-            out.add(Packets.add(label, labelId, EntityType.TEXT_DISPLAY, above(at), 0, 0, null));
-            out.add(nameTag());
-        }
         Packets.bundle(p, out);
         viewers.add(p);
         if (npc.shouldRemoveFromTabList()) Bukkit.getScheduler().runTaskLater(
@@ -138,8 +119,7 @@ final class Human extends PlayerMock implements SkinnableEntity, EntityPacketTra
             }, 20);
     }
     public void unlink(Player p) {
-        if (viewers.remove(p) && p.isOnline()) Packets.bundle(p, List.of(Packets.remove(id, seat, label),
-            Packets.forget(List.of(getUniqueId())), Packets.team(team, 1, null, List.of())));
+        if (viewers.remove(p) && p.isOnline()) Packets.bundle(p, List.of(Packets.remove(id, seat), Packets.forget(List.of(getUniqueId()))));
     }
     public void unlinkAll(Consumer<Player> callback) {
         for (Player p : List.copyOf(viewers)) { unlink(p); callback.accept(p); }
@@ -189,23 +169,14 @@ final class Human extends PlayerMock implements SkinnableEntity, EntityPacketTra
             out.add(Packets.sync(id, at, head, isOnGround()));
             out.add(Packets.head(id, head));
             if (sitting) out.add(Packets.sync(seat, below(at), 0, true));
-            if (lastName != null) out.add(Packets.sync(label, above(at), 0, false));
             previous = at;
             oldHead = head;
         }
-        byte[] meta = metadata(), equipment = gear(), name = isCustomNameVisible() ? nameTag() : null;
+        byte[] meta = metadata(), equipment = gear();
         if (!Arrays.equals(meta, lastMeta)) out.add(meta);
         if (!Arrays.equals(equipment, lastGear)) out.add(equipment);
-        if (!Arrays.equals(name, lastName)) {
-            if (name == null) out.add(Packets.remove(label));
-            else {
-                if (lastName == null) out.add(Packets.add(label, labelId, EntityType.TEXT_DISPLAY, above(at), 0, 0, null));
-                out.add(name);
-            }
-        }
         lastMeta = meta;
         lastGear = equipment;
-        lastName = name;
         viewers.removeIf(p -> !p.isOnline());
         for (Player p : Bukkit.getOnlinePlayers()) {
             if (p.getWorld() != at.getWorld() || p.getLocation().distanceSquared(at) > 64*64 || npc.isHiddenFrom(p)) unlink(p);
