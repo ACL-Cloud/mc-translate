@@ -38,17 +38,34 @@ public class NServer extends ServerMock {
     }
 
     // Worlds
+    @Override public org.bukkit.generator.ChunkGenerator.ChunkData createChunkData(World w) { return new GeneratedChunk(w); }
+
+    void configuredGenerators(File file) {
+        if (!file.isFile()) return;
+        var config = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(file);
+        for (World w : getWorlds()) {
+            String name = config.getString("worlds."+w.getName()+".generator");
+            if (name == null || w.getGenerator()!=null) continue;
+            try {
+                var g = org.bukkit.WorldCreator.getGeneratorForName(w.getName(),name,getConsoleSender());
+                Generation.attach((NWorld)w,g,null,false);
+            } catch (Throwable t) { log.log(java.util.logging.Level.SEVERE,"Generator for "+w.getName(),t); }
+        }
+    }
     @Override public World createWorld(org.bukkit.WorldCreator c) {
         World had = getWorld(c.name());
-        if (had != null) return had;
+        if (had != null) {
+            Generation.attach((NWorld)had,c.generator(),c.biomeProvider(),false);
+            return had;
+        }
         boolean flat = c.type() == org.bukkit.WorldType.FLAT;
-        // The server has no generator made by plugins: their worlds start empty.
         byte[] settings = c.generator() != null || flat ? FlatWorld.settings(c, c.generator() != null) : null;
-        NWorld w = new org.bukkit.craftbukkit.CraftWorld(Convert.list(Host.call("s.world", c.name(), c.environment().name(), c.seed(), settings)));
+        var row = Convert.list(Host.call("s.world", c.name(), c.environment().name(), c.seed(), settings));
+        NWorld w = new org.bukkit.craftbukkit.CraftWorld(row);
         w.type = c.type();
         w.structures = c.generateStructures();
-        w.generator = c.generator();
         addWorld(w);
+        Generation.attach(w,c.generator(),c.biomeProvider(),b(row.get(6)));
         Events.fire(new org.bukkit.event.world.WorldInitEvent(w));
         Events.fire(new org.bukkit.event.world.WorldLoadEvent(w));
         return w;
@@ -57,6 +74,7 @@ public class NServer extends ServerMock {
         if (w == null || w == getWorlds().getFirst() || !w.getPlayers().isEmpty()) return false;
         if (!new org.bukkit.event.world.WorldUnloadEvent(w).callEvent()) return false;
         Host.call("s.unload", w.getName(), save);
+        Generation.detach((NWorld)w);
         return removeWorld((org.mockbukkit.mockbukkit.world.WorldMock) w);
     }
 

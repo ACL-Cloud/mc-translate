@@ -23,6 +23,7 @@ use std::sync::Arc;
 include!(concat!(env!("OUT_DIR"), "/keys.rs"));
 pub(crate) mod entities;
 mod worlds;
+pub(crate) mod generation;
 pub use entities::info;
 type R = Result<V, String>;
 
@@ -226,6 +227,7 @@ pub fn exec(op: &str, a: &[V]) -> R {
 
         "s.op" => return Ok(player(id).map_or_else(|_| parse_uuid(id).is_some_and(|u| server().is_ok_and(|s| s.get_op_manager().is_op(u))), |p| is_op(&p)).into()),
         "s.world" => return worlds::create(a),
+        "w.generator" => world(id)?.set_chunk_generator(arg(1).int() as u32),
         "s.unload" => { state().worlds.lock().unwrap().remove(id); server()?.unload_world(&worlds::folder(id))?; }
         "s.tps" => return Ok(server()?.get_tps().into()),
         "s.mspt" => return Ok(server()?.get_mspt().into()),

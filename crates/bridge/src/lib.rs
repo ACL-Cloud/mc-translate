@@ -344,7 +344,9 @@ impl Guest for Bridge {
     fn handle_ai_goal_start(_: u32, _: Server, _: Entity) {}
     fn handle_ai_goal_tick(_: u32, _: Server, _: Entity) {}
     fn handle_ai_goal_stop(_: u32, _: Server, _: Entity) {}
-    fn handle_generate_phase(_: u32, _: GenerationPhase, _: ChunkBuffer) {}
+    fn handle_generate_phase(id: u32, phase: GenerationPhase, chunk: ChunkBuffer) {
+        if matches!(phase, GenerationPhase::Biomes) { ops::generation::generate(id, &chunk); }
+    }
 }
 
 fn who(s: &CommandSender) -> V { s.as_player().map_or(V::Null, |p| ops::uuid(p.get_id()).into()) }

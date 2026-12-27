@@ -94,6 +94,9 @@ public final class Rpc {
                     CompletableFuture<Frame> w = waiting.remove(id);
                     if (w != null) w.complete(f);
                     else inbox.put(f);
+                } else if (op.equals("generate")) {
+                    Generation.request(id,Convert.i(args.get(0)),Convert.i(args.get(1)),Convert.i(args.get(2)),29500)
+                        .thenAccept(answer -> send(RESULT,id,0,"",java.util.Collections.singletonList(answer)));
                 } else if (op.startsWith("pkt.") || op.equals("event") && ASYNC.contains(args.get(0))) PACKETS.execute(() -> packet(f));
                 else inbox.put(f);
             }

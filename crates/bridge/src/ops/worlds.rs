@@ -29,12 +29,13 @@ pub fn create(a: &[V]) -> R {
     let (dimension, inner) = match a[1].str() { "NETHER" => (Dimension::Nether, "DIM-1"), "THE_END" => (Dimension::End, "DIM1"), _ => (Dimension::Overworld, "") };
     let folder = folder(name);
     let dir = std::path::Path::new(first_world()).join(&folder);
+    let fresh = !dir.exists();
     if dir.components().any(|c| !matches!(c, std::path::Component::Normal(_))) { return Err(format!("invalid world name {name}")); }
     prepare(&dir, &dir.join(inner), a[3].bytes()).map_err(|e| format!("{}: {e}", dir.display()))?;
     let w = server()?.create_world_with_seed(&folder, dimension, Some(a[2].int()));
     if !world_name(&w).eq_ignore_ascii_case(name) { return Err(format!("the server answered with world {} for {name}", world_name(&w))); }
     let mut row = row(&w);
-    if let V::List(l) = &mut row { l[0] = name.into(); }
+    if let V::List(l) = &mut row { l[0] = name.into(); l.push(fresh.into()); }
     Ok(row)
 }
 
