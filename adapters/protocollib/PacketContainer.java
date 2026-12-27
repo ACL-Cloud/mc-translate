@@ -1,0 +1,57 @@
+package com.comphenix.protocol.events;
+
+import com.comphenix.protocol.PacketType;
+import com.comphenix.protocol.injector.packet.PacketRegistry;
+import com.comphenix.protocol.reflect.StructureModifier;
+import com.comphenix.protocol.wrappers.*;
+import io.netty.buffer.*;
+import java.io.*;
+import java.util.*;
+import net.minecraft.network.protocol.game.Frame;
+
+public class PacketContainer extends AbstractStructure implements Serializable {
+    private static final long serialVersionUID=3L;
+    private final PacketType type;
+    public PacketContainer(PacketType type) { this(type,Frame.format(type).factory().get()); }
+    public PacketContainer(PacketType type,Object handle) {
+        this(type,handle,new StructureModifier<>(handle.getClass(),Object.class,false));
+    }
+    public PacketContainer(PacketType type,Object handle,StructureModifier<Object> structure) {
+        super(handle,structure.withTarget(handle)); this.type=type;
+    }
+    public static PacketContainer fromPacket(Object packet) {
+        return new PacketContainer(PacketRegistry.getPacketType(packet.getClass()),packet);
+    }
+    public Object getHandle() { return handle; }
+    public StructureModifier<Object> getModifier() { return structureModifier; }
+    public StructureModifier<InternalStructure> getStructures() {
+        return structureModifier.withType(Object.class,InternalStructure.getConverter());
+    }
+    public StructureModifier<Optional<InternalStructure>> getOptionalStructures() {
+        return structureModifier.withType(Optional.class,Converters.optional(InternalStructure.getConverter()));
+    }
+    public StructureModifier<WrappedChatComponent> getChatComponents() { return getSpecificModifier(WrappedChatComponent.class); }
+    public int getId() { return Frame.format(type).id(); }
+    public PacketType getType() { return type; }
+    public PacketContainer shallowClone() {
+        PacketContainer copy=new PacketContainer(type);
+        for (int i=0;i<structureModifier.size();i++) copy.getModifier().write(i,structureModifier.read(i));
+        return copy;
+    }
+    public PacketContainer deepClone() {
+        ByteBuf b=(ByteBuf)serializeToBuffer();
+        try { return new PacketContainer(type,deserializeFromBuffer(type,b)); }
+        finally { b.release(); }
+    }
+    public static ByteBuf createPacketBuffer() { return Unpooled.buffer(); }
+    public static Object deserializeFromBuffer(PacketType type,Object buffer) { return Frame.decode(type,(ByteBuf)buffer); }
+    public Object serializeToBuffer() {
+        ByteBuf b=createPacketBuffer();
+        try { Frame.encode(handle,b); return b; }
+        catch (RuntimeException | Error e) { b.release(); throw e; }
+    }
+    public <T> Optional<T> getMeta(String key) { return PacketMetadata.get(handle,key); }
+    public <T> void setMeta(String key,T value) { PacketMetadata.set(handle,key,value); }
+    public void removeMeta(String key) { PacketMetadata.remove(handle,key); }
+    public String toString() { return type.name()+" "+structureModifier.getValues(); }
+}
