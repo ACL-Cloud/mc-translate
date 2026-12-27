@@ -161,6 +161,7 @@ final class NativeManager implements ProtocolManager,Listener {
     final class Hook extends ChannelDuplexHandler {
         private final Player player;
         private boolean bypass,inbound;
+        private List<Runnable> queued;
         private final boolean status;
         Hook(Player player) { this(player,false); }
         Hook(Player player,boolean status) { this.player=player; this.status=status; }
@@ -189,12 +190,20 @@ final class NativeManager implements ProtocolManager,Listener {
             }
         }
         public void channelRead(ChannelHandlerContext ctx,Object msg) {
+            if (bypass) { ctx.fireChannelRead(msg); return; }
             boolean active=inbound;
+            var saved=queued;
+            queued=null;
             inbound=true;
             try {
                 Object value=process(msg,false);
                 if (value!=null) ctx.fireChannelRead(value);
-            } finally { inbound=active; }
+                // Pumpkin consumes only the first result. Only cancellation frees that slot.
+                if (queued!=null) {
+                    inbound=false;
+                    queued.forEach(Runnable::run);
+                }
+            } finally { inbound=active; queued=saved; }
         }
         public void write(ChannelHandlerContext ctx,Object msg,ChannelPromise promise) {
             Object value=process(msg,true);
@@ -210,15 +219,16 @@ final class NativeManager implements ProtocolManager,Listener {
             if (result==null) return;
             byte[] data=encode(result);
             Hook hook=(Hook)c.pipeline().get(KEY);
+            boolean previous=hook!=null && hook.bypass;
             if (hook!=null) hook.bypass=true;
             try {
                 if (out) send.accept(p,data);
                 else c.pipeline().fireChannelRead(Unpooled.wrappedBuffer(data));
-            } finally { if (hook!=null) hook.bypass=false; }
+            } finally { if (hook!=null) hook.bypass=previous; }
         };
-        // The bridge accepts one inbound result. A listener can replace a cancelled input during that exchange.
         if (!out && c.eventLoop().inEventLoop() && c.pipeline().get(KEY) instanceof Hook hook && hook.inbound) {
-            run.run();
+            if (hook.queued==null) hook.queued=new ArrayList<>();
+            hook.queued.add(run);
         } else {
             if (!out && ProtocolLibrary.getPlugin()!=null && warned.add(packet.getType()))
                 ProtocolLibrary.getPlugin().getLogger().warning("Unsolicited inbound packets only reach the local pipeline. The bridge has no receive operation.");

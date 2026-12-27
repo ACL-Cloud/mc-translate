@@ -34,6 +34,8 @@ final class PacketCommands implements CommandExecutor {
                 String[] pair=token.split("-");
                 low=Integer.parseInt(pair[0]); high=Integer.parseInt(pair[pair.length-1]);
             }
+            if (!server && low<=1 && high>=1) selected.add(PacketType.Play.Client.USE_ENTITY);
+            if (!server && token.equalsIgnoreCase("BLOCK_PLACE")) selected.add(PacketType.Play.Client.USE_ITEM_ON);
             for (var f:Frame.FORMATS) if (f.type().isServer()==server &&
                 (token.equals("*") || token.equalsIgnoreCase(f.type().name()) || low<=f.id() && f.id()<=high))
                 selected.add(f.type());

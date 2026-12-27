@@ -11,7 +11,7 @@ import nativehost.Packets;
 import net.kyori.adventure.text.Component;
 import org.bukkit.plugin.Plugin;
 
-public final class ListenerTest implements PacketListener {
+public class ListenerTest implements PacketListener {
     private final ListenerPriority priority;
     private Thread thread;
     private boolean observed;
@@ -60,6 +60,24 @@ public final class ListenerTest implements PacketListener {
                     throw new AssertionError("Client injection");
                 if (received!=null) received.release();
             }
+            manager.removePacketListener(listener);
+            manager.addPacketListener(new ListenerTest(ListenerPriority.NORMAL) {
+                public void onPacketReceiving(PacketEvent event) {
+                    var packet=event.getPacket().deepClone();
+                    packet.getStrings().write(0,"b");
+                    manager.receiveClientPacket(null,packet,false);
+                    event.setCancelled(event.getPacket().getStrings().read(0).equals("c"));
+                }
+            });
+            for (byte first:new byte[]{97,99}) {
+                channel.writeInbound(Unpooled.wrappedBuffer(new byte[]{7,1,first}));
+                for (byte expected:first==97 ? new byte[]{97,98} : new byte[]{98}) {
+                    ByteBuf result=channel.readInbound();
+                    if (result==null || result.getByte(2)!=expected) throw new AssertionError("Inbound order");
+                    result.release();
+                }
+                if (channel.readInbound()!=null) throw new AssertionError("Unwanted inbound packet");
+            }
             if (!manager.getSendingFilterTypes().contains(PacketType.Play.Server.SYSTEM_CHAT)) throw new AssertionError();
         } finally { manager.close(); channel.finishAndReleaseAll(); }
     }
@@ -94,6 +112,8 @@ public final class ListenerTest implements PacketListener {
     public static void run() throws Exception {
         testAsync();
         testInjection();
+        if (!PacketCommands.select("client","BLOCK_PLACE").contains(PacketType.Play.Client.USE_ITEM_ON) ||
+            !PacketCommands.select("client","1").contains(PacketType.Play.Client.USE_ENTITY)) throw new AssertionError();
         if (!PacketCommands.select("server","125-126").contains(PacketType.Play.Server.SYSTEM_CHAT) ||
             !PacketCommands.select("client","USE_ITEM").contains(PacketType.Play.Client.USE_ITEM)) throw new AssertionError();
         if (!PacketCommands.range(new String[]{"7","-","9","12"},0,4).equals("7-9,12")) throw new AssertionError();
