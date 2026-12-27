@@ -24,6 +24,8 @@ def norm(l):
     # What the grass and leaves cleared away left on the ground.
     if e and l.startswith('ENT Some(Item)') and not (96 <= float(e[1]) <= 108 and 96 <= float(e[3]) <= 108): return ''
     l = re.sub(r'runs/top/(paper|dev|native)/', '', l); l = re.sub(r'(Mob ID: (?:\^\[[\d;]*m)*)\d+$', r'\1N', l)
+    l = re.sub(r'(luckperms.net/editor/)\w+', r'\1ID', l); l = re.sub(r'(Ping: (?:\^\[[\d;]*m)*)\d+$', r'\1N', l)
+    l = re.sub(r'(per prediction \(avg.*\): (?:\^\[[\d;]*m)*)[\d.]+$', r'\1N', l)
     # A title centred around the time left, which depends on when the test ran.
     if '» Restarting in' in l: l = 'CHAT ' + re.sub(r'\d+[dhms]( and)? ?', '', l[5:]).strip()
     # Pictures drawn with coloured text move all the time.
@@ -36,7 +38,7 @@ def norm(l):
     if l.startswith('TABLIST'): l = re.sub(r'>> \w*_?(?=N?alice|N?bob)', '>> ', re.sub(r'\^\[#', '', re.sub(r'\^\[Nm', '', re.sub(r'\d+', 'N', l))))
     if l.startswith('SCORE'): l = re.sub(r'name: (None|Some\("\w+"\))', '', l)
     l = re.sub(r'(\d+\.\d)\d+', r'\1', l)
-    l = re.sub(r'(\d)\.0\b', r'\1', l).rstrip(); return '' if l == 'CHAT' else l
+    l = re.sub(r'(\d)\.0\b', r'\1', l).rstrip(); return '' if l in ('CHAT', 'LABEL TextDisplay') else re.sub(r'Usage: .*\[(\w+\|)+\w+\]$', lambda m: ''.join(sorted(m[0])), l)
 
 def board(a):
     """A side board drawn again as it was, or taken away and put back within an action: only what is on the screen in the end counts."""
@@ -73,11 +75,12 @@ def lines(d):
             if 'betterrtp' in d: got = [re.sub(r'\bx=-?\d+ y=-?\d+ z=-?\d+', 'x=N y=N z=N', l) for l in got] # places drawn at random
             if 'pvpmanager' in d: got = [re.sub(r'(BOSSBAR progress) .*|\d+ (min|sec)\w* ?', r'\1 ', l) for l in got] # time left of a protection
             if 'lagfixer' in d: got = [re.sub(r'(?<=\dm)(?!0(\.0)?\^)\d+(\.\d+)?', 'N', l) if re.search('Tps|Mspt|Memory|Cpu', l) else l for l in got] # load of the machine
+            if 'multiverse' in d: got = [re.sub(r'^(POS .*x: 0.5, y: )[\d.]+(.*overworld)', r'\1N\2', l) for l in got] # the tree that stands at the first point of the world
             seen = [y for l in got for y in (['CHAT ' + z for z in l[5:].split('\\n')] if l.startswith('CHAT ') else [l])]
             for l in dict.fromkeys(map(norm, seen)):
                 # Drawn again with nothing new on the screen: animations do it at their own pace.
                 w = l.split(' ', 2)
-                if w[0] in ('TABLIST', 'SCORE'):
+                if w[0] in ('TABLIST', 'SCORE', 'LABEL'):
                     if (n, l) in shown: continue
                     shown[n, l] = True
                 if l: out[n].append((i, l))
@@ -89,7 +92,7 @@ def compare(ref, other):
     for n in sorted(set(a) | set(b)):
         x, y = a.get(n, []), list(b.get(n, []))
         for i, l in x:
-            j = next((k for k, (i2, l2) in enumerate(y) if l2 == l and (abs(i2 - i) <= 2 or l.startswith(('TABLIST', 'SCORE')))), None)
+            j = next((k for k, (i2, l2) in enumerate(y) if l2 == l and (abs(i2 - i) <= 2 or l.startswith(('TABLIST', 'SCORE', 'LABEL')))), None)
             if j is None: diff.append((i, n, '-', l))
             else: same += 1; y.pop(j)
         diff += [(i, n, '+', l) for i, l in y]

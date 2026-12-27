@@ -1,0 +1,3 @@
+# The texts library many plugins carry reaches players through the server's own packets,
+# and falls back on old texts with section signs when it finds none.
+root adventure/platform/bukkit/CraftBukkitFacet$Chat

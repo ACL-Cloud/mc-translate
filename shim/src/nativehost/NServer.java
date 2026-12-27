@@ -65,6 +65,8 @@ public class NServer extends ServerMock {
         w.type = c.type();
         w.structures = c.generateStructures();
         addWorld(w);
+        // The game puts people on the ground of a flat world, wherever it is.
+        if (flat && c.generator() == null && b(row.get(6))) w.setSpawnLocation(0, w.getHighestBlockYAt(0, 0) + 1, 0);
         Generation.attach(w,c.generator(),c.biomeProvider(),b(row.get(6)));
         Events.fire(new org.bukkit.event.world.WorldInitEvent(w));
         Events.fire(new org.bukkit.event.world.WorldLoadEvent(w));
