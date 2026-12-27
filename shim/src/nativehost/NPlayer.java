@@ -217,6 +217,19 @@ public class NPlayer extends org.bukkit.craftbukkit.entity.CraftHumanEntity {
         base = true;
         try { return super.openInventory(inv); } finally { base = false; }
     }
+    private ItemStack clicked;
+    /** What the player held when the click being handled was made; null after it. */
+    void clicking(ItemStack held) { clicked = held; }
+    @Override public ItemStack getItemOnCursor() {
+        if (clicked != null) return clicked;
+        ItemStack s = item(ask("i.cursor"));
+        return s == null ? ItemStack.empty() : s;
+    }
+    @Override public void setItemOnCursor(ItemStack s) {
+        if (clicked != null) clicked = s == null ? ItemStack.empty() : s;
+        else tell("i.setcursor", item(s));
+    }
+
     void baseClose() {
         base = true;
         try { super.closeInventory(org.bukkit.event.inventory.InventoryCloseEvent.Reason.PLUGIN); } finally { base = false; }

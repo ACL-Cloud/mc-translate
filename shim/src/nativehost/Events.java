@@ -429,7 +429,7 @@ public final class Events {
                 return e.getRespawnLocation().equals(at) ? null : place(e.getRespawnLocation());
             }
             case "click" -> {
-                return Menus.click(s.player(a.get(0)), (String) a.get(1), i(a.get(2)), i(a.get(3)), a.get(4));
+                return Menus.click(s.player(a.get(0)), (String) a.get(1), i(a.get(2)), i(a.get(3)), a.get(4), a.get(5));
             }
             case "close" -> {
                 NPlayer p = s.player(a.get(0));

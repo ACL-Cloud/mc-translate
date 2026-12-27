@@ -82,7 +82,7 @@ final class Menus {
     }
 
     /** @return true when the click must be refused by the server. */
-    static boolean click(NPlayer p, String type, int raw, int button, Object content) {
+    static boolean click(NPlayer p, String type, int raw, int button, Object content, Object cursor) {
         pull(p, content);
         Open o = p.menu;
         if (o == null) return false;
@@ -90,7 +90,15 @@ final class Menus {
         try { ct = ClickType.valueOf(type); } catch (IllegalArgumentException e) { ct = ClickType.UNKNOWN; }
         InventoryType.SlotType st = raw < 0 ? InventoryType.SlotType.OUTSIDE : InventoryType.SlotType.CONTAINER;
         InventoryClickEvent e = new InventoryClickEvent(o.view, st, raw, ct, ct.isShiftClick() ? InventoryAction.MOVE_TO_OTHER_INVENTORY : InventoryAction.PICKUP_ALL, button);
-        Host.server.getPluginManager().callEvent(e);
+        ItemStack held = cursor == null ? ItemStack.empty() : item(cursor), before = held.clone();
+        p.clicking(held);
+        try { Host.server.getPluginManager().callEvent(e); }
+        finally {
+            ItemStack now = p.getItemOnCursor();
+            p.clicking(null);
+            // The server finishes this click first.
+            if (!now.equals(before)) Host.later(() -> p.setItemOnCursor(now));
+        }
         return e.isCancelled();
     }
 }

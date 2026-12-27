@@ -143,6 +143,7 @@ public final class Rpc {
             Main.log.log(java.util.logging.Level.SEVERE, "Error while handling " + f.op, t);
             error = t.toString();
         } finally {
+            if (TRACE && !f.op.equals("tick")) System.err.println(f.op + " " + f.args + " -> " + out);
             serving.pop();
             if (serving.isEmpty()) busySince = 0;
         }
@@ -182,13 +183,18 @@ public final class Rpc {
                 send(CALL, id, parent(), op, java.util.Arrays.asList(args));
                 ArrayDeque<Frame> later = null;
                 long end = System.nanoTime() + 20_000_000_000L;
+                // What the operation itself causes is handled now. Anything else waits for its turn, as plugins expect,
+                // unless the operation takes long: the server may need that answer to get on with it.
+                long patience = System.nanoTime() + 10_000_000L;
                 while (r == null && (r = early.remove(id)) == null) {
-                    Frame f = inbox.poll(end - System.nanoTime(), TimeUnit.NANOSECONDS);
-                    if (f == null) break;
+                    long now = System.nanoTime();
+                    if (later != null && now >= patience) { dispatch(later.poll()); if (later.isEmpty()) later = null; continue; }
+                    Frame f = inbox.poll((later == null ? end : patience) - now, TimeUnit.NANOSECONDS);
+                    if (f == null) { if (later == null) break; else continue; }
                     if (f.kind == RESULT || f.kind == ERROR) {
                         if (f.id == id) r = f;
                         else early.put(f.id, f);
-                    } else if (f.kind == CALL) dispatch(f);
+                    } else if (f.kind == CALL && f.parent == id) { dispatch(f); patience = System.nanoTime() + 10_000_000L; }
                     else {
                         if (later == null) later = new ArrayDeque<>();
                         later.add(f);

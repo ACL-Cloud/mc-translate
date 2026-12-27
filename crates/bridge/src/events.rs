@@ -367,7 +367,7 @@ pub fn handle(event_id: u32, e: &Event) -> Result<(), ()> {
                 ClickType::Middle => "MIDDLE", ClickType::Drop => "DROP", ClickType::ControlDrop => "CONTROL_DROP", ClickType::DoubleClick => "DOUBLE_CLICK",
                 ClickType::NumberKey => "NUMBER_KEY", ClickType::Unknown => "UNKNOWN",
             };
-            if let Some(r) = ask("click", vec![id(&d.player), kind.into(), i32::from(d.raw_slot).into(), d.hotbar_button.into(), crate::ops::menu(&uuid(d.player.get_id()))]) { d.cancelled |= r.bool(); }
+            if let Some(r) = ask("click", vec![id(&d.player), kind.into(), i32::from(d.raw_slot).into(), d.hotbar_button.into(), crate::ops::menu(&uuid(d.player.get_id())), crate::ops::item(d.cursor.take())]) { d.cancelled |= r.bool(); }
             e.set_inventory_click(d)?;
         }
         21 => {

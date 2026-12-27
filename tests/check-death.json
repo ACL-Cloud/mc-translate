@@ -1,0 +1,1 @@
+[["alice","join",4],["console","op alice0",1],["console","give alice0 diamond 5",1],["alice","say /suicide",2],["alice","release",2],["alice","inv",2],["alice","say /biomeinfo -p",2],["alice","say //schem load nothing",2]]

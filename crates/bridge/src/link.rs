@@ -75,6 +75,11 @@ pub struct Frame {
 /// Executes an operation asked by a plugin.
 pub type Exec = fn(&str, &[V]) -> Result<V, String>;
 
+thread_local! {
+    /// Operation asked by a plugin this thread is executing: the events it raises are part of it.
+    static SERVING: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
 pub struct Link {
     write: Mutex<UnixStream>,
     ids: AtomicU32,
@@ -191,7 +196,10 @@ impl Link {
 
     fn serve(&self, f: Frame) {
         let t = Instant::now();
-        let r = std::panic::catch_unwind(|| (self.exec)(&f.op, &f.args)).unwrap_or_else(|_| Err("operation failed in the server".into()));
+        let before = SERVING.replace(f.id);
+        let r = std::panic::catch_unwind(|| (self.exec)(&f.op, &f.args));
+        SERVING.set(before);
+        let r = r.unwrap_or_else(|_| Err("operation failed in the server".into()));
         if t.elapsed() > Duration::from_secs(1) { crate::warn(&format!("The server took {} ms for '{}' asked by a plugin {}", t.elapsed().as_millis(), f.op, f.args.get(1).map_or("", V::str))); }
         if f.kind == CALL {
             match r {
@@ -206,7 +214,7 @@ impl Link {
         o.extend([0; 4]);
         o.push(kind);
         o.extend(id.to_be_bytes());
-        o.extend([0; 4]);
+        o.extend(if kind == CALL { SERVING.get() } else { 0 }.to_be_bytes());
         put_str(&mut o, op);
         o.extend((args.len() as u32).to_be_bytes());
         for a in args { put(&mut o, a); }

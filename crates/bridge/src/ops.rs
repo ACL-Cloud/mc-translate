@@ -320,6 +320,8 @@ pub fn exec(op: &str, a: &[V]) -> R {
         "i.get" => return try_item(player(id)?.get_inventory_item(slot(arg(1))?)),
         "i.all" => { let p = player(id)?; return Ok(V::List((0..41).map(|s| try_item(p.get_inventory_item(s))).collect::<Result<_,_>>()?)); }
         "i.set" => { let (p, s) = (player(id)?, slot(arg(1))?); let v = stack(arg(2), p.get_inventory_item(s))?; p.set_inventory_item(s, v); p.get_inventory().sync(); }
+        "i.cursor" => return try_item(player(id)?.get_inventory().get_cursor_item()),
+        "i.setcursor" => { let p = player(id)?; let old = p.get_inventory().get_cursor_item(); p.get_inventory().set_cursor_item(stack(arg(1), old)?); }
         "i.held" => return Ok(i32::from(player(id)?.get_selected_slot()).into()),
         "i.sethold" => player(id)?.get_inventory().set_selected_slot(arg(1).int() as u8),
 

@@ -103,6 +103,7 @@ public final class Main {
 
     private static void tick() {
         ++ticks;
+        Host.runLater();
         Host.server.getScheduler().performOneTick();
         // Permissions can change at any time (operators, permission plugins).
         if (ticks % 20 == 0) Net.check();

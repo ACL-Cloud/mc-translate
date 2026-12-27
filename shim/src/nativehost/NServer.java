@@ -50,7 +50,7 @@ public class NServer extends ServerMock {
     @Override public String getName() { return "Paper"; }
     @Override public String getVersion() { return version + " (MC: " + mc + ")"; }
     @Override public String getMinecraftVersion() { return mc; }
-    @Override public String getBukkitVersion() { return mc + "-R0.1-SNAPSHOT"; }
+    @Override public String getBukkitVersion() { return mc + ".build.91-beta"; }
     @Override public int getMaxPlayers() { return max; }
     @Override public int getPort() { return port; }
     @Override public int getViewDistance() { return view; }
