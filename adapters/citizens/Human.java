@@ -19,7 +19,7 @@ import org.bukkit.inventory.ItemStack;
 import org.mockbukkit.mockbukkit.ServerMock;
 import org.mockbukkit.mockbukkit.entity.PlayerMock;
 
-final class Human extends PlayerMock implements SkinnableEntity, EntityPacketTracker {
+final class Human extends PlayerMock implements SkinnableEntity, EntityPacketTracker, Sittable {
     private final NPC npc;
     private final GameProfile profile;
     private final int id = Packets.nextId(), label = Packets.nextId(), seat = Packets.nextId();
@@ -34,6 +34,8 @@ final class Human extends PlayerMock implements SkinnableEntity, EntityPacketTra
     private float oldHead;
     float head;
     private byte[] lastMeta, lastGear, lastName;
+    private ItemStack[] worn;
+    private String labelText;
 
     Human(NPC npc, Location at) {
         super((ServerMock) Bukkit.getServer(), npc.getName(), npc.getMinecraftUniqueId());
@@ -85,16 +87,21 @@ final class Human extends PlayerMock implements SkinnableEntity, EntityPacketTra
     }
     private byte[] gear() {
         var i = getInventory();
+        ItemStack[] current = {i.getItemInMainHand(), i.getItemInOffHand(), i.getBoots(), i.getLeggings(),
+            i.getChestplate(), i.getHelmet()};
+        if (lastGear != null && Arrays.equals(worn, current)) return lastGear;
         Map<Integer,ItemStack> items = new LinkedHashMap<>();
-        items.put(0, i.getItemInMainHand());
-        items.put(1, i.getItemInOffHand());
-        items.put(2, i.getBoots());
-        items.put(3, i.getLeggings());
-        items.put(4, i.getChestplate());
-        items.put(5, i.getHelmet());
+        for (int slot = 0; slot < current.length; slot++) {
+            if (current[slot] != null) current[slot] = current[slot].clone();
+            items.put(slot, current[slot]);
+        }
+        worn = current;
         return Packets.equipment(id, items);
     }
     private byte[] nameTag() {
+        String text = npc.getFullName();
+        if (lastName != null && text.equals(labelText)) return lastName;
+        labelText = text;
         return new Packets.Meta(label).bits(15, 3).component(23, nameText()).integer(24, 2048).integer(25, 0).build();
     }
     private void addSeat(List<byte[]> out, Location at) {
@@ -103,14 +110,14 @@ final class Human extends PlayerMock implements SkinnableEntity, EntityPacketTra
         out.add(Packets.passengers(seat, id));
     }
     public void link(Player p) {
-        if (removed || !viewers.add(p)) return;
+        if (removed || !p.isOnline() || !viewers.add(p)) return;
         Location at = getLocation();
         List<byte[]> out = new ArrayList<>();
         out.add(info());
         out.add(Packets.team(team, 0, new Packets.Team(Component.text(team), null, null, 1, 1, -1, 0), List.of(profile.name())));
         out.add(Packets.add(id, getUniqueId(), EntityType.PLAYER, at, head, 0, null));
         out.add(metadata());
-        out.add(gear());
+        out.add(lastGear == null ? gear() : lastGear);
         if (sitting) addSeat(out, at);
         if (isCustomNameVisible()) {
             out.add(Packets.add(label, labelId, EntityType.TEXT_DISPLAY, above(at), 0, 0, null));
@@ -130,6 +137,10 @@ final class Human extends PlayerMock implements SkinnableEntity, EntityPacketTra
         for (Player p : List.copyOf(viewers)) { unlink(p); callback.accept(p); }
     }
 
+    public boolean isSitting() { return sitting; }
+    public void setSitting(boolean value) {
+        animate(value ? PlayerAnimation.SIT : PlayerAnimation.STOP_SITTING, viewers);
+    }
     public boolean isOnGround() { return grounded; }
 
     private void gravity() {
@@ -156,6 +167,7 @@ final class Human extends PlayerMock implements SkinnableEntity, EntityPacketTra
     }
 
     public void run() {
+        if (removed) return;
         gravity();
         Location at = getLocation();
         List<byte[]> out = new ArrayList<>();
