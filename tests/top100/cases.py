@@ -129,7 +129,9 @@ a say /ptime day
 a say /hat
 a say /time set noon
 a say /essentials version''',
-'worldedit': '''a say /version WorldEdit
+'worldedit': '''c fill 90 95 90 115 98 115 minecraft:stone
+c tp bob0 114 100 92
+a say /version WorldEdit
 a say //wand
 a inv
 a say //pos1 95,100,95

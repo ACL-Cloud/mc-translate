@@ -1313,7 +1313,7 @@ index 0000000..88ae2ce
 +	}
 +}
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/ServerMock.java b/src/main/java/org/mockbukkit/mockbukkit/ServerMock.java
-index 3a5f94d..bf9f4f0 100644
+index 3a5f94d..9cbab54 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/ServerMock.java
 +++ b/src/main/java/org/mockbukkit/mockbukkit/ServerMock.java
 @@ -113,7 +113,6 @@ import org.mockbukkit.mockbukkit.entity.OfflinePlayerMock;
@@ -1447,7 +1447,7 @@ index 3a5f94d..bf9f4f0 100644
  	{
 -		//TODO Auto-generated method stub
 -		throw new UnimplementedOperationException();
-+		return createMerchant();
++		return new org.mockbukkit.mockbukkit.inventory.MerchantMock(this, title);
  	}
  
  	@Override
@@ -1701,37 +1701,21 @@ index 3a5f94d..bf9f4f0 100644
  	{
 -		// TODO Auto-generated method stub
 -		throw new UnimplementedOperationException();
-+		return createMerchant();
++		return createMerchant(title == null ? null : LegacyComponentSerializer.legacySection().deserialize(title));
  	}
  
  	@Override
-@@ -1968,8 +2035,23 @@ public class ServerMock extends Server.Spigot implements Server
+@@ -1968,8 +2035,7 @@ public class ServerMock extends Server.Spigot implements Server
  	@Override
  	public @NotNull Merchant createMerchant()
  	{
 -		// TODO Auto-generated method stub
 -		throw new UnimplementedOperationException();
-+		return new Merchant()
-+		{
-+			private final List<org.bukkit.inventory.MerchantRecipe> recipes = new ArrayList<>();
-+			public List<org.bukkit.inventory.MerchantRecipe> getRecipes() { return List.copyOf(recipes); }
-+			public void setRecipes(List<org.bukkit.inventory.MerchantRecipe> values) { recipes.clear(); recipes.addAll(values); }
-+			public org.bukkit.inventory.MerchantRecipe getRecipe(int index) { return recipes.get(index); }
-+			public void setRecipe(int index, org.bukkit.inventory.MerchantRecipe value) { recipes.set(index, value); }
-+			public int getRecipeCount() { return recipes.size(); }
-+			public boolean isTrading() { return getTrader() != null; }
-+			public HumanEntity getTrader()
-+			{
-+				for (Player player : getOnlinePlayers())
-+					if (player.getOpenInventory().getTopInventory() instanceof org.bukkit.inventory.MerchantInventory inv && inv.getMerchant() == this)
-+						return player;
-+				return null;
-+			}
-+		};
++		return createMerchant((Component) null);
  	}
  
  	/**
-@@ -2048,8 +2130,7 @@ public class ServerMock extends Server.Spigot implements Server
+@@ -2048,8 +2114,7 @@ public class ServerMock extends Server.Spigot implements Server
  	@Override
  	public @NotNull ServerLinks getServerLinks()
  	{
@@ -1741,7 +1725,7 @@ index 3a5f94d..bf9f4f0 100644
  	}
  
  	@Override
-@@ -2147,15 +2228,13 @@ public class ServerMock extends Server.Spigot implements Server
+@@ -2147,15 +2212,13 @@ public class ServerMock extends Server.Spigot implements Server
  	@Override
  	public void setIdleTimeout(int threshold)
  	{
@@ -1759,7 +1743,7 @@ index 3a5f94d..bf9f4f0 100644
  	}
  
  	@Override
-@@ -2201,36 +2280,32 @@ public class ServerMock extends Server.Spigot implements Server
+@@ -2201,36 +2264,32 @@ public class ServerMock extends Server.Spigot implements Server
  	@Override
  	public @NotNull double[] getTPS()
  	{
@@ -1802,7 +1786,7 @@ index 3a5f94d..bf9f4f0 100644
  	}
  
  	@Override
-@@ -2392,26 +2467,40 @@ public class ServerMock extends Server.Spigot implements Server
+@@ -2392,26 +2451,40 @@ public class ServerMock extends Server.Spigot implements Server
  		return Optional.of((Tag<T>) tag);
  	}
  
@@ -1849,7 +1833,7 @@ index 3a5f94d..bf9f4f0 100644
  	}
  
  	@Override
-@@ -2422,8 +2511,7 @@ public class ServerMock extends Server.Spigot implements Server
+@@ -2422,8 +2495,7 @@ public class ServerMock extends Server.Spigot implements Server
  												 int radius,
  												 boolean findUnexplored)
  	{
@@ -1859,7 +1843,7 @@ index 3a5f94d..bf9f4f0 100644
  	}
  
  	@Override
-@@ -2458,8 +2546,7 @@ public class ServerMock extends Server.Spigot implements Server
+@@ -2458,8 +2530,7 @@ public class ServerMock extends Server.Spigot implements Server
  	@Override
  	public @NotNull List<Entity> selectEntities(CommandSender sender, String selector)
  	{
@@ -1869,7 +1853,7 @@ index 3a5f94d..bf9f4f0 100644
  	}
  
  	@NotNull
-@@ -2644,22 +2731,19 @@ public class ServerMock extends Server.Spigot implements Server
+@@ -2644,22 +2715,19 @@ public class ServerMock extends Server.Spigot implements Server
  	@Override
  	public void reloadPermissions()
  	{
@@ -1895,7 +1879,7 @@ index 3a5f94d..bf9f4f0 100644
  	}
  
  	@Override
-@@ -2707,22 +2791,19 @@ public class ServerMock extends Server.Spigot implements Server
+@@ -2707,22 +2775,19 @@ public class ServerMock extends Server.Spigot implements Server
  	@Override
  	public boolean isStopping()
  	{
@@ -1921,7 +1905,7 @@ index 3a5f94d..bf9f4f0 100644
  	}
  
  	@Override
-@@ -2795,8 +2876,7 @@ public class ServerMock extends Server.Spigot implements Server
+@@ -2795,8 +2860,7 @@ public class ServerMock extends Server.Spigot implements Server
  	@Override
  	public @NotNull PotionBrewer getPotionBrewer()
  	{
@@ -1931,7 +1915,7 @@ index 3a5f94d..bf9f4f0 100644
  	}
  
  	@Override
-@@ -2862,8 +2942,7 @@ public class ServerMock extends Server.Spigot implements Server
+@@ -2862,8 +2926,7 @@ public class ServerMock extends Server.Spigot implements Server
  	@Override
  	public boolean isPaused()
  	{
@@ -1941,7 +1925,7 @@ index 3a5f94d..bf9f4f0 100644
  	}
  
  	@Override
-@@ -2881,8 +2960,8 @@ public class ServerMock extends Server.Spigot implements Server
+@@ -2881,8 +2944,8 @@ public class ServerMock extends Server.Spigot implements Server
  	@Override
  	public void allowPausing(@NotNull Plugin plugin, boolean b)
  	{
@@ -1952,7 +1936,7 @@ index 3a5f94d..bf9f4f0 100644
  	}
  
  	@Override
-@@ -2896,7 +2975,7 @@ public class ServerMock extends Server.Spigot implements Server
+@@ -2896,7 +2959,7 @@ public class ServerMock extends Server.Spigot implements Server
  	{
  		try
  		{
@@ -1961,7 +1945,7 @@ index 3a5f94d..bf9f4f0 100644
  		}
  		catch (IOException e)
  		{
-@@ -2907,22 +2986,21 @@ public class ServerMock extends Server.Spigot implements Server
+@@ -2907,22 +2970,21 @@ public class ServerMock extends Server.Spigot implements Server
  	@Override
  	public boolean isAcceptingTransfers()
  	{
@@ -1989,7 +1973,7 @@ index 3a5f94d..bf9f4f0 100644
  	}
  
  	/**
-@@ -2938,8 +3016,7 @@ public class ServerMock extends Server.Spigot implements Server
+@@ -2938,8 +3000,7 @@ public class ServerMock extends Server.Spigot implements Server
  	@Override
  	public @Nullable ItemStack createExplorerMap(@NotNull World world, @NotNull Location location, @NotNull Structure structure, @NotNull MapCursor.Type mapIcon, int radius, boolean findUnexplored)
  	{
@@ -8706,7 +8690,7 @@ index b6f80fb..38a595e 100644
  
  }
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/entity/HumanEntityMock.java b/src/main/java/org/mockbukkit/mockbukkit/entity/HumanEntityMock.java
-index 24928a4..981ae36 100644
+index 24928a4..547c95c 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/entity/HumanEntityMock.java
 +++ b/src/main/java/org/mockbukkit/mockbukkit/entity/HumanEntityMock.java
 @@ -28,7 +28,6 @@ import org.jetbrains.annotations.NotNull;
@@ -8804,7 +8788,7 @@ index 24928a4..981ae36 100644
  	}
  
  	@Override
-@@ -288,50 +310,45 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
+@@ -288,50 +310,55 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
  	@Override
  	public InventoryView openMerchant(@NotNull Merchant merchant, boolean force)
  	{
@@ -8812,7 +8796,17 @@ index 24928a4..981ae36 100644
 -		throw new UnimplementedOperationException();
 +		if (merchant.isTrading() && !force) return null;
 +		if (merchant.getTrader() != null) merchant.getTrader().closeInventory();
-+		return openInventory(new org.mockbukkit.mockbukkit.inventory.MerchantInventoryMock(this, merchant));
++		var menu = new org.mockbukkit.mockbukkit.inventory.MerchantInventoryMock(this, merchant);
++		if (merchant instanceof org.mockbukkit.mockbukkit.inventory.MerchantMock m && m.title() != null)
++		{
++			menu.setCustomTitle(m.title());
++		}
++		else if (merchant instanceof Entity trader)
++		{
++			boolean plain = trader.customName() != null || !(trader instanceof Villager v) || v.getProfession() == Villager.Profession.NONE;
++			menu.setCustomTitle(plain ? trader.name() : net.kyori.adventure.text.Component.translatable("entity.minecraft.villager." + ((Villager) trader).getProfession().getKey().getKey()));
++		}
++		return openInventory(menu);
  	}
  
  	@Override
@@ -8864,7 +8858,7 @@ index 24928a4..981ae36 100644
  	}
  
  	@Override
-@@ -378,7 +395,7 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
+@@ -378,7 +405,7 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
  	{
  		Preconditions.checkArgument(itemStack != null, "ItemStack cannot be null");
  
@@ -8873,7 +8867,7 @@ index 24928a4..981ae36 100644
  		Integer cooldown = this.cooldowns.get(material);
  		return cooldown != null && cooldown > 0;
  	}
-@@ -388,7 +405,7 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
+@@ -388,7 +415,7 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
  	{
  		Preconditions.checkArgument(itemStack != null, "ItemStack cannot be null");
  
@@ -8882,7 +8876,7 @@ index 24928a4..981ae36 100644
  		return this.cooldowns.getOrDefault(material, 0);
  	}
  
-@@ -398,7 +415,7 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
+@@ -398,7 +425,7 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
  		Preconditions.checkArgument(itemStack != null, "ItemStack cannot be null");
  		Preconditions.checkArgument(ticks >= 0, "Cooldown ticks must be greater than or equal to 0");
  
@@ -8891,7 +8885,7 @@ index 24928a4..981ae36 100644
  		if (ticks <= 0)
  		{
  			this.cooldowns.remove(material);
-@@ -412,7 +429,7 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
+@@ -412,7 +439,7 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
  	@Override
  	public boolean isDeeplySleeping()
  	{
@@ -8900,7 +8894,7 @@ index 24928a4..981ae36 100644
  	}
  
  	public void setSleepTicks(int sleepTicks)
-@@ -429,8 +446,7 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
+@@ -429,8 +456,7 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
  	@Override
  	public @Nullable Location getPotentialBedLocation()
  	{
@@ -8910,7 +8904,7 @@ index 24928a4..981ae36 100644
  	}
  
  	@Override
-@@ -452,15 +468,22 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
+@@ -452,15 +478,22 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
  	@Override
  	public boolean sleep(@NotNull Location location, boolean force)
  	{
@@ -8937,7 +8931,7 @@ index 24928a4..981ae36 100644
  	}
  
  	@Override
-@@ -469,15 +492,14 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
+@@ -469,15 +502,14 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
  		Preconditions.checkArgument(duration > 0, "Duration must be greater than 0");
  		Preconditions.checkArgument(damage >= 0, "Damage must not be negative");
  
@@ -8956,7 +8950,7 @@ index 24928a4..981ae36 100644
  	}
  
  	@Override
-@@ -524,22 +546,25 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
+@@ -524,22 +556,25 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
  	@Override
  	public @Nullable Entity releaseLeftShoulderEntity()
  	{
@@ -8988,7 +8982,7 @@ index 24928a4..981ae36 100644
  	}
  
  	@Override
-@@ -611,29 +636,25 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
+@@ -611,29 +646,25 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
  	@Override
  	public Entity getShoulderEntityLeft()
  	{
@@ -9022,7 +9016,7 @@ index 24928a4..981ae36 100644
  	}
  
  	@Override
-@@ -646,36 +667,57 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
+@@ -646,36 +677,57 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
  	@Override
  	public void openSign(@NotNull Sign sign, @NotNull Side side)
  	{
@@ -9090,7 +9084,7 @@ index 24928a4..981ae36 100644
  	}
  
  	@Override
-@@ -754,14 +796,15 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
+@@ -754,14 +806,15 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
  	@Override
  	public @Nullable Location getPotentialRespawnLocation()
  	{
@@ -9108,7 +9102,7 @@ index 24928a4..981ae36 100644
  
  		if (this.inventoryView instanceof InventoryViewMock view && !view.isValid())
  		{
-@@ -779,8 +822,10 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
+@@ -779,8 +832,10 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
  	@Override
  	public boolean canCriticalAttack(@NotNull Entity entity)
  	{
@@ -14524,6 +14518,99 @@ index a9c0ad3..b1de6af 100644
  		return menuType.create(player, effectiveTitle, validator);
  	}
  
+diff --git a/src/main/java/org/mockbukkit/mockbukkit/inventory/MerchantMock.java b/src/main/java/org/mockbukkit/mockbukkit/inventory/MerchantMock.java
+new file mode 100644
+index 0000000..5b3ee7e
+--- /dev/null
++++ b/src/main/java/org/mockbukkit/mockbukkit/inventory/MerchantMock.java
+@@ -0,0 +1,87 @@
++package org.mockbukkit.mockbukkit.inventory;
++
++import net.kyori.adventure.text.Component;
++import org.bukkit.Server;
++import org.bukkit.entity.HumanEntity;
++import org.bukkit.entity.Player;
++import org.bukkit.inventory.Merchant;
++import org.bukkit.inventory.MerchantInventory;
++import org.bukkit.inventory.MerchantRecipe;
++import org.jetbrains.annotations.NotNull;
++import org.jetbrains.annotations.Nullable;
++
++import java.util.ArrayList;
++import java.util.List;
++
++/**
++ * A merchant without an entity, as made by {@link Server#createMerchant(Component)}.
++ */
++public class MerchantMock implements Merchant
++{
++
++	private final Server server;
++	private final @Nullable Component title;
++	private final List<MerchantRecipe> recipes = new ArrayList<>();
++
++	public MerchantMock(@NotNull Server server, @Nullable Component title)
++	{
++		this.server = server;
++		this.title = title;
++	}
++
++	public @Nullable Component title()
++	{
++		return this.title;
++	}
++
++	@Override
++	public @NotNull List<MerchantRecipe> getRecipes()
++	{
++		return List.copyOf(this.recipes);
++	}
++
++	@Override
++	public void setRecipes(@NotNull List<MerchantRecipe> recipes)
++	{
++		this.recipes.clear();
++		this.recipes.addAll(recipes);
++	}
++
++	@Override
++	public @NotNull MerchantRecipe getRecipe(int index)
++	{
++		return this.recipes.get(index);
++	}
++
++	@Override
++	public void setRecipe(int index, @NotNull MerchantRecipe recipe)
++	{
++		this.recipes.set(index, recipe);
++	}
++
++	@Override
++	public int getRecipeCount()
++	{
++		return this.recipes.size();
++	}
++
++	@Override
++	public boolean isTrading()
++	{
++		return getTrader() != null;
++	}
++
++	@Override
++	public @Nullable HumanEntity getTrader()
++	{
++		for (Player player : this.server.getOnlinePlayers())
++		{
++			if (player.getOpenInventory().getTopInventory() instanceof MerchantInventory inventory && inventory.getMerchant() == this)
++			{
++				return player;
++			}
++		}
++		return null;
++	}
++
++}
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/inventory/SerializableMeta.java b/src/main/java/org/mockbukkit/mockbukkit/inventory/SerializableMeta.java
 index 306d602..fb8f356 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/inventory/SerializableMeta.java

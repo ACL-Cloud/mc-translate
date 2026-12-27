@@ -1,0 +1,9 @@
+# The robots cannot fill in the form shown before the game starts, and wait longer than a player.
+settings:
+    restrictions:
+        loginTimeout: 900
+        registerTimeout: 900
+    registration:
+        dialog:
+            preJoin:
+                enable: false

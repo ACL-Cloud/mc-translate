@@ -5,6 +5,8 @@ import collections, json, os, re, sys
 
 def norm(l):
     if l.startswith(('SPAWN', 'SWARM', 'PAYLOAD', 'SOUND', 'HOLDS Item ', 'RIDE unknown')): return ''
+    # Shown only when saving takes long.
+    if 'Please wait... saving schematic' in l: return ''
     # Errors of the game's own commands, in the colours of each server.
     if '<--[HERE]' in l: l = re.sub(r'\^\[[\d;]*m', '', l)
     l = l.replace('26.4.1-91-3e9f980', 'BUILD').replace('26.4.1-91-native', 'BUILD').replace('^[m', '').replace('^[38;2;255;255;255m', '')
