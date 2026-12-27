@@ -278,5 +278,10 @@
   "partiel",
   "Charge en natif ; l'essai ne comparait que la version et une commande, pas la création d'un monde vide.",
   "Essai plus complet à faire."
+ ],
+ "geyser-spigot": [
+  "passe",
+  "Programme natif, 27/12 21:50 UTC : 16 actions de robots, 40 résultats identiques à Paper, 0 différence, 553 Mio au total.",
+  ""
  ]
 }

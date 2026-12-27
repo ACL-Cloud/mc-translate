@@ -23,9 +23,12 @@ fn confined(program: &Path, args: &[String], out: &Path, memory: &str, log: &fs:
     let mut c = Command::new("systemd-run");
     c.args(["--pipe", "--wait", "--quiet", "--collect"]);
     for p in ["DynamicUser=yes", "PrivateNetwork=yes", "PrivateDevices=yes", "PrivateTmp=yes", "ProtectSystem=strict", "ProtectHome=yes", "ProtectProc=invisible", "ProtectKernelTunables=yes", "ProtectControlGroups=yes",
-        "NoNewPrivileges=yes", "CapabilityBoundingSet=", "RestrictAddressFamilies=AF_UNIX", "MemorySwapMax=0", "TasksMax=512", "RuntimeMaxSec=2400", "Nice=19", "LimitFSIZE=1G", "Environment=PATH=/usr/bin:/bin HOME=/tmp"] {
+        "NoNewPrivileges=yes", "CapabilityBoundingSet=", "RestrictAddressFamilies=AF_UNIX", "MemorySwapMax=0", "TasksMax=512", "Nice=19", "LimitFSIZE=1G", "Environment=PATH=/usr/bin:/bin HOME=/tmp"] {
         c.arg("-p").arg(p);
     }
+    // 40 minutes are enough for a machine of its own, not for a slowed one.
+    let seconds: u32 = std::env::var("PLUGIN_TRANSLATE_SECONDS").ok().and_then(|s| s.parse().ok()).unwrap_or(2400);
+    c.arg("-p").arg(format!("RuntimeMaxSec={seconds}"));
     if let Ok(cpus) = std::env::var("PLUGIN_TRANSLATE_CPUS") { c.arg("-p").arg(format!("AllowedCPUs={cpus}")); }
     c.arg("-p").arg("Nice=19").arg("-p").arg(format!("MemoryMax={memory}")).arg("-p").arg(format!("ReadWritePaths={}", out.display())).arg("-p").arg(format!("WorkingDirectory={}", out.display()));
     c.arg("--").arg(program).args(args).stdin(Stdio::null()).stdout(log.try_clone().map_err(io)?).stderr(log.try_clone().map_err(io)?);
