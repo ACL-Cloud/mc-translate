@@ -144,6 +144,17 @@ public final class Prep {
                 super.visitOuterClass(o, n, d);
             }
             @Override public MethodVisitor visitMethod(int a, String mn, String md, String s, String[] e) {
+                if (self.endsWith("lmbda/InternalLambdaFactory") && mn.equals("create") && md.endsWith("/LambdaType;Ljava/lang/invoke/MethodHandle;)Ljava/lang/Object;")) {
+                    MethodVisitor m = super.visitMethod(a, mn, md, s, e);
+                    String type = Type.getArgumentTypes(md)[0].getInternalName();
+                    m.visitCode();
+                    m.visitVarInsn(Opcodes.ALOAD, 0); m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, type, "getFunctionClass", "()Ljava/lang/Class;", false);
+                    m.visitVarInsn(Opcodes.ALOAD, 0); m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, type, "getMethod", "()Ljava/lang/reflect/Method;", false);
+                    m.visitVarInsn(Opcodes.ALOAD, 1);
+                    m.visitMethodInsn(Opcodes.INVOKESTATIC, "nativehost/Lambdas", "of", "(Ljava/lang/Class;Ljava/lang/reflect/Method;Ljava/lang/invoke/MethodHandle;)Ljava/lang/Object;", false);
+                    m.visitInsn(Opcodes.ARETURN); m.visitMaxs(3, 2); m.visitEnd();
+                    return null;
+                }
                 return new MethodVisitor(Opcodes.ASM9, super.visitMethod(a, mn, md, s, e)) {
                     @Override public void visitLdcInsn(Object o) {
                         if (o instanceof String x && x.length() < 200 && x.indexOf('.') > 0) named(x.trim());

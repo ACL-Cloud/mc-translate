@@ -21,6 +21,9 @@ public final class Lambdas {
         return new ConstantCallSite(h.asCollector(Object[].class, factory.parameterCount()).asType(factory));
     }
 
+    /** A function over `h`, for the library Lmbda (listeners of Floodgate), which writes one class per function. */
+    public static Object of(Class<?> type, java.lang.reflect.Method method, MethodHandle h) { return make(type, method.getName(), h, new Object[0]); }
+
     /**
      * MethodHandles.insertArguments. Plugins write final static fields with Unsafe and give the class as the place of its fields,
      * which holds in the usual JVM only: a compiled program keeps them elsewhere, and writing into the class stops it.
