@@ -1,0 +1,5 @@
+config-version: 3
+settings:
+    web-address: http://localhost:8124
+    internal-webserver:
+        port: 8124
