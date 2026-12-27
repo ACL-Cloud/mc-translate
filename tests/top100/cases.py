@@ -1126,9 +1126,9 @@ a say /tpatoggle @2
 b say /tpa alice0 @2
 a say /back''',
 'let-me-despawn': '''a say /version LetMeDespawn
-c summon husk 101 100 101 {NoAI:1b,CanPickUpLoot:1b} @2
+c summon husk 107 100 101 {NoAI:1b,CanPickUpLoot:1b} @2
 a say /data get entity @e[type=husk,limit=1] PersistenceRequired
-c summon item 101 100.5 101 {Item:{id:"minecraft:iron_sword",count:1},PickupDelay:0} @4
+c summon item 107 100.5 101 {Item:{id:"minecraft:iron_sword",count:1},PickupDelay:0} @4
 a ents
 a say /data get entity @e[type=husk,limit=1] equipment.mainhand.id
 a say /data get entity @e[type=husk,limit=1] PersistenceRequired
