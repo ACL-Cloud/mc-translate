@@ -2458,27 +2458,563 @@ index 6970477..e066afd 100644
  	}
  
  	@Override
+diff --git a/src/main/java/org/mockbukkit/mockbukkit/block/data/AdditionalBlockData.java b/src/main/java/org/mockbukkit/mockbukkit/block/data/AdditionalBlockData.java
+new file mode 100644
+index 0000000..e674530
+--- /dev/null
++++ b/src/main/java/org/mockbukkit/mockbukkit/block/data/AdditionalBlockData.java
+@@ -0,0 +1,250 @@
++package org.mockbukkit.mockbukkit.block.data;
++
++import com.google.common.base.Preconditions;
++import org.bukkit.Material;
++import org.bukkit.block.BlockFace;
++import org.bukkit.block.data.Waterlogged;
++import org.bukkit.block.data.type.*;
++
++import java.util.Set;
++
++import static org.mockbukkit.mockbukkit.block.data.BlockDataKey.*;
++
++final class AdditionalBlockData
++{
++	private AdditionalBlockData() {}
++
++	abstract static class WetDirectional extends DirectionalDataMock implements Waterlogged
++	{
++		WetDirectional(Material m) { super(m); }
++		public boolean isWaterlogged() { return get(WATERLOGGED); }
++		public void setWaterlogged(boolean value) { set(WATERLOGGED, value); }
++	}
++
++	static final class Crystal extends WetDirectional implements IceCrystal
++	{
++		Crystal(Material m) { super(m); }
++	}
++
++	static final class Statue extends WetDirectional implements CopperGolemStatue
++	{
++		Statue(Material m) { super(m); }
++		public Pose getCopperGolemPose() { return get(COPPER_GOLEM_POSE); }
++		public void setCopperGolemPose(Pose pose) { set(COPPER_GOLEM_POSE, pose); }
++	}
++
++	static final class Ghast extends WetDirectional implements DriedGhast
++	{
++		Ghast(Material m) { super(m); }
++		public int getHydration() { return get(HYDRATION); }
++		public void setHydration(int value) { set(HYDRATION, value); }
++		public int getMaximumHydration() { return HYDRATION.maximum(); }
++	}
++
++	static final class StorageShelf extends WetDirectional implements Shelf
++	{
++		StorageShelf(Material m) { super(m); }
++		public ChainPart getSideChain() { return get(SIDE_CHAIN); }
++		public void setSideChain(ChainPart part) { set(SIDE_CHAIN, part); }
++		public boolean isPowered() { return get(POWERED); }
++		public void setPowered(boolean value) { set(POWERED, value); }
++	}
++
++	static final class Flowers extends DirectionalDataMock implements FlowerBed
++	{
++		Flowers(Material m) { super(m); }
++		public int getFlowerAmount() { return get(FLOWER_AMOUNT); }
++		public void setFlowerAmount(int value) { set(FLOWER_AMOUNT, value); }
++		public int getMinimumFlowerAmount() { return FLOWER_AMOUNT.minimum(); }
++		public int getMaximumFlowerAmount() { return FLOWER_AMOUNT.maximum(); }
++	}
++
++	static final class Litter extends DirectionalDataMock implements LeafLitter
++	{
++		Litter(Material m) { super(m); }
++		public int getSegmentAmount() { return get(SEGMENT_AMOUNT); }
++		public void setSegmentAmount(int value) { set(SEGMENT_AMOUNT, value); }
++		public int getMinimumSegmentAmount() { return SEGMENT_AMOUNT.minimum(); }
++		public int getMaximumSegmentAmount() { return SEGMENT_AMOUNT.maximum(); }
++	}
++
++	static final class Mushroom extends DirectionalDataMock implements ShelfMushroom
++	{
++		Mushroom(Material m) { super(m); }
++		public int getAge() { return get(AGE_KEY); }
++		public void setAge(int value) { set(AGE_KEY, value); }
++		public int getMaximumAge() { return getLimitationValue(BlockDataLimitation.Type.MAX_AGE); }
++	}
++
++	static final class Crop extends AgeableDataMock implements PitcherCrop
++	{
++		Crop(Material m) { super(m); }
++		public Half getHalf() { return BisectedDataMock.fromString(get(HALF_MULTI_BLOCK)); }
++		public void setHalf(Half half) { set(HALF_MULTI_BLOCK, BisectedDataMock.toString(half)); }
++	}
++
++	static final class Links extends OrientableMock implements Chain
++	{
++		Links(Material m) { super(m); }
++		public boolean isWaterlogged() { return get(WATERLOGGED); }
++		public void setWaterlogged(boolean value) { set(WATERLOGGED, value); }
++	}
++
++	abstract static class WetFaces extends MultipleFacingDataMock implements Waterlogged
++	{
++		WetFaces(Material m) { super(m); }
++		public boolean isWaterlogged() { return get(WATERLOGGED); }
++		public void setWaterlogged(boolean value) { set(WATERLOGGED, value); }
++	}
++
++	static final class Lichen extends WetFaces implements GlowLichen
++	{
++		Lichen(Material m) { super(m); }
++	}
++
++	static final class Resin extends WetFaces implements ResinClump
++	{
++		Resin(Material m) { super(m); }
++	}
++
++	static final class Vein extends WetFaces implements SculkVein
++	{
++		Vein(Material m) { super(m); }
++	}
++
++	static final class Wire extends MultipleFacingDataMock implements Tripwire
++	{
++		Wire(Material m) { super(m); }
++		public boolean isAttached() { return get(ATTACHED); }
++		public void setAttached(boolean value) { set(ATTACHED, value); }
++		public boolean isPowered() { return get(POWERED); }
++		public void setPowered(boolean value) { set(POWERED, value); }
++		public boolean isDisarmed() { return get(DISARMED); }
++		public void setDisarmed(boolean value) { set(DISARMED, value); }
++	}
++
++	static final class Hook extends DirectionalDataMock implements TripwireHook
++	{
++		Hook(Material m) { super(m); }
++		public boolean isAttached() { return get(ATTACHED); }
++		public void setAttached(boolean value) { set(ATTACHED, value); }
++		public boolean isPowered() { return get(POWERED); }
++		public void setPowered(boolean value) { set(POWERED, value); }
++	}
++
++	static final class Lamp extends WaterloggedDataMock implements Lantern
++	{
++		Lamp(Material m) { super(m); }
++		public boolean isHanging() { return get(HANGING_KEY); }
++		public void setHanging(boolean value) { set(HANGING_KEY, value); }
++	}
++
++	static final class Scaffold extends WaterloggedDataMock implements Scaffolding
++	{
++		Scaffold(Material m) { super(m); }
++		public boolean isBottom() { return get(BOTTOM); }
++		public void setBottom(boolean value) { set(BOTTOM, value); }
++		public int getDistance() { return get(SCAFFOLD_DISTANCE); }
++		public void setDistance(int value) { set(SCAFFOLD_DISTANCE, value); }
++		public int getMaximumDistance() { return SCAFFOLD_DISTANCE.maximum(); }
++	}
++
++	static final class Shrieker extends WaterloggedDataMock implements SculkShrieker
++	{
++		Shrieker(Material m) { super(m); }
++		public boolean isCanSummon() { return get(CAN_SUMMON); }
++		public void setCanSummon(boolean value) { set(CAN_SUMMON, value); }
++		public boolean isShrieking() { return get(SHRIEKING); }
++		public void setShrieking(boolean value) { set(SHRIEKING, value); }
++	}
++
++	static final class Pickles extends WaterloggedDataMock implements SeaPickle
++	{
++		Pickles(Material m) { super(m); }
++		public int getPickles() { return get(PICKLES); }
++		public void setPickles(int value) { set(PICKLES, value); }
++		public int getMinimumPickles() { return PICKLES.minimum(); }
++		public int getMaximumPickles() { return PICKLES.maximum(); }
++	}
++
++	static class Spike extends WaterloggedDataMock implements Speleothem
++	{
++		Spike(Material m) { super(m); }
++		public BlockFace getVerticalDirection() { return get(VERTICAL_DIRECTION); }
++		public Set<BlockFace> getVerticalDirections() { return Set.of(BlockFace.UP, BlockFace.DOWN); }
++		public void setVerticalDirection(BlockFace face)
++		{
++			Preconditions.checkArgument(getVerticalDirections().contains(face), "Not vertical: %s", face);
++			set(VERTICAL_DIRECTION, face);
++		}
++		public Thickness getThickness() { return get(THICKNESS); }
++		public void setThickness(Thickness value) { set(THICKNESS, value); }
++	}
++
++	static final class Dripstone extends Spike implements PointedDripstone
++	{
++		Dripstone(Material m) { super(m); }
++	}
++
++	static final class IceSpike extends Spike implements Icicle
++	{
++		IceSpike(Material m) { super(m); }
++		public boolean isAttached() { return get(ATTACHED); }
++		public void setAttached(boolean value) { set(ATTACHED, value); }
++	}
++
++	static final class Layers extends BlockDataMock implements Snow
++	{
++		Layers(Material m) { super(m); }
++		public int getLayers() { return get(LAYERS); }
++		public void setLayers(int value) { set(LAYERS, value); }
++		public int getMinimumLayers() { return LAYERS.minimum(); }
++		public int getMaximumLayers() { return LAYERS.maximum(); }
++	}
++
++	static final class Carpet extends BlockDataMock implements MossyCarpet
++	{
++		Carpet(Material m) { super(m); }
++		public boolean isBottom() { return get(BOTTOM); }
++		public void setBottom(boolean value) { set(BOTTOM, value); }
++		public Wall.Height getHeight(BlockFace face) { return get(WallDataMock.heightKey(face)); }
++		public void setHeight(BlockFace face, Wall.Height height) { set(WallDataMock.heightKey(face), height); }
++	}
++
++	static final class Catalyst extends BlockDataMock implements SculkCatalyst
++	{
++		Catalyst(Material m) { super(m); }
++		public boolean isBloom() { return get(BLOOM); }
++		public void setBloom(boolean value) { set(BLOOM, value); }
++	}
++
++	static final class Sulfur extends BlockDataMock implements PotentSulfur
++	{
++		Sulfur(Material m) { super(m); }
++		public State getPotentSulfurState() { return get(POTENT_SULFUR_STATE); }
++		public void setPotentSulfurState(State value) { set(POTENT_SULFUR_STATE, value); }
++	}
++
++	static final class Player extends BlockDataMock implements Jukebox
++	{
++		Player(Material m) { super(m); }
++		public boolean hasRecord() { return get(HAS_RECORD); }
++		public void setHasRecord(boolean value) { set(HAS_RECORD, value); }
++		public boolean isPlaylistMode() { return get(PLAYLIST_MODE); }
++		public void setPlaylistMode(boolean value) { set(PLAYLIST_MODE, value); }
++	}
++
++	static final class Structure extends BlockDataMock implements StructureBlock
++	{
++		Structure(Material m) { super(m); }
++		public Mode getMode() { return get(STRUCTURE_MODE); }
++		public void setMode(Mode mode) { set(STRUCTURE_MODE, mode); }
++	}
++
++	static final class Connector extends BlockDataMock implements Jigsaw
++	{
++		Connector(Material m) { super(m); }
++		public org.bukkit.block.Orientation getOrientation() { return get(ORIENTATION); }
++		public void setOrientation(org.bukkit.block.Orientation orientation) { set(ORIENTATION, orientation); }
++	}
++}
+diff --git a/src/main/java/org/mockbukkit/mockbukkit/block/data/AgeableDataMock.java b/src/main/java/org/mockbukkit/mockbukkit/block/data/AgeableDataMock.java
+index 11e27bd..e25af8c 100644
+--- a/src/main/java/org/mockbukkit/mockbukkit/block/data/AgeableDataMock.java
++++ b/src/main/java/org/mockbukkit/mockbukkit/block/data/AgeableDataMock.java
+@@ -1,6 +1,5 @@
+ package org.mockbukkit.mockbukkit.block.data;
+ 
+-import com.google.common.base.Preconditions;
+ import org.bukkit.Material;
+ import org.bukkit.block.data.Ageable;
+ import org.jetbrains.annotations.NotNull;
+@@ -37,7 +36,6 @@ public class AgeableDataMock extends BlockDataMock implements Ageable
+ 	@Override
+ 	public void setAge(int age)
+ 	{
+-		Preconditions.checkArgument(age >= 0, "Age cannot be negative.");
+ 		this.set(BlockDataKey.AGE_KEY, age);
+ 	}
+ 
+@@ -51,7 +49,7 @@ public class AgeableDataMock extends BlockDataMock implements Ageable
+ 	@SuppressWarnings({"MethodDoesntCallSuperMethod", "java:S2975", "java:S1182"})
+ 	public @NotNull AgeableDataMock clone()
+ 	{
+-		return new AgeableDataMock(this);
++		return (AgeableDataMock) super.clone();
+ 	}
+ 
+ }
+diff --git a/src/main/java/org/mockbukkit/mockbukkit/block/data/BedDataMock.java b/src/main/java/org/mockbukkit/mockbukkit/block/data/BedDataMock.java
+index f77d431..9cde896 100644
+--- a/src/main/java/org/mockbukkit/mockbukkit/block/data/BedDataMock.java
++++ b/src/main/java/org/mockbukkit/mockbukkit/block/data/BedDataMock.java
+@@ -1,7 +1,6 @@
+ package org.mockbukkit.mockbukkit.block.data;
+ 
+ import org.bukkit.Material;
+-import org.bukkit.Tag;
+ import org.bukkit.block.BlockFace;
+ import org.bukkit.block.data.type.Bed;
+ import org.jetbrains.annotations.NotNull;
+@@ -20,14 +19,13 @@ public class BedDataMock extends BlockDataMock implements Bed
+ 
+ 	/**
+ 	 * Constructs a new {@link BedDataMock} for the provided {@link Material}.
+-	 * Only supports materials in {@link Tag#BEDS}
+ 	 *
+ 	 * @param type The material this data is for.
+ 	 */
+ 	public BedDataMock(@NotNull Material type)
+ 	{
+ 		super(type);
+-		checkType(type, Tag.BEDS);
++		checkType(type, Bed.class);
+ 		this.setFacing(BlockFace.NORTH);
+ 		super.set(OCCUPIED, false);
+ 		this.setPart(Part.FOOT);
+diff --git a/src/main/java/org/mockbukkit/mockbukkit/block/data/BlockDataKey.java b/src/main/java/org/mockbukkit/mockbukkit/block/data/BlockDataKey.java
+index 4aa434b..779c69f 100644
+--- a/src/main/java/org/mockbukkit/mockbukkit/block/data/BlockDataKey.java
++++ b/src/main/java/org/mockbukkit/mockbukkit/block/data/BlockDataKey.java
+@@ -21,6 +21,7 @@ import org.bukkit.block.data.Orientable;
+ import org.bukkit.block.data.Powerable;
+ import org.bukkit.block.data.Rail;
+ import org.bukkit.block.data.Rotatable;
++import org.bukkit.block.data.SideChaining;
+ import org.bukkit.block.data.Snowable;
+ import org.bukkit.block.data.Waterlogged;
+ import org.bukkit.block.data.type.Bamboo;
+@@ -33,37 +34,53 @@ import org.bukkit.block.data.type.BubbleColumn;
+ import org.bukkit.block.data.type.Cake;
+ import org.bukkit.block.data.type.Campfire;
+ import org.bukkit.block.data.type.Candle;
+-import org.bukkit.block.data.type.CaveVines;
++import org.bukkit.block.data.type.CaveVinesPlant;
+ import org.bukkit.block.data.type.Chest;
+ import org.bukkit.block.data.type.CommandBlock;
+ import org.bukkit.block.data.type.Comparator;
++import org.bukkit.block.data.type.CopperGolemStatue;
+ import org.bukkit.block.data.type.Crafter;
+ import org.bukkit.block.data.type.CreakingHeart;
+ import org.bukkit.block.data.type.DaylightDetector;
+ import org.bukkit.block.data.type.DecoratedPot;
+ import org.bukkit.block.data.type.Dispenser;
+ import org.bukkit.block.data.type.Door;
++import org.bukkit.block.data.type.DriedGhast;
+ import org.bukkit.block.data.type.EndPortalFrame;
+ import org.bukkit.block.data.type.Farmland;
++import org.bukkit.block.data.type.FlowerBed;
+ import org.bukkit.block.data.type.Gate;
+ import org.bukkit.block.data.type.HangingMoss;
+ import org.bukkit.block.data.type.Hopper;
++import org.bukkit.block.data.type.Jigsaw;
++import org.bukkit.block.data.type.Jukebox;
++import org.bukkit.block.data.type.LeafLitter;
+ import org.bukkit.block.data.type.Leaves;
+ import org.bukkit.block.data.type.Lectern;
++import org.bukkit.block.data.type.MossyCarpet;
+ import org.bukkit.block.data.type.NoteBlock;
+ import org.bukkit.block.data.type.Piston;
+ import org.bukkit.block.data.type.PistonHead;
++import org.bukkit.block.data.type.PotentSulfur;
+ import org.bukkit.block.data.type.RedstoneWire;
+ import org.bukkit.block.data.type.Repeater;
+ import org.bukkit.block.data.type.RespawnAnchor;
+ import org.bukkit.block.data.type.Sapling;
++import org.bukkit.block.data.type.Scaffolding;
++import org.bukkit.block.data.type.SculkCatalyst;
+ import org.bukkit.block.data.type.SculkSensor;
++import org.bukkit.block.data.type.SculkShrieker;
++import org.bukkit.block.data.type.SeaPickle;
+ import org.bukkit.block.data.type.Slab;
++import org.bukkit.block.data.type.Snow;
++import org.bukkit.block.data.type.Speleothem;
+ import org.bukkit.block.data.type.Stairs;
++import org.bukkit.block.data.type.StructureBlock;
+ import org.bukkit.block.data.type.TNT;
+ import org.bukkit.block.data.type.TechnicalPiston;
+ import org.bukkit.block.data.type.TestBlock;
+ import org.bukkit.block.data.type.TrialSpawner;
++import org.bukkit.block.data.type.Tripwire;
+ import org.bukkit.block.data.type.TurtleEgg;
+ import org.bukkit.block.data.type.Vault;
+ import org.bukkit.block.data.type.Wall;
+@@ -167,11 +184,11 @@ public enum BlockDataKey
+ 	SCULK_SENSOR_PHASE("sculk_sensor_phase", EnumDataDeserializer.of(SculkSensorDataMock.Phase.class), SculkSensor.class::isInstance),
+ 	ATTACHMENT("attachment", EnumDataDeserializer.of(Bell.Attachment.class), Bell.class::isInstance),
+ 
+-	DELAY("delay", Integer::parseInt, Repeater.class::isInstance),
++	DELAY("delay", 1, 4, Repeater.class::isInstance),
+ 	LOCKED("locked", Boolean::parseBoolean, Repeater.class::isInstance),
+ 	EYE("eye", Boolean::parseBoolean, EndPortalFrame.class::isInstance),
+ 
+-	ROTATION("rotation", Integer::parseInt, Rotatable.class::isInstance),
++	ROTATION("rotation", 0, 15, Rotatable.class::isInstance),
+ 
+ 	UNSTABLE("unstable", Boolean::parseBoolean, TNT.class::isInstance),
+ 
+@@ -187,7 +204,7 @@ public enum BlockDataKey
+ 	CRAFTING("crafting", Boolean::parseBoolean, Crafter.class::isInstance),
+ 	TRIGGERED("triggered", Boolean::parseBoolean, o -> o instanceof Crafter || o instanceof Dispenser),
+ 	ENABLED("enabled", Boolean::parseBoolean, Hopper.class::isInstance),
+-	ORIENTATION("orientation", EnumDataDeserializer.of(Orientation.class), Crafter.class::isInstance),
++	ORIENTATION("orientation", EnumDataDeserializer.of(Orientation.class), o -> o instanceof Crafter || o instanceof Jigsaw),
+ 	HINGE("hinge", EnumDataDeserializer.of(Door.Hinge.class), Door.class::isInstance),
+ 	IN_WALL("in_wall", Boolean::parseBoolean, Gate.class::isInstance),
+ 	HAS_BOOK("has_book", Boolean::parseBoolean, Lectern.class::isInstance),
+@@ -202,7 +219,7 @@ public enum BlockDataKey
+ 	TILT("tilt", EnumDataDeserializer.of(BigDripleaf.Tilt.class), BigDripleaf.class::isInstance),
+ 	RAIL_SHAPE("shape", EnumDataDeserializer.of(Rail.Shape.class), Rail.class::isInstance),
+ 	INSTRUMENT("instrument", InstrumentDeserializer.INSTANCE, NoteBlock.class::isInstance),
+-	NOTE("note", Integer::parseInt, NoteBlock.class::isInstance),
++	NOTE("note", 0, 24, NoteBlock.class::isInstance),
+ 
+ 	CHARGES("charges", Integer::parseInt, RespawnAnchor.class::isInstance),
+ 	LEVEL("level", Integer::parseInt, Levelled.class::isInstance),
+@@ -210,9 +227,9 @@ public enum BlockDataKey
+ 	MODE("mode", EnumDataDeserializer.of(TestBlock.Mode.class), TestBlock.class::isInstance),
+ 	COMPARATOR_MODE("mode", EnumDataDeserializer.of(Comparator.Mode.class), Comparator.class::isInstance),
+ 
+-	CANDLES("candles", Integer::parseInt, Candle.class::isInstance),
++	CANDLES("candles", 1, 4, Candle.class::isInstance),
+ 	POWER("power", Integer::parseInt, AnaloguePowerable.class::isInstance),
+-	IS_INVERTED("power", Boolean::parseBoolean, DaylightDetector.class::isInstance),
++	IS_INVERTED("inverted", Boolean::parseBoolean, DaylightDetector.class::isInstance),
+ 
+ 	SNOWY("snowy", Boolean::parseBoolean, Snowable.class::isInstance),
+ 	ATTACHED("attached", Boolean::parseBoolean, Attachable.class::isInstance),
+@@ -242,23 +259,98 @@ public enum BlockDataKey
+ 
+ 	PERSISTENT("persistent",Boolean::parseBoolean, Leaves.class::isInstance),
+ 	DISTANCE("distance", Integer::parseInt, Leaves.class::isInstance),
++	SCAFFOLD_DISTANCE("distance", 0, 7, Scaffolding.class::isInstance),
+ 	HONEY_LEVEL("honey_level", Integer::parseInt, Beehive.class::isInstance),
+ 
+-	BERRIES("berries", Boolean::parseBoolean, CaveVines.class::isInstance);
++	BERRIES("berries", Boolean::parseBoolean, CaveVinesPlant.class::isInstance),
++	BLOOM("bloom", Boolean::parseBoolean, SculkCatalyst.class::isInstance),
++	CAN_SUMMON("can_summon", Boolean::parseBoolean, SculkShrieker.class::isInstance),
++	SHRIEKING("shrieking", Boolean::parseBoolean, SculkShrieker.class::isInstance),
++	BOTTOM("bottom", Boolean::parseBoolean, o -> o instanceof Scaffolding || o instanceof MossyCarpet),
++	DISARMED("disarmed", Boolean::parseBoolean, Tripwire.class::isInstance),
++	HAS_RECORD("has_record", Boolean::parseBoolean, Jukebox.class::isInstance),
++	PLAYLIST_MODE("playlist_mode", Boolean::parseBoolean, Jukebox.class::isInstance),
++	LAYERS("layers", 1, 8, Snow.class::isInstance),
++	PICKLES("pickles", 1, 4, SeaPickle.class::isInstance),
++	HYDRATION("hydration", 0, 3, DriedGhast.class::isInstance),
++	FLOWER_AMOUNT("flower_amount", 1, 4, FlowerBed.class::isInstance),
++	SEGMENT_AMOUNT("segment_amount", 1, 4, LeafLitter.class::isInstance),
++	STRUCTURE_MODE("mode", EnumDataDeserializer.of(StructureBlock.Mode.class), StructureBlock.class::isInstance),
++	COPPER_GOLEM_POSE("copper_golem_pose", EnumDataDeserializer.of(CopperGolemStatue.Pose.class), CopperGolemStatue.class::isInstance),
++	POTENT_SULFUR_STATE("potent_sulfur_state", EnumDataDeserializer.of(PotentSulfur.State.class), PotentSulfur.class::isInstance),
++	SIDE_CHAIN("side_chain", EnumDataDeserializer.of(SideChaining.ChainPart.class), SideChaining.class::isInstance),
++	THICKNESS("thickness", EnumDataDeserializer.of(Speleothem.Thickness.class), Speleothem.class::isInstance),
++	VERTICAL_DIRECTION("vertical_direction", EnumDataDeserializer.of(BlockFace.class), Speleothem.class::isInstance),
++	WALL_NORTH("north", EnumDataDeserializer.of(Wall.Height.class), BlockDataKey::hasHeight),
++	WALL_EAST("east", EnumDataDeserializer.of(Wall.Height.class), BlockDataKey::hasHeight),
++	WALL_SOUTH("south", EnumDataDeserializer.of(Wall.Height.class), BlockDataKey::hasHeight),
++	WALL_WEST("west", EnumDataDeserializer.of(Wall.Height.class), BlockDataKey::hasHeight);
++
++	private static boolean hasHeight(BlockData data)
++	{
++		return data instanceof Wall || data instanceof MossyCarpet;
++	}
+ 
+ 	private static final Set<String> KEYS = compileKeys();
+ 
++	private final int minimum;
++	private final int maximum;
+ 	private final String key;
+ 	private final Function<String, Object> valueConstructor;
+ 	private final Predicate<BlockData> applicableTo;
+ 
+ 	BlockDataKey(String key, Function<String, Object> valueConstructor, Predicate<BlockData> applicableTo)
+ 	{
++		this(key, valueConstructor, applicableTo, 0, Integer.MAX_VALUE);
++	}
++
++	BlockDataKey(String key, int minimum, int maximum, Predicate<BlockData> applicableTo)
++	{
++		this(key, Integer::parseInt, applicableTo, minimum, maximum);
++	}
++
++	BlockDataKey(String key, Function<String, Object> valueConstructor, Predicate<BlockData> applicableTo, int minimum, int maximum)
++	{
++		this.minimum = minimum;
++		this.maximum = maximum;
+ 		this.key = key;
+ 		this.valueConstructor = valueConstructor;
+ 		this.applicableTo = applicableTo;
+ 	}
+ 
++	int minimum() { return minimum; }
++	int maximum() { return maximum; }
++
++	void validate(BlockDataMock block, Object value)
++	{
++		if (!(value instanceof Integer number)) return;
++		int min = switch (this)
++		{
++			case LEVEL -> block.getLimitationValue(BlockDataLimitation.Type.MIN_LEVEL);
++			case DISTANCE -> block.getLimitationValue(BlockDataLimitation.Type.MIN_DISTANCE);
++			case EGGS -> block.getLimitationValue(BlockDataLimitation.Type.MIN_EGGS);
++			default -> minimum;
++		};
++		int max = switch (this)
++		{
++			case AGE_KEY -> block.getLimitationValue(BlockDataLimitation.Type.MAX_AGE);
++			case STAGE_KEY -> block.getLimitationValue(BlockDataLimitation.Type.MAX_STAGE);
++			case BITES -> block.getLimitationValue(BlockDataLimitation.Type.MAX_BITES);
++			case HONEY_LEVEL -> block.getLimitationValue(BlockDataLimitation.Type.MAX_HONEY_LEVEL);
++			case CHARGES -> block.getLimitationValue(BlockDataLimitation.Type.MAX_CHARGES);
++			case LEVEL -> block.getLimitationValue(BlockDataLimitation.Type.MAX_LEVEL);
++			case POWER -> block.getLimitationValue(BlockDataLimitation.Type.MAX_POWER);
++			case DISTANCE -> block.getLimitationValue(BlockDataLimitation.Type.MAX_DISTANCE);
++			case DUSTED -> block.getLimitationValue(BlockDataLimitation.Type.MAX_DUSTED);
++			case MOISTURE -> block.getLimitationValue(BlockDataLimitation.Type.MAX_MOISTURE);
++			case HATCH -> block.getLimitationValue(BlockDataLimitation.Type.MAX_HATCH);
++			case EGGS -> block.getLimitationValue(BlockDataLimitation.Type.MAX_EGGS);
++			default -> maximum;
++		};
++		if (number < min || number > max)
++			throw new IllegalArgumentException(key + " must be between " + min + " and " + max);
++	}
++
+ 	public String key()
+ 	{
+ 		return key;
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/block/data/BlockDataMock.java b/src/main/java/org/mockbukkit/mockbukkit/block/data/BlockDataMock.java
-index 536e54e..c034a91 100644
+index 536e54e..b4748c5 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/block/data/BlockDataMock.java
 +++ b/src/main/java/org/mockbukkit/mockbukkit/block/data/BlockDataMock.java
-@@ -1,5 +1,7 @@
+@@ -1,5 +1,9 @@
  package org.mockbukkit.mockbukkit.block.data;
  
 +import org.bukkit.block.data.*;
++import org.bukkit.Instrument;
++import org.mockbukkit.mockbukkit.block.data.deserializer.InstrumentDeserializer;
 +import org.bukkit.util.BoundingBox;
  import com.google.common.base.Preconditions;
  import org.bukkit.Color;
  import org.bukkit.Location;
-@@ -23,7 +25,6 @@ import org.jetbrains.annotations.ApiStatus;
+@@ -23,18 +27,14 @@ import org.jetbrains.annotations.ApiStatus;
  import org.jetbrains.annotations.NotNull;
  import org.jetbrains.annotations.Nullable;
  import org.mockbukkit.mockbukkit.block.state.BlockStateMockFactory;
 -import org.mockbukkit.mockbukkit.exception.UnimplementedOperationException;
  
- import java.util.ArrayList;
+-import java.util.ArrayList;
  import java.util.Arrays;
-@@ -46,9 +47,85 @@ import java.util.stream.Collectors;
+ import java.util.Collection;
+-import java.util.Collections;
+ import java.util.HashMap;
+ import java.util.LinkedHashMap;
+ import java.util.List;
+ import java.util.Locale;
+ import java.util.Map;
+-import java.util.Objects;
+ import java.util.Set;
+ import java.util.regex.Matcher;
+ import java.util.regex.Pattern;
+@@ -46,9 +46,85 @@ import java.util.stream.Collectors;
   */
  public class BlockDataMock implements BlockData
  {
@@ -2561,11 +3097,108 @@ index 536e54e..c034a91 100644
  
  	private static final String NULL_MATERIAL_EXCEPTION_MESSAGE = "Material cannot be null";
 -	private static final Pattern BLOCK_DATA_PATTERN = Pattern.compile("(^[a-z_:]+)(?:(\\[(.+)\\]$)|($))");
-+	private static final Pattern BLOCK_DATA_PATTERN = Pattern.compile("(^[a-z0-9_:/.-]+)(?:(\\[(.+)\\]$)|($))");
++	private static final Pattern BLOCK_DATA_PATTERN = Pattern.compile("(^[a-z0-9_:/.-]+)(?:(\\[(.*)\\]$)|($))");
  
  	private final @NotNull Material type;
  	private final Map<BlockDataLimitation.Type<?, ?>, BlockDataLimitation<?, ?>> limitations;
-@@ -330,135 +407,219 @@ public class BlockDataMock implements BlockData
+@@ -110,27 +186,30 @@ public class BlockDataMock implements BlockData
+ 		String blockDataString = blockDataMatcher.group(3);
+ 		Material material = Registry.MATERIAL.get(blockKey);
+ 		Preconditions.checkArgument(material != null, "Invalid material: " + blockKey);
+-		Map<String, Object> data = new HashMap<>();
+-		BlockDataMock blockData = BlockDataMock.mock(material);
+-		if (blockDataString == null)
++		BlockDataMock blockData = BlockDataMockFactory.mock(material);
++		blockData.data.clear();
++		if (blockDataString == null || blockDataString.isBlank())
+ 		{
+-			blockData.data.clear();
+ 			return blockData;
+ 		}
+-		String[] blockDataArguments = blockDataString.split(",");
++		String[] blockDataArguments = blockDataString.split(",", -1);
+ 		for (String blockDataArgument : blockDataArguments)
+ 		{
+-			String[] split = blockDataArgument.split("=");
++			String[] split = blockDataArgument.split("=", -1);
++			Preconditions.checkArgument(split.length == 2, "Invalid property: %s", blockDataArgument);
+ 			String key = split[0].strip();
+ 			String valueString = split[1].strip();
+-			Preconditions.checkArgument(BlockDataKey.isRegistered(key), "Unknown block data key: " + key);
++			Object defaultValue = BlockDataMockRegistry.getInstance().getDefault(material, key);
++			Preconditions.checkArgument(defaultValue != null, "Unknown block data key: %s", key);
++			Preconditions.checkArgument(!blockData.data.containsKey(key), "Duplicate block data key: %s", key);
++			if (defaultValue instanceof Boolean)
++				Preconditions.checkArgument(valueString.equals("true") || valueString.equals("false"), "Invalid boolean: %s", valueString);
+ 			BlockDataKey blockDataKey = BlockDataKey.fromKey(key, blockData);
+ 			Preconditions.checkArgument(blockDataKey != null, "Can not apply block data key to '" + blockKey + "': " + key);
+ 			Object value = blockDataKey.constructValue(valueString);
+ 			Preconditions.checkArgument(value != null, "Unknown block data value: " + valueString);
+-			data.put(key, value);
++			blockData.set(blockDataKey, value);
+ 		}
+-		blockData.data = data;
+ 		return blockData;
+ 	}
+ 
+@@ -207,6 +286,7 @@ public class BlockDataMock implements BlockData
+ 
+ 		checkProperty(key);
+ 
++		key.validate(this, value);
+ 		this.data.put(key.key(), value);
+ 	}
+ 
+@@ -285,35 +365,20 @@ public class BlockDataMock implements BlockData
+ 	@Override
+ 	public @NotNull String getAsString(boolean hideUnspecified)
+ 	{
+-		StringBuilder stateString = new StringBuilder(getMaterial().getKey() + "[");
+-
+-		List<String> keysToShow = new ArrayList<>(hideUnspecified ? data.keySet() : BlockDataMockRegistry.getInstance().getDefaultData(type).keySet());
+-		Collections.sort(keysToShow);
+-
+-		boolean isFirst = true;
+-		for (String key : keysToShow)
+-		{
+-			Object value = data.get(key);
+-			if (value instanceof Enum<?> enumValue)
+-			{
+-				value = enumValue.name().toLowerCase(Locale.ROOT);
+-			}
+-			Object defaultValue = BlockDataMockRegistry.getInstance().getDefault(type, key);
+-			if (hideUnspecified && Objects.equals(value, defaultValue))
+-			{
+-				continue;
+-			}
+-			if (!isFirst)
+-			{
+-				stateString.append(',');
+-			}
+-			stateString.append(key).append("=").append((value == null ? defaultValue : value).toString().toLowerCase());
+-
+-			isFirst = false;
+-		}
+-		stateString.append(']');
++		var keys = hideUnspecified ? data.keySet() : BlockDataMockRegistry.getInstance().getDefaultData(type).keySet();
++		String id = type.getKey().toString();
++		if (keys.isEmpty()) return id;
++		return keys.stream().sorted().map(key -> key + "=" + stateValue(key))
++				.collect(Collectors.joining(",", id + "[", "]"));
++	}
+ 
+-		return stateString.toString().replace("[]", "");
++	private String stateValue(String key)
++	{
++		Object value = data.get(key);
++		if (value == null) value = BlockDataMockRegistry.getInstance().getDefault(type, key);
++		if (value instanceof Instrument instrument) return InstrumentDeserializer.key(instrument);
++		if (value instanceof Enum<?> constant) return constant.name().toLowerCase(Locale.ROOT);
++		return value.toString().toLowerCase(Locale.ROOT);
+ 	}
+ 
+ 	@Override
+@@ -330,172 +395,260 @@ public class BlockDataMock implements BlockData
  	@Override
  	public @NotNull SoundGroup getSoundGroup()
  	{
@@ -2743,7 +3376,10 @@ index 536e54e..c034a91 100644
 +		var registry = BlockDataMockRegistry.getInstance();
 +		var allowed = registry.getDefaultData(target.type);
 +		registry.getDefaultData(type).forEach((key, value) -> {
-+			if (allowed.containsKey(key)) target.data.put(key, data.getOrDefault(key, value));
++			if (!allowed.containsKey(key)) return;
++			BlockDataKey property = BlockDataKey.fromKey(key, target);
++			if (property == null || property != BlockDataKey.fromKey(key, this)) return;
++			target.set(property, this.<Object>get(property));
 +		});
  	}
  
@@ -2822,6 +3458,227 @@ index 536e54e..c034a91 100644
  	}
  
  	@Override
+ 	public boolean matches(@Nullable BlockData data)
+ 	{
+-		if (data == null || data.getMaterial() != this.getMaterial())
+-		{
+-			return false;
+-		}
+-
+-		boolean matches = this.equals(data);
+-
+-		if (!matches)
+-		{
+-			return this.merge(data).equals(this);
+-		}
+-
+-		return matches;
++		return data instanceof BlockDataMock other && type == other.type
++				&& other.data.keySet().stream().allMatch(key -> stateValue(key).equals(other.stateValue(key)));
+ 	}
+ 
+ 	@Override
+ 	public int hashCode()
+ 	{
+-		return this.type.hashCode() * this.data.hashCode();
++		int hash = type.hashCode();
++		for (String key : BlockDataMockRegistry.getInstance().getDefaultData(type).keySet())
++			hash += key.hashCode() ^ stateValue(key).hashCode();
++		return hash;
+ 	}
+ 
+ 	@Override
+ 	public boolean equals(Object obj)
+ 	{
+-		return obj instanceof BlockDataMock mock && this.getMaterial() == mock.getMaterial() && this.data.equals(mock.data);
++		return this == obj || obj instanceof BlockDataMock other && matches(other) && other.matches(this);
+ 	}
+ 
+ 	@Override
+ 	@SuppressWarnings({ "MethodDoesntCallSuperMethod", "java:S2975", "java:S1182" })
+ 	public @NotNull BlockDataMock clone()
+ 	{
+-		return new BlockDataMock(this);
++		try
++		{
++			BlockDataMock copy = (BlockDataMock) super.clone();
++			copy.data = new LinkedHashMap<>(data);
++			return copy;
++		}
++		catch (CloneNotSupportedException e)
++		{
++			throw new AssertionError(e);
++		}
+ 	}
+ 
+ 	/**
+@@ -507,7 +660,7 @@ public class BlockDataMock implements BlockData
+ 	 * @deprecated Use {@link BlockDataMockFactory#mock(Material)} instead.
+ 	 */
+ 	@Deprecated(forRemoval = true)
+-	public static @NotNull BlockDataMock mock(@NotNull Material material)
++	public static @NotNull BlockData mock(@NotNull Material material)
+ 	{
+ 		return BlockDataMockFactory.mock(material);
+ 	}
+@@ -516,7 +669,7 @@ public class BlockDataMock implements BlockData
+ 	{
+ 		Preconditions.checkNotNull(previousData, "previousData should not be null");
+ 
+-		BlockDataMock blockDataMock = BlockDataMock.mock(material);
++		BlockDataMock blockDataMock = BlockDataMockFactory.mock(material);
+ 		blockDataMock.data.putAll(previousData);
+ 		return blockDataMock;
+ 	}
+diff --git a/src/main/java/org/mockbukkit/mockbukkit/block/data/BlockDataMockFactory.java b/src/main/java/org/mockbukkit/mockbukkit/block/data/BlockDataMockFactory.java
+index ddf28f8..23d97ed 100644
+--- a/src/main/java/org/mockbukkit/mockbukkit/block/data/BlockDataMockFactory.java
++++ b/src/main/java/org/mockbukkit/mockbukkit/block/data/BlockDataMockFactory.java
+@@ -23,6 +23,7 @@ import org.bukkit.block.data.Waterlogged;
+ import org.bukkit.block.data.type.AmethystCluster;
+ import org.bukkit.block.data.type.Bamboo;
+ import org.bukkit.block.data.type.Barrel;
++import org.bukkit.block.data.type.Bed;
+ import org.bukkit.block.data.type.Beehive;
+ import org.bukkit.block.data.type.Bell;
+ import org.bukkit.block.data.type.BigDripleaf;
+@@ -32,51 +33,80 @@ import org.bukkit.block.data.type.Cake;
+ import org.bukkit.block.data.type.CalibratedSculkSensor;
+ import org.bukkit.block.data.type.CaveVines;
+ import org.bukkit.block.data.type.CaveVinesPlant;
++import org.bukkit.block.data.type.Chain;
+ import org.bukkit.block.data.type.Chest;
+ import org.bukkit.block.data.type.ChiseledBookshelf;
+ import org.bukkit.block.data.type.Cocoa;
+ import org.bukkit.block.data.type.CommandBlock;
+ import org.bukkit.block.data.type.Comparator;
+ import org.bukkit.block.data.type.CopperBulb;
++import org.bukkit.block.data.type.CopperGolemStatue;
+ import org.bukkit.block.data.type.CoralWallFan;
+ import org.bukkit.block.data.type.Crafter;
+ import org.bukkit.block.data.type.CreakingHeart;
+ import org.bukkit.block.data.type.DaylightDetector;
+ import org.bukkit.block.data.type.DecoratedPot;
+ import org.bukkit.block.data.type.Dispenser;
++import org.bukkit.block.data.type.DriedGhast;
+ import org.bukkit.block.data.type.Dripleaf;
+ import org.bukkit.block.data.type.EndPortalFrame;
+ import org.bukkit.block.data.type.EnderChest;
+ import org.bukkit.block.data.type.Farmland;
++import org.bukkit.block.data.type.Fence;
+ import org.bukkit.block.data.type.Fire;
++import org.bukkit.block.data.type.FlowerBed;
+ import org.bukkit.block.data.type.Furnace;
+ import org.bukkit.block.data.type.GlassPane;
++import org.bukkit.block.data.type.GlowLichen;
+ import org.bukkit.block.data.type.Grindstone;
+ import org.bukkit.block.data.type.HangingMoss;
+ import org.bukkit.block.data.type.Hopper;
++import org.bukkit.block.data.type.IceCrystal;
++import org.bukkit.block.data.type.Icicle;
++import org.bukkit.block.data.type.Jigsaw;
++import org.bukkit.block.data.type.Jukebox;
++import org.bukkit.block.data.type.Ladder;
++import org.bukkit.block.data.type.Lantern;
++import org.bukkit.block.data.type.LeafLitter;
+ import org.bukkit.block.data.type.Leaves;
+ import org.bukkit.block.data.type.Lectern;
+ import org.bukkit.block.data.type.Light;
+ import org.bukkit.block.data.type.LightningRod;
+ import org.bukkit.block.data.type.MangrovePropagule;
++import org.bukkit.block.data.type.MossyCarpet;
+ import org.bukkit.block.data.type.NoteBlock;
+ import org.bukkit.block.data.type.Observer;
+ import org.bukkit.block.data.type.Piston;
+ import org.bukkit.block.data.type.PistonHead;
++import org.bukkit.block.data.type.PitcherCrop;
++import org.bukkit.block.data.type.PotentSulfur;
+ import org.bukkit.block.data.type.RedstoneRail;
+ import org.bukkit.block.data.type.RedstoneWallTorch;
+ import org.bukkit.block.data.type.RedstoneWire;
+ import org.bukkit.block.data.type.Repeater;
++import org.bukkit.block.data.type.ResinClump;
+ import org.bukkit.block.data.type.RespawnAnchor;
+ import org.bukkit.block.data.type.Sapling;
++import org.bukkit.block.data.type.Scaffolding;
++import org.bukkit.block.data.type.SculkCatalyst;
+ import org.bukkit.block.data.type.SculkSensor;
++import org.bukkit.block.data.type.SculkShrieker;
++import org.bukkit.block.data.type.SculkVein;
++import org.bukkit.block.data.type.SeaPickle;
++import org.bukkit.block.data.type.Shelf;
++import org.bukkit.block.data.type.ShelfMushroom;
+ import org.bukkit.block.data.type.Skull;
+ import org.bukkit.block.data.type.SmallDripleaf;
++import org.bukkit.block.data.type.Snow;
++import org.bukkit.block.data.type.Speleothem;
++import org.bukkit.block.data.type.StructureBlock;
+ import org.bukkit.block.data.type.Switch;
+ import org.bukkit.block.data.type.TNT;
+ import org.bukkit.block.data.type.TechnicalPiston;
+ import org.bukkit.block.data.type.TestBlock;
+ import org.bukkit.block.data.type.TrialSpawner;
++import org.bukkit.block.data.type.Tripwire;
++import org.bukkit.block.data.type.TripwireHook;
+ import org.bukkit.block.data.type.TurtleEgg;
+ import org.bukkit.block.data.type.Vault;
+ import org.bukkit.block.data.type.WallSkull;
+@@ -113,6 +143,36 @@ public final class BlockDataMockFactory
+ 	 * This factory tries to create the block data from the {@link BlockData} class.
+ 	 */
+ 	private static final Map<Class<? extends BlockData>, Function<Material, BlockDataMock>> FACTORIES_BY_BLOCK_DATA = ImmutableMap.<Class<? extends BlockData>, Function<Material, BlockDataMock>>builder()
++			.put(Bed.class, BedDataMock::new)
++			.put(Chain.class, AdditionalBlockData.Links::new)
++			.put(CopperGolemStatue.class, AdditionalBlockData.Statue::new)
++			.put(DriedGhast.class, AdditionalBlockData.Ghast::new)
++			.put(Fence.class, FenceDataMock::new)
++			.put(FlowerBed.class, AdditionalBlockData.Flowers::new)
++			.put(GlowLichen.class, AdditionalBlockData.Lichen::new)
++			.put(IceCrystal.class, AdditionalBlockData.Crystal::new)
++			.put(Icicle.class, AdditionalBlockData.IceSpike::new)
++			.put(Jigsaw.class, AdditionalBlockData.Connector::new)
++			.put(Jukebox.class, AdditionalBlockData.Player::new)
++			.put(Ladder.class, LadderDataMock::new)
++			.put(Lantern.class, AdditionalBlockData.Lamp::new)
++			.put(LeafLitter.class, AdditionalBlockData.Litter::new)
++			.put(MossyCarpet.class, AdditionalBlockData.Carpet::new)
++			.put(PitcherCrop.class, AdditionalBlockData.Crop::new)
++			.put(PotentSulfur.class, AdditionalBlockData.Sulfur::new)
++			.put(ResinClump.class, AdditionalBlockData.Resin::new)
++			.put(Scaffolding.class, AdditionalBlockData.Scaffold::new)
++			.put(SculkCatalyst.class, AdditionalBlockData.Catalyst::new)
++			.put(SculkShrieker.class, AdditionalBlockData.Shrieker::new)
++			.put(SculkVein.class, AdditionalBlockData.Vein::new)
++			.put(SeaPickle.class, AdditionalBlockData.Pickles::new)
++			.put(Shelf.class, AdditionalBlockData.StorageShelf::new)
++			.put(ShelfMushroom.class, AdditionalBlockData.Mushroom::new)
++			.put(Snow.class, AdditionalBlockData.Layers::new)
++			.put(Speleothem.class, m -> m == Material.POINTED_DRIPSTONE ? new AdditionalBlockData.Dripstone(m) : new AdditionalBlockData.Spike(m))
++			.put(StructureBlock.class, AdditionalBlockData.Structure::new)
++			.put(Tripwire.class, AdditionalBlockData.Wire::new)
++			.put(TripwireHook.class, AdditionalBlockData.Hook::new)
+ 			.put(AmethystCluster.class, AmethystClusterDataMock::new)
+ 			.put(Bamboo.class, m -> new BambooDataMock())
+ 			.put(Beehive.class, BeehiveDataMock::new)
+@@ -210,16 +270,8 @@ public final class BlockDataMockFactory
+ 			}
+ 		}
+ 
+-		for (var entry : FACTORIES_BY_BLOCK_DATA.entrySet())
+-		{
+-			Class<?> bukkitType = entry.getKey();
+-			if (bukkitType.equals(material.data))
+-			{
+-				return entry.getValue().apply(material);
+-			}
+-		}
+-
+-		return new BlockDataMock(material);
++		var factory = FACTORIES_BY_BLOCK_DATA.get(material.data);
++		return factory == null ? new BlockDataMock(material) : factory.apply(material);
+ 	}
+ 
+ 	private BlockDataMockFactory()
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/block/data/BlockDataMockRegistry.java b/src/main/java/org/mockbukkit/mockbukkit/block/data/BlockDataMockRegistry.java
 index d8c2ac2..06cd515 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/block/data/BlockDataMockRegistry.java
@@ -2875,6 +3732,192 @@ index d8c2ac2..06cd515 100644
 -
  	}
  
+ }
+diff --git a/src/main/java/org/mockbukkit/mockbukkit/block/data/CandleDataMock.java b/src/main/java/org/mockbukkit/mockbukkit/block/data/CandleDataMock.java
+index dcdcba8..d15514f 100644
+--- a/src/main/java/org/mockbukkit/mockbukkit/block/data/CandleDataMock.java
++++ b/src/main/java/org/mockbukkit/mockbukkit/block/data/CandleDataMock.java
+@@ -44,13 +44,13 @@ public class CandleDataMock extends BlockDataMock implements Candle
+ 	@Override
+ 	public int getMaximumCandles()
+ 	{
+-		return 4;
++		return BlockDataKey.CANDLES.maximum();
+ 	}
+ 
+ 	@Override
+ 	public int getMinimumCandles()
+ 	{
+-		return 1;
++		return BlockDataKey.CANDLES.minimum();
+ 	}
+ 
+ 	@Override
+diff --git a/src/main/java/org/mockbukkit/mockbukkit/block/data/DirectionalDataMock.java b/src/main/java/org/mockbukkit/mockbukkit/block/data/DirectionalDataMock.java
+index 70a5d03..a0afe89 100644
+--- a/src/main/java/org/mockbukkit/mockbukkit/block/data/DirectionalDataMock.java
++++ b/src/main/java/org/mockbukkit/mockbukkit/block/data/DirectionalDataMock.java
+@@ -50,7 +50,7 @@ public class DirectionalDataMock extends BlockDataMock implements Directional
+ 	@SuppressWarnings({"MethodDoesntCallSuperMethod", "java:S2975", "java:S1182"})
+ 	public @NotNull DirectionalDataMock clone()
+ 	{
+-		return new DirectionalDataMock(this);
++		return (DirectionalDataMock) super.clone();
+ 	}
+ 
+ }
+diff --git a/src/main/java/org/mockbukkit/mockbukkit/block/data/MultipleFacingDataMock.java b/src/main/java/org/mockbukkit/mockbukkit/block/data/MultipleFacingDataMock.java
+index 3246d0d..93c1801 100644
+--- a/src/main/java/org/mockbukkit/mockbukkit/block/data/MultipleFacingDataMock.java
++++ b/src/main/java/org/mockbukkit/mockbukkit/block/data/MultipleFacingDataMock.java
+@@ -54,7 +54,7 @@ public class MultipleFacingDataMock extends BlockDataMock implements MultipleFac
+ 	@SuppressWarnings({ "MethodDoesntCallSuperMethod", "java:S2975", "java:S1182" })
+ 	public @NotNull MultipleFacingDataMock clone()
+ 	{
+-		return new MultipleFacingDataMock(this);
++		return (MultipleFacingDataMock) super.clone();
+ 	}
+ 
+ 	public static Optional<BlockDataKey> toKey(@Nullable BlockFace blockFace)
+diff --git a/src/main/java/org/mockbukkit/mockbukkit/block/data/OrientableMock.java b/src/main/java/org/mockbukkit/mockbukkit/block/data/OrientableMock.java
+index 9e9f81b..3f72748 100644
+--- a/src/main/java/org/mockbukkit/mockbukkit/block/data/OrientableMock.java
++++ b/src/main/java/org/mockbukkit/mockbukkit/block/data/OrientableMock.java
+@@ -56,7 +56,7 @@ public class OrientableMock extends BlockDataMock implements Orientable
+ 	@SuppressWarnings({"MethodDoesntCallSuperMethod", "java:S2975", "java:S1182"})
+ 	public @NotNull OrientableMock clone()
+ 	{
+-		return new OrientableMock(this);
++		return (OrientableMock) super.clone();
+ 	}
+ 
+ }
+diff --git a/src/main/java/org/mockbukkit/mockbukkit/block/data/RepeaterDataMock.java b/src/main/java/org/mockbukkit/mockbukkit/block/data/RepeaterDataMock.java
+index f05bbb4..722d5f2 100644
+--- a/src/main/java/org/mockbukkit/mockbukkit/block/data/RepeaterDataMock.java
++++ b/src/main/java/org/mockbukkit/mockbukkit/block/data/RepeaterDataMock.java
+@@ -47,13 +47,13 @@ public class RepeaterDataMock extends BlockDataMock implements Repeater
+ 	@Override
+ 	public int getMinimumDelay()
+ 	{
+-		return 1;
++		return BlockDataKey.DELAY.minimum();
+ 	}
+ 
+ 	@Override
+ 	public int getMaximumDelay()
+ 	{
+-		return 4;
++		return BlockDataKey.DELAY.maximum();
+ 	}
+ 
+ 	@Override
+diff --git a/src/main/java/org/mockbukkit/mockbukkit/block/data/WallDataMock.java b/src/main/java/org/mockbukkit/mockbukkit/block/data/WallDataMock.java
+index 365b59e..2f5d89d 100644
+--- a/src/main/java/org/mockbukkit/mockbukkit/block/data/WallDataMock.java
++++ b/src/main/java/org/mockbukkit/mockbukkit/block/data/WallDataMock.java
+@@ -43,13 +43,25 @@ public class WallDataMock extends BlockDataMock implements Wall
+ 	@Override
+ 	public @NotNull Height getHeight(@NotNull BlockFace blockFace)
+ 	{
+-		throw new UnsupportedOperationException("Not supported yet.");
++		return get(heightKey(blockFace));
+ 	}
+ 
+ 	@Override
+ 	public void setHeight(@NotNull BlockFace blockFace, @NotNull Height height)
+ 	{
+-		throw new UnsupportedOperationException("Not supported yet.");
++		set(heightKey(blockFace), height);
++	}
++
++	static BlockDataKey heightKey(BlockFace face)
++	{
++		return switch (face)
++		{
++			case NORTH -> BlockDataKey.WALL_NORTH;
++			case EAST -> BlockDataKey.WALL_EAST;
++			case SOUTH -> BlockDataKey.WALL_SOUTH;
++			case WEST -> BlockDataKey.WALL_WEST;
++			default -> throw new IllegalArgumentException("Not a horizontal face: " + face);
++		};
+ 	}
+ 
+ 	/**
+diff --git a/src/main/java/org/mockbukkit/mockbukkit/block/data/WaterloggedDataMock.java b/src/main/java/org/mockbukkit/mockbukkit/block/data/WaterloggedDataMock.java
+index 56b6e4e..7dc98aa 100644
+--- a/src/main/java/org/mockbukkit/mockbukkit/block/data/WaterloggedDataMock.java
++++ b/src/main/java/org/mockbukkit/mockbukkit/block/data/WaterloggedDataMock.java
+@@ -43,7 +43,7 @@ public class WaterloggedDataMock extends BlockDataMock implements Waterlogged
+ 	@SuppressWarnings({"MethodDoesntCallSuperMethod", "java:S2975", "java:S1182"})
+ 	public @NotNull WaterloggedDataMock clone()
+ 	{
+-		return new WaterloggedDataMock(this);
++		return (WaterloggedDataMock) super.clone();
+ 	}
+ 
+ }
+diff --git a/src/main/java/org/mockbukkit/mockbukkit/block/data/deserializer/InstrumentDeserializer.java b/src/main/java/org/mockbukkit/mockbukkit/block/data/deserializer/InstrumentDeserializer.java
+index 6a7aa71..cd631f8 100644
+--- a/src/main/java/org/mockbukkit/mockbukkit/block/data/deserializer/InstrumentDeserializer.java
++++ b/src/main/java/org/mockbukkit/mockbukkit/block/data/deserializer/InstrumentDeserializer.java
+@@ -3,9 +3,7 @@ package org.mockbukkit.mockbukkit.block.data.deserializer;
+ import lombok.AccessLevel;
+ import lombok.NoArgsConstructor;
+ import org.bukkit.Instrument;
+-import org.bukkit.NamespacedKey;
+-import org.bukkit.Registry;
+-import org.bukkit.Sound;
++import java.util.Locale;
+ 
+ import java.util.function.Function;
+ 
+@@ -14,31 +12,26 @@ public class InstrumentDeserializer implements Function<String, Object>
+ {
+ 	public static final InstrumentDeserializer INSTANCE = new InstrumentDeserializer();
+ 
+-	@Override
+-	public Object apply(String s)
++	public static String key(Instrument instrument)
+ 	{
+-		if (s == null)
++		return switch (instrument)
+ 		{
+-			return Instrument.CUSTOM_HEAD;
+-		}
++			case PIANO -> "harp";
++			case BASS_DRUM -> "basedrum";
++			case SNARE_DRUM -> "snare";
++			case STICKS -> "hat";
++			case BASS_GUITAR -> "bass";
++			default -> instrument.name().toLowerCase(Locale.ROOT);
++		};
++	}
+ 
++	@Override
++	public Object apply(String s)
++	{
+ 		for (Instrument instrument : Instrument.values())
+ 		{
+-			Sound sound = instrument.getSound();
+-			if (sound == null)
+-			{
+-				continue;
+-			}
+-
+-			NamespacedKey key = Registry.SOUNDS.getKey(instrument.getSound());
+-			if (key != null && key.asString().endsWith(s.toLowerCase()))
+-			{
+-				return instrument;
+-			}
+-
++			if (key(instrument).equalsIgnoreCase(s)) return instrument;
+ 		}
+-
+-		throw new UnsupportedOperationException("Cannot deserialize instrument '" + s + "'");
++		throw new IllegalArgumentException("Unknown instrument: " + s);
+ 	}
+-
  }
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/block/state/AbstractFurnaceStateMock.java b/src/main/java/org/mockbukkit/mockbukkit/block/state/AbstractFurnaceStateMock.java
 index b620528..8e16749 100644
