@@ -8,7 +8,8 @@ import com.nisovin.shopkeepers.util.inventory.ItemStackMetaTag;
 import io.papermc.paper.datacomponent.item.ResolvableProfile;
 import io.papermc.paper.world.WeatheringCopperState;
 import java.util.*;
-import net.kyori.adventure.text.Component;
+import org.mockbukkit.mockbukkit.inventory.data.ItemData;
+import org.mockbukkit.mockbukkit.inventory.data.Snbt;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.*;
 import org.bukkit.entity.*;
@@ -20,7 +21,6 @@ import org.bukkit.profile.PlayerProfile;
 
 public class CompatProviderImpl implements CompatProvider, Listener {
     public static final String VERSION_ID = "26_4_R1";
-    private static final String DATA = "bukkit:stack";
     private static final LegacyComponentSerializer TEXT = LegacyComponentSerializer.legacySection();
     private SKShopkeepersPlugin plugin;
 
@@ -75,7 +75,7 @@ public class CompatProviderImpl implements CompatProvider, Listener {
         return provided.isSimilar(required) || matches(getItemStackMetaTag(provided),getItemStackMetaTag(required),false);
     }
     public ItemStackMetaTag getItemStackMetaTag(ItemStack item) {
-        return new ItemStackMetaTag(item==null || !item.hasItemMeta() ? null : item.getItemMeta().serialize());
+        return new ItemStackMetaTag(item==null || item.isEmpty() ? null : ItemData.save(item).get("components"));
     }
     public boolean matches(ItemStackMetaTag provided,ItemStackMetaTag required,boolean partial) {
         return subset(provided.getNmsTag(),required.getNmsTag(),partial);
@@ -89,49 +89,17 @@ public class CompatProviderImpl implements CompatProvider, Listener {
         return false;
     }
     public ItemStackComponentsData getItemStackComponentsData(ItemStack item) {
-        if (item==null || item.isEmpty() || !item.hasItemMeta()) return null;
+        if (item==null || item.isEmpty()) return null;
+        var patch = ItemData.components(item.getItemMeta(),item.getType());
+        if (patch.isEmpty()) return null;
         var data = DataContainer.create();
-        data.set(DATA,Base64.getEncoder().encodeToString(item.asQuantity(1).serializeAsBytes()));
+        patch.forEach((key,value) -> data.set(key,Snbt.format(value)));
         return ItemStackComponentsData.ofNonNull(data);
     }
     public ItemStack deserializeItemStack(int version,NamespacedKey id,int count,ItemStackComponentsData data) {
-        Material type = Material.matchMaterial(id.toString());
-        if (type==null || !type.isItem()) throw new IllegalArgumentException("Invalid item "+id);
-        if (data==null || data.getValues().isEmpty()) return new ItemStack(type,count);
-        if (data.get(DATA) instanceof String encoded) {
-            ItemStack item = ItemStack.deserializeBytes(Base64.getDecoder().decode(encoded));
-            if (item.getType()!=type) throw new IllegalArgumentException("Mismatched item "+id);
-            item.setAmount(count);
-            return item;
-        }
-        var item = new ItemStack(type,count);
-        var meta = item.getItemMeta();
-        for (var entry : data.getValues().entrySet()) {
-            var value = entry.getValue();
-            switch (entry.getKey().replaceFirst("^minecraft:","")) {
-                case "damage" -> ((org.bukkit.inventory.meta.Damageable)meta).setDamage(((Number)value).intValue());
-                case "custom_name" -> meta.displayName(text(value));
-                case "item_name" -> meta.itemName(text(value));
-                case "lore" -> meta.lore(((List<?>)value).stream().map(CompatProviderImpl::text).toList());
-                case "item_model" -> meta.setItemModel(NamespacedKey.fromString(value.toString()));
-                case "enchantment_glint_override" -> meta.setEnchantmentGlintOverride(Boolean.parseBoolean(value.toString()));
-                case "unbreakable" -> meta.setUnbreakable(true);
-                case "max_stack_size" -> meta.setMaxStackSize(((Number)value).intValue());
-                case "enchantments" -> {
-                    var enchants = DataContainer.ofNonNull(value);
-                    enchants.getValues().forEach((key,level) -> meta.addEnchant(Objects.requireNonNull(Registry.ENCHANTMENT.get(
-                        NamespacedKey.fromString(key))),((Number)level).intValue(),true));
-                }
-                default -> throw new IllegalArgumentException("Unsupported shop component "+entry.getKey());
-            }
-        }
-        item.setItemMeta(meta);
-        return item;
-    }
-    private static Component text(Object value) {
-        if (value instanceof String s && !s.startsWith("{") && !s.startsWith("[")) return Component.text(s);
-        String json = value instanceof String s ? s : new com.google.gson.Gson().toJson(value);
-        return net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().deserialize(json);
+        Map<String,Object> patch = new LinkedHashMap<>();
+        if (data!=null) data.getValues().forEach((key,value) -> patch.put(key,Snbt.parse(value.toString())));
+        return ItemData.load(Map.of("id",id.toString(),"count",count,"components",patch));
     }
     public void setCopperGolemWeatherState(Golem g,String state) {
         if (g instanceof CopperGolem copper) copper.setWeatheringState(WeatheringCopperState.valueOf(state.toUpperCase(Locale.ROOT)));
