@@ -89,6 +89,14 @@ public final class Loading {
     public static java.util.ResourceBundle getBundle(String name, java.util.Locale l, ClassLoader from) { return bundle(name, l, from, null); }
     public static java.util.ResourceBundle getBundle(String name, java.util.Locale l, ClassLoader from, java.util.ResourceBundle.Control k) { return bundle(name, l, from, k); }
 
+    private static final java.util.Set<Class<?>> READY = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    /** The constants of an interface, before its first default method runs. */
+    public static void ready(Class<?> c) {
+        if (READY.contains(c)) return;
+        try { java.lang.invoke.MethodHandles.privateLookupIn(c, java.lang.invoke.MethodHandles.lookup()).ensureInitialized(c); READY.add(c); }
+        catch (IllegalAccessException e) { throw new IllegalStateException(e); }
+    }
+
     /** All compiled classes share one loader, which has to be the one named. */
     public static Object newProxyInstance(ClassLoader l, Class<?>[] of, java.lang.reflect.InvocationHandler h) {
         if (l == null || l instanceof Loader) l = Loading.class.getClassLoader();

@@ -879,15 +879,15 @@ a close
 a say /kit delete gems @2
 a say /kit reload @2''',
 'betterrtp': '''a say /rtp info
-a say /rtp @20
-a say /rtp version
-a say /rtp world world @20
-a say /rtp player bob0 @20
-a say /rtp settings @2
+a say /rtp @75
+a say /rtp version @4
+a say /rtp world world @75
+a say /rtp player bob0 @75
+a say /rtp settings @8
 a menu
 a close
-a say /rtp reload @2
-a say /rtp help''',
+a say /rtp reload @8
+a say /rtp help @8''',
 'minimotd': '''a say /minimotd about
 a say /minimotd reload @2
 a say /minimotd help

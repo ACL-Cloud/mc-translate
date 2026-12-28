@@ -166,7 +166,13 @@ public final class Prep {
                     m.visitInsn(Opcodes.ARETURN); m.visitMaxs(3, 2); m.visitEnd();
                     return null;
                 }
+                // The compiler forgets to run <clinit> of an interface below another one with default methods and no <clinit> of its own.
+                boolean wake = (r.getAccess() & Opcodes.ACC_INTERFACE) != 0 && (a & (Opcodes.ACC_STATIC | Opcodes.ACC_ABSTRACT)) == 0 && info(b).methods.contains(new Member("<clinit>", "()V"));
                 return new MethodVisitor(Opcodes.ASM9, super.visitMethod(a, mn, md, s, e)) {
+                    @Override public void visitCode() {
+                        super.visitCode();
+                        if (wake) { super.visitLdcInsn(Type.getObjectType(self)); super.visitMethodInsn(Opcodes.INVOKESTATIC, L, "ready", "(Ljava/lang/Class;)V", false); }
+                    }
                     @Override public void visitLdcInsn(Object o) {
                         if (o instanceof String x && x.length() < 200 && x.indexOf('.') > 0) named(x.trim());
                         super.visitLdcInsn(o);
