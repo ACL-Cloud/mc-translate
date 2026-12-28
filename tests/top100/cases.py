@@ -497,12 +497,13 @@ a say /npc move_here guard @2
 a say /npc remove guard @2
 a say /npc list
 a say /fancynpcs version @3''',
-'bluemap': '''c bluemap @150
-c bluemap version
+'bluemap': '''c bluemap version
+c save-all flush @10
+c bluemap reload @60
 c bluemap maps
-c bluemap render world @3
+c bluemap render overworld @150
 c bluemap storages
-c web 8100/maps/world/tiles/1/x0/z0.png|8100/maps/world/tiles/1/x0/z0.png
+c web 8100/maps/overworld/tiles/1/x0/z0.png|8100/maps/overworld/tiles/1/x0/z0.png
 a say /bluemap
 a say /bluemap marker create @8
 c web 8100/index.html

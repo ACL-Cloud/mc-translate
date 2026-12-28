@@ -121,7 +121,7 @@ pub fn exec(op: &str, a: &[V]) -> R {
     let pos = || (at.at(1).num(), at.at(2).num(), at.at(3).num());
     let chunk = || {
         w.get_chunk(x, y)
-            .or_else(|| crate::held::load(&w, x, y, true).then(|| w.get_chunk(x, y)).flatten())
+            .or_else(|| crate::held::take(&w, x, y, true))
             .ok_or("missing chunk")
     };
     Ok(match op {

@@ -1,7 +1,7 @@
 //! Chunks that plugins asked for stay in memory for ten seconds, as on the reference server: a plugin loads a chunk
 //! and only looks at it a moment later.
 use crate::{
-    api::pumpkin::plugin::world::World,
+    api::pumpkin::plugin::world::{Chunk, World},
     ops::{world, world_name},
 };
 use std::{
@@ -14,9 +14,11 @@ const STAY: Duration = Duration::from_secs(10);
 /// By world and place: until when.
 static HELD: Mutex<BTreeMap<(String, i32, i32), Instant>> = Mutex::new(BTreeMap::new());
 
-pub fn load(w: &World, x: i32, z: i32, generate: bool) -> bool {
-    let there = w.load_chunk(x, z, generate).is_some();
-    if there {
+pub fn load(w: &World, x: i32, z: i32, generate: bool) -> bool { take(w, x, z, generate).is_some() }
+pub fn take(w: &World, x: i32, z: i32, generate: bool) -> Option<Chunk> {
+    // One that is leaving memory at this very moment is there the next time.
+    let chunk = w.load_chunk(x, z, generate).or_else(|| w.load_chunk(x, z, generate));
+    if chunk.is_some() {
         let until = Instant::now() + STAY;
         let mut held = HELD.lock().unwrap();
         let key = (world_name(w), x, z);
@@ -26,7 +28,7 @@ pub fn load(w: &World, x: i32, z: i32, generate: bool) -> bool {
             held.insert(key, until);
         }
     }
-    there
+    chunk
 }
 
 /// Kept for good by a plugin or a command, and not just for a moment by us.
