@@ -1324,7 +1324,14 @@ a say /lagfixer menu @2
 a menu
 a close
 a say /lagfixer monitor @2
-a say /lagfixer clear @2
+c summon item 101 100 103 {Item:{id:"minecraft:dirt",count:5},PickupDelay:32767}
+c summon item 103 100 105 {Item:{id:"minecraft:stone",count:3},PickupDelay:32767} @2
+a ents
+a say /lagfixer clear items @4
+a ents
+c summon arrow 101 100 104 @2
+a say /lagfixer clear projectiles @4
+a ents
 a say /lagfixer reload @20
 a say /lagfixer map''',
 'dh-support': '''a say /dhs
