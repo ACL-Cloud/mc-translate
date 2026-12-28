@@ -948,6 +948,7 @@ b slot 5
 b lookat 101 100 102
 b mine 101 100 102 @3
 b say 2 @3
+b block 101 100 102
 b inv
 b say /balance
 a say /quickshop info @2
