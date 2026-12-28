@@ -221,9 +221,15 @@ public final class Net {
     /** What came out of the pipeline for one packet: what replaces it, and what a plugin says to the server in place of the client. */
     record Passed(boolean in, boolean early, List<byte[]> out, List<byte[]> answers) { Passed(boolean in, boolean early) { this(in, early, new ArrayList<>(1), new ArrayList<>(0)); } }
 
+    /** Development: the order of the packets that count exchanges (an id and one number). */
+    private static boolean small(String how, Object who, byte[] b) {
+        if (b.length == 5) System.err.println("ping " + System.nanoTime() / 1000000 % 1000000 + " " + who + " " + how + " id " + b[0] + " " + ByteBuffer.wrap(b).getInt(1));
+        return false;
+    }
     private static byte[] seen(boolean in, List<Object> a, byte[] b) { return in || !Skins.any() || a.get(1) == null && !"play".equals(a.get(3)) ? b : Skins.change(b); }
     private static Object answer(boolean in, List<Object> a, byte[] b, Passed p) {
         List<byte[]> out = p.out;
+        if (DEBUG) { small(in ? "in" : "shown", a.get(3), b); if (!in) for (byte[] x : out) small("  out", a.get(3), x); }
         if (DEBUG && !p.answers.isEmpty()) System.err.println("net answers " + p.answers.stream().map(x -> x[0] + " length " + x.length).toList());
         if (DEBUG && (a.get(1) == null || out.size() != 1 || out.get(0)[0] != b[0] || out.get(0).length != b.length)) System.err.println("net " + (in ? "in " : "out ") + a.get(3) + " id " + b[0] + " length " + b.length + " became " + out.size() + (in ? " " + out.stream().map(x -> java.util.HexFormat.of().formatHex(x, 0, Math.min(60, x.length))).toList() : ""));
         if (p.answers.isEmpty() && out.size() == 1 && java.util.Arrays.equals(out.get(0), b)) return true;
@@ -455,7 +461,8 @@ public final class Net {
                 if (!(m instanceof ByteBuf b)) continue;
                 byte[] x = bytes(b);
                 if (out != null && !out.in) out.out.add(x);
-                else if (!gone) Host.cast(LATE.get() == null ? "c.first" : "c.send", id, x);
+                else if (DEBUG && small(LATE.get() == null ? "first" : "last", who, x) | gone) {}
+                if (out == null || out.in) if (!gone) Host.cast(LATE.get() == null ? "c.first" : "c.send", id, x);
             }
         }
         @Override protected Object filterOutboundMessage(Object m) {

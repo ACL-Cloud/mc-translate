@@ -30,9 +30,9 @@
   ""
  ],
  "vault": [
-  "partiel",
-  "Charge en natif et répond à ses commandes comme sur Paper, mais c'est une bibliothèque : aucun plugin qui s'en sert n'a encore réussi son essai natif avec ce fichier.",
-  "Essai plus complet à faire."
+  "passe",
+  "Programme natif, 28/12 07:19 UTC : 10 actions de robots, 25 résultats identiques à Paper, 0 différence, 484 Mio au total. Essai de EconomyShopGUI (vente contre de l'argent d'EssentialsX), qui passe par cette bibliothèque avec ce fichier.",
+  ""
  ],
  "itemnbtapi": [
   "partiel",
@@ -332,6 +332,11 @@
  "plan": [
   "passe",
   "Programme natif, 28/12 06:04 UTC : 8 actions de robots, 41 résultats identiques à Paper, 0 différence, 468 Mio au total.",
+  ""
+ ],
+ "economyshopgui": [
+  "passe",
+  "Programme natif, 28/12 07:19 UTC : 10 actions de robots, 25 résultats identiques à Paper, 0 différence, 484 Mio au total.",
   ""
  ]
 }

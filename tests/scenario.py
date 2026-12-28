@@ -86,6 +86,9 @@ start = s.wait(900)
 facts['start_s'] = start
 if start is None: print(s.text()[-6000:]); sys.exit('server did not start')
 time.sleep(3)
+if 'guild' in globals():
+    t = time.time()
+    while time.time() - t < 240 and 'CONNECTED' not in open(out + '/discord.txt').read(): time.sleep(1)
 
 class Bot:
     def __init__(b, name):
