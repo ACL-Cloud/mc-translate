@@ -1404,24 +1404,24 @@ a say /ce reload @2
 a say /ce item save test
 a say /ce version''',
 'huskhomes': '''a say /sethome base @6
-a say /tp 110 100 110
+a say /tp 110 100 110 @8
 a say /home base @12
 a pos
-a say /homelist @6
-a say /setwarp shop @6
-a say /warplist @6
+a say /homelist @8
+a say /setwarp shop @8
+a say /warplist @8
 a say /warp shop @12
-a say /setspawn @6
+a say /setspawn @8
 a say /spawn @12
-b say /tpa alice0 @6
+b say /tpa alice0 @8
 a say /tpaccept @12
 b pos
 a say /back @12
-a say /edithome base description Nice @6
-a say /delhome base @6
-a say /homelist @6
+a say /edithome base description Nice @8
+a say /delhome base @8
+a say /homelist @8
 a say /rtp @60
-a say /huskhomes version @3''',
+a say /huskhomes version @8''',
 'pl-hide': '''b say /plugins
 b say /pl
 b say /version
@@ -1439,7 +1439,7 @@ for k in ('grim', 'auraskills', 'huskhomes'): CASES[k] = CASES[k].replace('c tp 
 start, rest = CASES['grim'].split('c mark', 1)
 first = [l for l in start.splitlines() if ' join ' in l or l.startswith(('c op', 'c tp', 'c effect'))]
 CASES['grim'] = '\n'.join([l for l in start.splitlines() if l and l not in first] + ['c list @5'] + first + ['c mark']) + rest
-CASES['huskhomes'] = CASES['huskhomes'].replace('c tp alice0 100 100 100 0 0', 'c tp alice0 100 100 100', 1).replace('c tp bob0 103 100 100 90 0', 'c tp bob0 103 100 100', 1) # its own /tp wants the world after the angles
+CASES['huskhomes'] = CASES['huskhomes'].replace('c tp ', 'c minecraft:tp ') # its own /tp answers later
 WHO = {'a': 'alice', 'b': 'bob', 'c': 'console', 'o': 'old340', 'p': 'old47', 'g': 'bedrock'}
 
 def steps(text):
