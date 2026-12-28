@@ -5,10 +5,10 @@ The 100 most used Bukkit/Spigot/Paper plugins, listed on 26 December 2026 and ne
 
 | Status | Plugins | Share of installs |
 |---|---|---|
-| ✅ works | 82 | 94.2 % |
+| ✅ works | 87 | 95.1 % |
 | 🟡 partial | 1 | 1.3 % |
 | ❌ no | 5 | 1.3 % |
-| ⬜ not tested natively yet | 12 | 3.1 % |
+| ⬜ not tested natively yet | 7 | 2.2 % |
 
 **What "works" means.** Robot players play the same actions on a real Paper server and on ours, with the plugin running as a native
 program and no Java. Messages, menus, inventories, blocks, positions, effects and sounds must be the same. It is not a promise that every
@@ -46,7 +46,7 @@ measured with older builds than today's.
 | 25 | EssentialsXChat | 2.22.1 | ✅ works | 6 player actions, 11 results identical to Paper, 0 different, 422 MiB in total |
 | 26 | DecentHolograms | 2.10.2 | ✅ works | 15 player actions, 42 results identical to Paper, 0 different, 418 MiB in total |
 | 27 | Citizens | - | ✅ works | 16 player actions, 49 results identical to Paper, 0 different, 427 MiB in total |
-| 28 | Npc Plugin by OliverHD | 2.13.0 | ✅ works | 17 player actions, 76 results identical to Paper, 0 different, 420 MiB in total |
+| 28 | Npc Plugin by OliverHD | 2.13.0 | ✅ works | 17 player actions, 76 results identical to Paper, 0 different, 418 MiB in total |
 | 29 | BlueMap | 5.31-spigot | ⬜ not tested natively yet |  |
 | 30 | DeluxeMenus | 1.14.1-Release | ✅ works | 18 player actions, 25 results identical to Paper, 0 different, 497 MiB in total |
 | 31 | AuthMe | 6.1.0 | ✅ works | 15 player actions, 51 results identical to Paper, 0 different, 508 MiB in total |
@@ -96,7 +96,7 @@ measured with older builds than today's.
 | 75 | skript-reflect | v2.6.3 | ✅ works | 3 player actions, 13 results identical to Paper, 0 different, 429 MiB in total |
 | 76 | PvPManager | 4.0.30 | ✅ works | 11 player actions, 101 results identical to Paper, 0 different, 412 MiB in total |
 | 77 | Graves | 4.9 | ⬜ not tested natively yet |  |
-| 78 | UltimateAutoRestart | 2026.11 | ⬜ not tested natively yet |  |
+| 78 | UltimateAutoRestart | 2026.11 | ✅ works | 7 player actions, 35 results identical to Paper, 0 different, 385 MiB in total |
 | 79 | mcMMO | 2.0.0 | ✅ works | 15 player actions, 127 results identical to Paper, 0 different, 498 MiB in total |
 | 80 | WorldGuardExtraFlagsPlus | 4.4.7 | ✅ works | 13 player actions, 30 results identical to Paper, 0 different, 458 MiB in total |
 | 81 | EntityLib-Spigot | - | ❌ no | A library, no plugin published under this name. |
@@ -104,11 +104,11 @@ measured with older builds than today's.
 | 83 | EssentialsXProtect | 2.22.1 | ✅ works | 21 player actions, 20 results identical to Paper, 0 different, 416 MiB in total |
 | 84 | squaremap | 1.3.13.6 | ✅ works | 12 player actions, 21 results identical to Paper, 0 different, 437 MiB in total |
 | 85 | zMenu | 1.1.2.1 | ✅ works | 8 player actions, 11 results identical to Paper, 0 different, 444 MiB in total |
-| 86 | ChunkyBorder | 1.2.89 | ⬜ not tested natively yet |  |
+| 86 | ChunkyBorder | 1.2.89 | ✅ works | 15 player actions, 17 results identical to Paper, 0 different, 381 MiB in total |
 | 87 | InteractiveChat | 2026.1.4 | ✅ works | 10 player actions, 25 results identical to Paper, 0 different, 485 MiB in total |
 | 88 | SmartSpawner | 1.9.0 | ✅ works | 12 player actions, 11 results identical to Paper, 0 different, 423 MiB in total |
 | 89 | AuthMeReloaded-Fork | 5.7.0-FORK-b53 | ✅ works | 16 player actions, 38 results identical to Paper, 0 different, 432 MiB in total |
-| 90 | SimpleTpa | 2.5 | ⬜ not tested natively yet |  |
+| 90 | SimpleTpa | 2.5 | ✅ works | 10 player actions, 17 results identical to Paper, 0 different, 395 MiB in total |
 | 91 | Let Me Despawn | 1.26.10.3 | ✅ works | 8 player actions, 13 results identical to Paper, 0 different, 394 MiB in total |
 | 92 | LagFixer | 1.7.2 | ✅ works | 15 player actions, 39 results identical to Paper, 0 different, 441 MiB in total |
 | 93 | DH Support | 0.14.0 | ✅ works | 11 player actions, 13 results identical to Paper, 0 different, 415 MiB in total |
@@ -116,6 +116,6 @@ measured with older builds than today's.
 | 95 | ExecutableItems | 7.26.12.25 | ⬜ not tested natively yet |  |
 | 96 | BetterModel | 3.10.0-SNAPSHOT-566 | ✅ works | 10 player actions, 42 results identical to Paper, 0 different, 463 MiB in total |
 | 97 | BetterTeams | 5.1.9 | ✅ works | 17 player actions, 65 results identical to Paper, 0 different, 461 MiB in total |
-| 98 | ConditionalEvents | 4.81.1 | ⬜ not tested natively yet |  |
+| 98 | ConditionalEvents | 4.81.1 | ✅ works | 9 player actions, 25 results identical to Paper, 0 different, 402 MiB in total |
 | 99 | HuskHomes | 4.11.2-bf75bcb | ⬜ not tested natively yet |  |
-| 100 | PL-Hide | 2.0.8 | ⬜ not tested natively yet |  |
+| 100 | PL-Hide | 2.0.8 | ✅ works | 8 player actions, 15 results identical to Paper, 0 different, 413 MiB in total |
