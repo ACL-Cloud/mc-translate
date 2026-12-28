@@ -203,6 +203,11 @@ interface server {
         /// Creates or loads a world by its name, dimension, and optional custom seed.
         /// If a world with the given name already exists, it will be returned.
         create-world-with-seed: async func(name: string, dimension: dimension, seed: option<s64>) -> %world;
+        /// Opens or creates a world whose chunks this plugin makes, from the first one on. `generator_id`
+        /// is handed back with each chunk, as with `world.set-chunk-generator`. Returns an error if the
+        /// same world and dimension are already loaded.
+        @since(version = 0.2.1)
+        create-world-with-chunk-generator: async func(name: string, dimension: dimension, seed: option<s64>, generator-id: u32) -> result<%world, string>;
         /// Opens or creates a world and attaches a hybrid worldgen worker before it generates chunks.
         /// A saved world supplies its vanilla noise settings and seed. An explicit seed overrides
         /// the saved one. Returns an error if the same world and dimension are already loaded.

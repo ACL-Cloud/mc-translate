@@ -20,7 +20,6 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
-import org.mockbukkit.mockbukkit.map.MapCanvasMock;
 import org.mockbukkit.mockbukkit.map.MapViewMock;
 import org.mockbukkit.mockbukkit.util.BungeeComponentUtils;
 
@@ -29,7 +28,7 @@ abstract class NView extends CraftHumanEntity {
     protected NView(NServer server, String name, UUID id) { super(server, name, id); }
 
     protected abstract void tell(String op, Object... a);
-    private void send(byte[] packet) { Packets.send(this, packet); }
+    void send(byte[] packet) { Packets.send(this, packet); }
     private static Component old(String s) { return OldText.read(s == null ? "" : s); }
 
     // Titles
@@ -227,16 +226,7 @@ abstract class NView extends CraftHumanEntity {
     @Override public void setCompassTarget(Location l) { compass = l.clone(); send(Packets.compass(l)); }
     @Override public void sendMap(org.bukkit.map.MapView map) {
         if (!(map instanceof MapViewMock view)) return;
-        MapCanvasMock canvas = new MapCanvasMock(view);
-        for (var r : view.getRenderers()) { r.initialize(view); r.render(view, canvas, this); }
-        byte[] colors = new byte[128 * 128];
-        for (int x = 0; x < 128; x++) for (int y = 0; y < 128; y++) colors[y * 128 + x] = canvas.getPixel(x, y);
-        List<Packets.Icon> icons = new ArrayList<>();
-        for (int i = 0; i < canvas.getCursors().size(); i++) {
-            var c = canvas.getCursors().getCursor(i);
-            if (c.isVisible()) icons.add(new Packets.Icon(c.getRawType(), c.getX(), c.getY(), c.getDirection(), c.caption()));
-        }
-        send(Packets.map(view.getId(), view.getScale().getValue(), view.isLocked(), icons, 0, 0, 128, 128, colors));
+        Maps.show(this, view, true);
     }
 
     // Chat

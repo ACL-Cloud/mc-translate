@@ -605,6 +605,11 @@ a inv
 a slot 0 @4
 a slot 1 @4
 a map
+c setblock 100 101 104 stone
+c summon item_frame 100 101 103 {Facing:2b} @2
+a interact item_frame @6
+a inv
+b map
 a say /imageframe list @2
 a say /imageframe info test @2
 c give alice0 map 1

@@ -79,7 +79,7 @@ public final class Loading {
             String n = x.unit.image(name);
             if (n != null) return Class.forName(n, init, Loading.class.getClassLoader());
         }
-        return Class.forName(name, init, l);
+        return PluginLoading.present(Class.forName(name, init, l));
     }
 
     public static java.util.ResourceBundle getBundle(String name, Class<?> c) { return bundle(name, java.util.Locale.getDefault(), getClassLoader(c), null); }

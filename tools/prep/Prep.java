@@ -521,6 +521,7 @@ public final class Prep {
                 if (!p.properties.isEmpty()) { z.putNextEntry(new ZipEntry("nativehost-properties/" + p.key)); z.write(p.properties.getBytes()); }
                 // Which plugin each class belongs to, read by nativehost.Loading.
                 z.putNextEntry(new ZipEntry("nativehost-classes/" + p.key)); z.write(names.toString().getBytes());
+                z.putNextEntry(new ZipEntry("nativehost-keys/" + (n - 1))); z.write(p.key.getBytes());
             }
         }
         StringBuilder t = new StringBuilder();
@@ -540,7 +541,7 @@ public final class Prep {
                 w.print(sep + "\n{\"type\":\"" + c + "\",\"allDeclaredConstructors\":true,\"allDeclaredMethods\":true,\"allDeclaredFields\":true,\"allPublicMethods\":true}");
                 sep = ",";
             }
-            w.print("],\"resources\":[{\"glob\":\"nativehost-classes/*\"},{\"glob\":\"nativehost-made/*\"},{\"glob\":\"nativehost-files/*\"},{\"glob\":\"nativehost-properties/*\"}]}");
+            w.print("],\"resources\":[{\"glob\":\"nativehost-classes/*\"},{\"glob\":\"nativehost-keys/*\"},{\"glob\":\"nativehost-made/*\"},{\"glob\":\"nativehost-files/*\"},{\"glob\":\"nativehost-properties/*\"}]}");
         }
     }
 }

@@ -150,7 +150,7 @@ public final class PluginLoading {
             Class<?> c = compiled(name);
             if (c != null) return c;
             try {
-                return super.loadClass(name, resolve);
+                return present(super.loadClass(name, resolve));
             } catch (ClassNotFoundException e) {
                 for (Unit u : UNITS) if (u != this && (c = u.compiled(name)) != null) return c;
                 throw e;
@@ -172,6 +172,32 @@ public final class PluginLoading {
     }
 
     static final List<Unit> UNITS = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    /** Classes compiled in this program for plugins that are not on the server any more: others must not find them. */
+    private static final java.util.Set<String> ABSENT = new java.util.HashSet<>();
+
+    /** Once every plugin of the server has its unit. */
+    static void ready() throws IOException {
+        java.util.Set<String> here = new java.util.HashSet<>();
+        for (Unit u : UNITS) here.add(u.key);
+        for (int i = 0;; i++) {
+            String key = text("/nativehost-keys/" + i);
+            if (key == null) return;
+            if (here.contains(key)) continue;
+            String classes = text("/nativehost-classes/" + key);
+            if (classes != null) for (String l : classes.split("\n")) {
+                String to = l.substring(l.indexOf(' ') + 1);
+                if (!CLASS_OWNER.containsKey(to)) ABSENT.add(to);
+            }
+        }
+    }
+    private static String text(String name) throws IOException {
+        try (InputStream in = PluginLoading.class.getResourceAsStream(name)) { return in == null ? null : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8); }
+    }
+    static Class<?> present(Class<?> c) throws ClassNotFoundException {
+        if (ABSENT.contains(c.getName())) throw new ClassNotFoundException(c.getName());
+        return c;
+    }
 
     static Unit owner(Class<?> c) {
         while (c.isArray()) c = c.getComponentType();

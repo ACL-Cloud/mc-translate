@@ -50,11 +50,13 @@ public final class Main {
         route();
         for (Object w : list(hello.get(1))) server.addWorld(new org.bukkit.craftbukkit.CraftWorld(list(w)));
         NOffline.open(pluginsDir);
+        server.loadMaps();
         PlayerFile.open(server.getWorldContainer());
         Net.open();
         org.bukkit.util.permissions.DefaultPermissions.registerCorePermissions();
         Builtin.register(server);
         for (int n = 2; n < a.length; n++) PluginLoading.UNITS.add(new PluginLoading.Unit(server, new File(a[n]), pluginsDir));
+        PluginLoading.ready();
         List<PluginLoading.Unit> order = PluginLoading.order(PluginLoading.UNITS);
         Set<PluginLoading.Unit> failed = new HashSet<>();
         for (PluginLoading.Unit u : order) {
@@ -143,6 +145,7 @@ public final class Main {
         Host.server.getScheduler().performOneTick();
         // Permissions can change at any time (operators, permission plugins).
         if (ticks % 20 == 0) Net.check();
+        Maps.tick(Host.server.maps());
         if (ticks % 20 == 0 && Loader.CAPTURE != null) for (PluginLoading.Unit u : PluginLoading.UNITS) u.keep();
         if (ticks % 20 == 0) for (var p : Host.server.getOnlinePlayers()) allow((NPlayer) p);
     }
@@ -225,6 +228,7 @@ public final class Main {
     static void leave(NPlayer p) {
         NOffline.met(p, true);
         p.left();
+        Host.server.maps().values().forEach(m -> m.forget(p));
         Host.server.getPlayerList().disconnectPlayer(p);
         Host.server.unregisterEntity(p);
     }
@@ -303,6 +307,7 @@ public final class Main {
     }
 
     private static void stop() {
+        Maps.save(Host.server.maps());
         for (int n = PLUGINS.size() - 1; n >= 0; n--) {
             JavaPlugin p = PLUGINS.get(n);
             if (!p.isEnabled()) continue;

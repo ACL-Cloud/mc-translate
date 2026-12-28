@@ -1313,7 +1313,7 @@ index 0000000..88ae2ce
 +	}
 +}
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/ServerMock.java b/src/main/java/org/mockbukkit/mockbukkit/ServerMock.java
-index 3a5f94d..9cbab54 100644
+index 3a5f94d..fe10bb7 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/ServerMock.java
 +++ b/src/main/java/org/mockbukkit/mockbukkit/ServerMock.java
 @@ -113,7 +113,6 @@ import org.mockbukkit.mockbukkit.entity.OfflinePlayerMock;
@@ -1382,6 +1382,18 @@ index 3a5f94d..9cbab54 100644
  
  	private Component motd = Component.text("A Minecraft Server");
  	private static final Component NO_PERMISSION = Component.text("I'm sorry, but you do not have permission to perform this command. Please contact the server administrators if you believe that this is in error.", NamedTextColor.RED);
+@@ -232,9 +282,9 @@ public class ServerMock extends Server.Spigot implements Server
+ 	private final CommandMapMock commandMap;
+ 	private final HelpMapMock helpMap = new HelpMapMock();
+ 	private final StandardMessenger messenger = new StandardMessenger();
+-	private final Map<Integer, MapViewMock> mapViews = new HashMap<>();
++	protected final Map<Integer, MapViewMock> mapViews = new HashMap<>();
+ 	private CachedServerIconMock serverIcon = new CachedServerIconMock(null);
+-	private int nextMapId = 1;
++	protected int nextMapId = 0;
+ 
+ 	private GameMode defaultGameMode = GameMode.SURVIVAL;
+ 	private ConsoleCommandSenderMock consoleSender;
 @@ -261,6 +311,8 @@ public class ServerMock extends Server.Spigot implements Server
  		TagsMock.loadDefaultTags(this, true);
  		PaperCommandsMock.INSTANCE.newDispatcher();
@@ -17364,7 +17376,7 @@ index 0000000..604c310
 +	public ItemTagAdapterContext getAdapterContext() { return () -> new LegacyTags(new PersistentDataContainerMock()); }
 +}
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/inventory/meta/MapMetaMock.java b/src/main/java/org/mockbukkit/mockbukkit/inventory/meta/MapMetaMock.java
-index 03aaa00..1b4dfe2 100644
+index 03aaa00..cba01a2 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/inventory/meta/MapMetaMock.java
 +++ b/src/main/java/org/mockbukkit/mockbukkit/inventory/meta/MapMetaMock.java
 @@ -7,7 +7,6 @@ import org.bukkit.inventory.meta.MapMeta;
@@ -17375,7 +17387,7 @@ index 03aaa00..1b4dfe2 100644
  import org.mockbukkit.mockbukkit.inventory.SerializableMeta;
  import org.mockbukkit.mockbukkit.util.NbtParser;
  
-@@ -22,6 +21,7 @@ import java.util.Objects;
+@@ -22,13 +21,13 @@ import java.util.Objects;
  @DelegateDeserialization(SerializableMeta.class)
  public class MapMetaMock extends ItemMetaMock implements MapMeta
  {
@@ -17383,15 +17395,46 @@ index 03aaa00..1b4dfe2 100644
  
  	private static final byte SCALING_EMPTY = (byte) 0;
  	private static final byte SCALING_TRUE = (byte) 1;
-@@ -56,6 +56,7 @@ public class MapMetaMock extends ItemMetaMock implements MapMeta
+ 	private static final byte SCALING_FALSE = (byte) 2;
+ 
+ 	private Integer mapId;
+-	private @Nullable MapView mapView;
+ 	private @Nullable Color color;
+ 	private byte scaling = SCALING_EMPTY;
+ 
+@@ -55,7 +54,7 @@ public class MapMetaMock extends ItemMetaMock implements MapMeta
+ 			{
  				this.mapId = mapMeta.getMapId();
  			}
- 			this.mapView = mapMeta.getMapView();
+-			this.mapView = mapMeta.getMapView();
 +			locationName = mapMeta.getLocationName();
  			this.color = mapMeta.getColor();
  			if (mapMeta instanceof MapMetaMock metaMock)
  			{
-@@ -130,22 +131,19 @@ public class MapMetaMock extends ItemMetaMock implements MapMeta
+@@ -100,19 +99,19 @@ public class MapMetaMock extends ItemMetaMock implements MapMeta
+ 	@Override
+ 	public boolean hasMapView()
+ 	{
+-		return this.mapView != null;
++		return this.mapId != null;
+ 	}
+ 
+ 	@Override
+ 	public @Nullable MapView getMapView()
+ 	{
+-		return mapView;
++		return this.mapId == null ? null : org.bukkit.Bukkit.getMap(this.mapId);
+ 	}
+ 
+ 	@Override
+ 	public void setMapView(MapView map)
+ 	{
+-		this.mapView = map;
++		this.mapId = map == null ? null : map.getId();
+ 	}
+ 
+ 	@Override
+@@ -130,22 +129,19 @@ public class MapMetaMock extends ItemMetaMock implements MapMeta
  	@Override
  	public boolean hasLocationName()
  	{
@@ -17417,6 +17460,43 @@ index 03aaa00..1b4dfe2 100644
  	}
  
  	@Override
+@@ -173,7 +169,6 @@ public class MapMetaMock extends ItemMetaMock implements MapMeta
+ 		int result = super.hashCode();
+ 		result = prime * result + ((color == null) ? 0 : color.hashCode());
+ 		result = prime * result + ((mapId == null) ? 0 : mapId.hashCode());
+-		result = prime * result + ((mapView == null) ? 0 : mapView.hashCode());
+ 		result = prime * result + (scaling);
+ 		return result;
+ 	}
+@@ -186,8 +181,7 @@ public class MapMetaMock extends ItemMetaMock implements MapMeta
+ 			return false;
+ 		}
+ 		if (!super.equals(obj) ||
+-				((this.hasMapId() || meta.hasMapId()) && !Objects.equals(this.mapId, meta.getMapId())) ||
+-				!Objects.equals(this.mapView, meta.getMapView()) ||
++				!Objects.equals(this.mapId, meta.hasMapId() ? meta.getMapId() : null) ||
+ 				!Objects.equals(this.color, meta.getColor()))
+ 		{
+ 			return false;
+@@ -217,7 +211,6 @@ public class MapMetaMock extends ItemMetaMock implements MapMeta
+ 		MapMetaMock serialMock = new MapMetaMock();
+ 		serialMock.deserializeInternal(args);
+ 		serialMock.mapId = NbtParser.parseInteger(args.get("map-id"));
+-		serialMock.mapView = (MapView) args.get("map-view");
+ 		if (args.containsKey("color"))
+ 		{
+ 			serialMock.color = Color.fromARGB((int) args.get("color"));
+@@ -240,10 +233,6 @@ public class MapMetaMock extends ItemMetaMock implements MapMeta
+ 		{
+ 			serialized.put("map-id", this.mapId);
+ 		}
+-		if (this.mapView != null)
+-		{
+-			serialized.put("map-view", this.mapView);
+-		}
+ 		if (this.color != null)
+ 		{
+ 			serialized.put("color", this.color.asARGB());
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/inventory/meta/MusicInstrumentMetaMock.java b/src/main/java/org/mockbukkit/mockbukkit/inventory/meta/MusicInstrumentMetaMock.java
 index 6698b7b..8e04f83 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/inventory/meta/MusicInstrumentMetaMock.java
@@ -17867,7 +17947,7 @@ index 7d7ce06..295e411 100644
  
  }
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/map/MapViewMock.java b/src/main/java/org/mockbukkit/mockbukkit/map/MapViewMock.java
-index 0d12443..5f03fc9 100644
+index 0d12443..599ef56 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/map/MapViewMock.java
 +++ b/src/main/java/org/mockbukkit/mockbukkit/map/MapViewMock.java
 @@ -8,7 +8,6 @@ import org.jetbrains.annotations.NotNull;
@@ -17921,7 +18001,52 @@ index 0d12443..5f03fc9 100644
  	}
  
  	@Override
-@@ -176,29 +173,25 @@ public class MapViewMock implements MapView
+@@ -167,38 +164,69 @@ public class MapViewMock implements MapView
+ 			{
+ 				renderer.render(this, canvas, player);
+ 			}
+-			catch (Throwable ignored)
++			catch (Throwable e)
+ 			{
++				org.bukkit.Bukkit.getLogger().log(java.util.logging.Level.SEVERE, "Could not render map using renderer " + renderer.getClass().getName(), e);
+ 			}
+ 		}
+ 	}
+ 
++	/** What the renderers draw for a player, one over the other: 128 lines of 128 colours. */
++	public byte[] draw(@NotNull PlayerMock player, @NotNull org.bukkit.map.MapCursorCollection cursors)
++	{
++		render(player);
++		byte[] colors = new byte[128 * 128];
++		for (MapRenderer renderer : this.renderers)
++		{
++			MapCanvasMock canvas = this.canvases.get(renderer).get(renderer.isContextual() ? player : null);
++			for (int x = 0; x < 128; x++)
++			{
++				for (int y = 0; y < 128; y++)
++				{
++					// These few numbers are not colours: nothing was drawn there.
++					byte c = canvas.getPixel(x, y);
++					if (c >= 0 || c <= -9)
++					{
++						colors[y * 128 + x] = c;
++					}
++				}
++			}
++			for (int i = 0; i < canvas.getCursors().size(); i++)
++			{
++				cursors.addCursor(canvas.getCursors().getCursor(i));
++			}
++		}
++		return colors;
++	}
++
++	/** Drops what was drawn for a player who left. */
++	public void forget(@NotNull PlayerMock player)
++	{
++		this.canvases.values().forEach(m -> m.remove(player));
++	}
++
  	@Override
  	public boolean isTrackingPosition()
  	{

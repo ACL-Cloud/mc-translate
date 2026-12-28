@@ -90,6 +90,7 @@ def lines(d):
             # One message of several lines or several messages: the same on the screen.
             got = teams(got)
             if 'fastasyncworldedit' in d: got = [l for l in got if not re.search(r'elapsed \(history: 0 changed', re.sub(r'\^\[\[[\d;]*m', '', l))] # how long a copy took, told when it took more than a moment
+            if 'imageframe' in d: got = [l for l in got if not re.search(r'is being processed\.*$', re.sub(r'\^\[\[[\d;]*m', '', l))] # dots that move while a picture is prepared
             if 'multiverse-portals' in d: got = [l for l in got if not l.startswith(('GOTO', 'MINE done'))] # where the robot was when it stopped walking, before or after the portal took it, and what it thinks of the block it clicked: its place is asked next, and the block is replaced next, which the server answers only when it was still there
             if 'betterrtp' in d: got = [re.sub(r'(Queue Available(?:\^\[[\d;]*m)*: )\d+', r'\1N', re.sub(r'(?:\b|(?<=\dm))x=-?\d+ y=-?\d+ z=-?\d+', 'x=N y=N z=N', l)) for l in got] # places drawn at random, and how many it has found so far
             if 'coreprotect' in d: got = [re.sub(r'\d+ items? in queue', 'N items in queue', re.sub(r'\d+\.\d+/m ago', 'N/m ago', re.sub(r'\(x-?\d\d?/y1[01]\d/z-?\d\d?/world\)', 'SPAWN', l))) for l in got] # joined at a random place around the first point

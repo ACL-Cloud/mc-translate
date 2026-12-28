@@ -32,10 +32,13 @@ pub fn create(a: &[V]) -> R {
     let fresh = !dir.exists();
     if dir.components().any(|c| !matches!(c, std::path::Component::Normal(_))) { return Err(format!("invalid world name {name}")); }
     prepare(&dir, &dir.join(inner), a[3].bytes()).map_err(|e| format!("{}: {e}", dir.display()))?;
-    let w = server()?.create_world_with_seed(&folder, dimension, Some(a[2].int()));
+    // A world of a plugin has its generator before its first chunk, those around the spawn being made at once.
+    let own = a.get(4).filter(|g| !g.is_null()).and_then(|g| server().ok()?.create_world_with_chunk_generator(&folder, dimension, Some(a[2].int()), g.int() as u32).ok());
+    let had = own.is_some();
+    let w = match own { Some(w) => w, None => server()?.create_world_with_seed(&folder, dimension, Some(a[2].int())) };
     if !world_name(&w).eq_ignore_ascii_case(name) { return Err(format!("the server answered with world {} for {name}", world_name(&w))); }
     let mut row = row(&w);
-    if let V::List(l) = &mut row { l[0] = name.into(); l.push(fresh.into()); }
+    if let V::List(l) = &mut row { l[0] = name.into(); l.push(fresh.into()); l.push(had.into()); }
     Ok(row)
 }
 

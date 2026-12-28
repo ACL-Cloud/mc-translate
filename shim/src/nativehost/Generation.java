@@ -19,14 +19,26 @@ final class Generation {
     private record Pending(NWorld world,int x,int z) {}
     private static final Set<Pending> pending = ConcurrentHashMap.newKeySet();
 
-    static void attach(NWorld w, ChunkGenerator g, BiomeProvider provider, boolean fresh) {
+    /** Worlds the server is opening: it may ask for their first chunks before we have them. */
+    private static final Map<Integer,CompletableFuture<NWorld>> coming = new ConcurrentHashMap<>();
+    static int reserve() {
+        int id=ids.incrementAndGet();
+        coming.put(id,new CompletableFuture<>());
+        return id;
+    }
+
+    static void attach(NWorld w, ChunkGenerator g, BiomeProvider provider, boolean fresh) { attach(w,g,provider,fresh,null,false); }
+    /** `had`: the server knows already that `reserved` makes this world. */
+    static void attach(NWorld w, ChunkGenerator g, BiomeProvider provider, boolean fresh, Integer reserved, boolean had) {
         if(g==null || w.generator!=null) return;
         w.provider=provider!=null ? provider : g.getDefaultBiomeProvider(w);
         w.getPopulators().addAll(g.getDefaultPopulators(w));
         w.generator=g;
-        int id=ids.incrementAndGet();
+        int id=reserved!=null ? reserved : ids.incrementAndGet();
         worlds.put(id,w);
-        w.installGenerator(id);
+        var waiting=coming.remove(id);
+        if(waiting!=null) waiting.complete(w);
+        if(!had) w.installGenerator(id);
         if(fresh) {
             Location fixed=g.getFixedSpawnLocation(w,new Random(w.getSeed()));
             if(fixed!=null) w.setSpawnLocation(fixed);
@@ -40,11 +52,14 @@ final class Generation {
 
     static CompletableFuture<Object> request(int parent,int id,int x,int z,long millis) {
         var result=new CompletableFuture<Object>();
-        NWorld w=worlds.get(id);
-        if(w==null) return CompletableFuture.completedFuture(null);
+        var opening=coming.get(id);
+        NWorld known=worlds.get(id);
+        if(known==null && opening==null) return CompletableFuture.completedFuture(null);
         FutureTask<Void> task=new FutureTask<>(() -> {
             Rpc.ANSWERING.set(parent);
+            NWorld w=known;
             try {
+                if(w==null) w=opening.get(millis,TimeUnit.MILLISECONDS);
                 Object answer=generate(w,x,z);
                 if(w.getPopulators().stream().anyMatch(Generation::legacy) && worlds.get(id)==w) {
                     Pending key=new Pending(w,x,z);
@@ -52,7 +67,7 @@ final class Generation {
                     if(!result.complete(answer)) pending.remove(key);
                 } else result.complete(answer);
             } catch(Throwable t) {
-                if(result.complete(null)) Main.log.log(Level.SEVERE,"Generating "+w.getName()+" "+x+","+z,t);
+                if(result.complete(null)) Main.log.log(Level.SEVERE,"Generating "+(w==null ? "a world" : w.getName())+" "+x+","+z,t);
             } finally { Rpc.ANSWERING.remove(); }
             return null;
         });
@@ -60,7 +75,7 @@ final class Generation {
             if(result.complete(null)) {
                 task.cancel(true);
                 workers.remove(task);
-                Main.log.severe("Generation timed out for "+w.getName()+" "+x+","+z);
+                Main.log.severe("Generation timed out for "+(known==null ? "a new world" : known.getName())+" "+x+","+z);
             }
         },millis,TimeUnit.MILLISECONDS);
         result.whenComplete((v,e) -> deadline.cancel(false));

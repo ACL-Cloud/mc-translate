@@ -4,6 +4,7 @@ import static nativehost.Convert.*;
 
 import java.io.File;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.logging.Logger;
 import net.kyori.adventure.text.Component;
@@ -24,6 +25,10 @@ public class NServer extends ServerMock {
     private final int max, port, view, sim;
     private final boolean online;
     private final File container = new File(".");
+
+    /** Maps of plugins, by number. */
+    Map<Integer, org.mockbukkit.mockbukkit.map.MapViewMock> maps() { return mapViews; }
+    void loadMaps() { nextMapId = Maps.load(mapViews); }
 
     /** brand version, game version, max players, port, view distance, simulation distance, online mode. */
     protected NServer(List<Object> d) {
@@ -60,14 +65,15 @@ public class NServer extends ServerMock {
         }
         boolean flat = c.type() == org.bukkit.WorldType.FLAT;
         byte[] settings = c.generator() != null || flat ? FlatWorld.settings(c, c.generator() != null) : null;
-        var row = Convert.list(Host.call("s.world", c.name(), c.environment().name(), c.seed(), settings));
+        Integer generator = c.generator() == null ? null : Generation.reserve();
+        var row = Convert.list(Host.call("s.world", c.name(), c.environment().name(), c.seed(), settings, generator));
         NWorld w = new org.bukkit.craftbukkit.CraftWorld(row);
         w.type = c.type();
         w.structures = c.generateStructures();
         addWorld(w);
         // The game puts people on the ground of a flat world, wherever it is.
         if (flat && c.generator() == null && b(row.get(6))) w.setSpawnLocation(0, w.getHighestBlockYAt(0, 0) + 1, 0);
-        Generation.attach(w,c.generator(),c.biomeProvider(),b(row.get(6)));
+        Generation.attach(w,c.generator(),c.biomeProvider(),b(row.get(6)),generator,b(row.get(7)));
         Events.fire(new org.bukkit.event.world.WorldInitEvent(w));
         Events.fire(new org.bukkit.event.world.WorldLoadEvent(w));
         return w;

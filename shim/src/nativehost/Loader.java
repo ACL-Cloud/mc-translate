@@ -60,13 +60,13 @@ public class Loader extends URLClassLoader {
         Class<?> c = unit == null ? null : unit.compiled(name);
         if (c != null) return c;
         // The copy of the server is the one that was compiled, also for loaders that look at their own jars first.
-        if (Loader.class.getResource("/" + name.replace('.', '/') + ".class") != null || CAPTURE == null) return Class.forName(name, false, Loader.class.getClassLoader());
+        if (Loader.class.getResource("/" + name.replace('.', '/') + ".class") != null || CAPTURE == null) return PluginLoading.present(Class.forName(name, false, Loader.class.getClassLoader()));
         return super.findClass(name);
     }
 
     @Override protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
         Class<?> c = unit == null ? null : unit.compiled(name);
-        return c != null ? c : super.loadClass(name, resolve);
+        return c != null ? c : PluginLoading.present(super.loadClass(name, resolve));
     }
 
     boolean holds(String name) { return super.findResource(name.replace('.', '/') + ".class") != null; }
