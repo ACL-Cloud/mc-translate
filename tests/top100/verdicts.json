@@ -205,9 +205,9 @@
   "Essai plus complet à faire."
  ],
  "protocollib": [
-  "partiel",
-  "Charge en natif et répond à ses commandes comme sur Paper, mais c'est une bibliothèque : aucun plugin qui s'en sert n'a encore réussi son essai natif avec ce fichier.",
-  "Essai plus complet à faire."
+  "passe",
+  "Programme natif, 28/12 07:21 UTC : 10 actions de robots, 25 résultats identiques à Paper, 0 différence, 485 Mio au total. Essai de InteractiveChat (objets et inventaires cliquables dans le chat), qui passe par cette bibliothèque avec ce fichier.",
+  ""
  ],
  "essentialsxchat": [
   "passe",
@@ -337,6 +337,11 @@
  "economyshopgui": [
   "passe",
   "Programme natif, 28/12 07:19 UTC : 10 actions de robots, 25 résultats identiques à Paper, 0 différence, 484 Mio au total.",
+  ""
+ ],
+ "interactivechat": [
+  "passe",
+  "Programme natif, 28/12 07:21 UTC : 10 actions de robots, 25 résultats identiques à Paper, 0 différence, 485 Mio au total.",
   ""
  ]
 }
