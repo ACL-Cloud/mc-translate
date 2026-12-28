@@ -51,15 +51,19 @@ final class NInventory extends PlayerInventoryMock {
         }
     }
 
+    // After the hands come the places for what a mount wears, which stay empty: plugins count on them.
+    private static final int SIZE = 43;
+    @Override public int getSize() { return player == null ? super.getSize() : SIZE; }
     @Override public ItemStack getItem(int slot) { return player == null || slot < 0 || slot >= 41 ? null : give(slot, item(Host.call("i.get", id(), slot))); }
     @Override public void setItem(int slot, ItemStack s) {
         if (player == null) { super.setItem(slot, s); return; }
+        if (slot >= 41 && slot < SIZE) return;
         synchronized (DIRTY) { given.removeIf(g -> g.slot == slot && g.live != s); }
         Host.call("i.set", id(), slot, item(s));
     }
     @Override public ItemStack[] getContents() {
         if (player == null) return super.getContents();
-        ItemStack[] out = new ItemStack[41];
+        ItemStack[] out = new ItemStack[SIZE];
         List<Object> all = list(Host.call("i.all", id()));
         for (int n = 0; n < out.length && n < all.size(); n++) out[n] = give(n, item(all.get(n)));
         return out;
