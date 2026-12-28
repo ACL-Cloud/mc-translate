@@ -244,6 +244,7 @@ pub fn exec(op: &str, a: &[V]) -> R {
         "s.mspt" => return Ok(server()?.get_mspt().into()),
         "s.motd" => return Ok(server()?.get_motd().into()),
         "s.whitelist" => return Ok(server()?.has_whitelist().into()),
+        "s.exec" if a.len() > 2 => return Ok(V::List(server()?.execute_command_as(arg(1).str(), arg(0).str()).iter().map(|t| t.to_json().into()).collect())),
         "s.exec" => {
             let sender = if arg(0).is_null() {
                 CommandSender::Console

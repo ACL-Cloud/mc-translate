@@ -24,7 +24,7 @@ def fresh():
     with lock: ids += 1; return str(ids)
 def message(where, author, d):
     m = {'id': fresh(), 'channel_id': where, 'author': author, 'content': d.get('content') or '', 'timestamp': NOW, 'edited_timestamp': None, 'tts': False, 'mention_everyone': False, 'mentions': [], 'mention_roles': [], 'attachments': [],
-         'embeds': d.get('embeds') or ([d['embed']] if d.get('embed') else []), 'pinned': False, 'type': 0, 'components': [], 'reactions': [], 'nonce': d.get('nonce')}
+         'embeds': [{'type': 'rich'} | e for e in d.get('embeds') or ([d['embed']] if d.get('embed') else [])], 'pinned': False, 'type': 0, 'components': [], 'reactions': [], 'nonce': d.get('nonce')}
     if where == CHANNEL: m.update(guild_id=GUILD, member={k: v for k, v in member(author, [OWNER]).items() if k != 'user'})
     return m
 def tell(kind, data):

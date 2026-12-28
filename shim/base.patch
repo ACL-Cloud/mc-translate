@@ -2095,6 +2095,50 @@ index 0000000..9ccadda
 +	public double getMaxSize() { return 59999968; }
 +	public double getMaxCenterCoordinate() { return 29999984; }
 +}
+diff --git a/src/main/java/org/mockbukkit/mockbukkit/adventure/LegacyComponentSerializerProviderImpl.java b/src/main/java/org/mockbukkit/mockbukkit/adventure/LegacyComponentSerializerProviderImpl.java
+index 681f263..a56e384 100644
+--- a/src/main/java/org/mockbukkit/mockbukkit/adventure/LegacyComponentSerializerProviderImpl.java
++++ b/src/main/java/org/mockbukkit/mockbukkit/adventure/LegacyComponentSerializerProviderImpl.java
+@@ -17,6 +17,7 @@ public class LegacyComponentSerializerProviderImpl implements LegacyComponentSer
+ 	{
+ 		return LegacyComponentSerializer.builder()
+ 				.character(LegacyComponentSerializer.AMPERSAND_CHAR)
++				.flattener(PlainTextComponentProviderImpl.BASIC_COMPONENT_FLATTENER)
+ 				.hexColors()
+ 				.useUnusualXRepeatedCharacterHexFormat()
+ 				.build();
+@@ -27,6 +28,7 @@ public class LegacyComponentSerializerProviderImpl implements LegacyComponentSer
+ 	{
+ 		return LegacyComponentSerializer.builder()
+ 				.character(LegacyComponentSerializer.SECTION_CHAR)
++				.flattener(PlainTextComponentProviderImpl.BASIC_COMPONENT_FLATTENER)
+ 				.hexColors()
+ 				.useUnusualXRepeatedCharacterHexFormat()
+ 				.build();
+@@ -35,9 +37,7 @@ public class LegacyComponentSerializerProviderImpl implements LegacyComponentSer
+ 	@Override
+ 	public @NotNull Consumer<LegacyComponentSerializer.Builder> legacy()
+ 	{
+-		return builder ->
+-		{
+-		};
++		return builder -> builder.flattener(PlainTextComponentProviderImpl.BASIC_COMPONENT_FLATTENER);
+ 	}
+ 
+ }
+diff --git a/src/main/java/org/mockbukkit/mockbukkit/adventure/PlainTextComponentProviderImpl.java b/src/main/java/org/mockbukkit/mockbukkit/adventure/PlainTextComponentProviderImpl.java
+index 8124be9..e4cf776 100644
+--- a/src/main/java/org/mockbukkit/mockbukkit/adventure/PlainTextComponentProviderImpl.java
++++ b/src/main/java/org/mockbukkit/mockbukkit/adventure/PlainTextComponentProviderImpl.java
+@@ -22,7 +22,7 @@ public class PlainTextComponentProviderImpl implements PlainTextComponentSeriali
+ 
+ 	private static final Pattern LOCALIZATION_PATTERN = Pattern.compile("%(?:(\\d+)\\$)?s");
+ 
+-	private static final ComponentFlattener BASIC_COMPONENT_FLATTENER = ComponentFlattener.basic().toBuilder()
++	static final ComponentFlattener BASIC_COMPONENT_FLATTENER = ComponentFlattener.basic().toBuilder()
+ 			.complexMapper(TranslatableComponent.class, PlainTextComponentProviderImpl::processTranslatable).build();
+ 
+ 	@Override
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/block/BlockMock.java b/src/main/java/org/mockbukkit/mockbukkit/block/BlockMock.java
 index d4e427b..8fb859f 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/block/BlockMock.java

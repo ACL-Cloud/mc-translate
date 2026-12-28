@@ -197,6 +197,10 @@ interface server {
         /// Checks if a world exists by name or dimension.
         has-world: func(name: string) -> bool;
         execute-command: async func(command: string, sender: command-sender);
+        /// Runs a command with the rights of the console, under another name. Returns what it answers,
+        /// which is shown nowhere else.
+        @since(version = 0.2.1)
+        execute-command-as: async func(command: string, name: string) -> list<text-component>;
         /// Creates or loads a world by its name and dimension.
         /// If a world with the given name already exists, it will be returned.
         create-world: async func(name: string, dimension: dimension) -> %world;

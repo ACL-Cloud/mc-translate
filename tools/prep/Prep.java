@@ -23,6 +23,17 @@ public final class Prep {
     static final Map<String, Set<String>> missing = new TreeMap<>();
     static final String L = "nativehost/Loading";
 
+    /** Classes this one names as a value, and whether it makes arrays of classes known at run time. */
+    private static void literals(byte[] b, Set<String> to, boolean[] arrays) {
+        new ClassReader(b).accept(new ClassVisitor(Opcodes.ASM9) {
+            @Override public MethodVisitor visitMethod(int access, String name, String desc, String signature, String[] exceptions) {
+                return new MethodVisitor(Opcodes.ASM9) {
+                    @Override public void visitLdcInsn(Object o) { if (o instanceof Type t && t.getSort() == Type.OBJECT) to.add(t.getInternalName()); }
+                    @Override public void visitMethodInsn(int op, String owner, String n, String d, boolean itf) { if (owner.equals("java/lang/reflect/Array") && n.equals("newInstance")) arrays[0] = true; }
+                };
+            }
+        }, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+    }
     static final class Plugin { String name, key, properties; ByteArrayOutputStream files = new ByteArrayOutputStream(); String[] presents; Map<String, String> views = new HashMap<>(); Set<String> made = new HashSet<>(); Map<String, String> sums = new TreeMap<>(); Map<String, byte[]> classes = new TreeMap<>(); Map<String, byte[]> services = new TreeMap<>(); Map<String, String> renamed = new HashMap<>(); }
 
     static Info info(byte[] raw) {
@@ -485,12 +496,14 @@ public final class Prep {
             all.add(p);
         }
         // Who already wrote a class: identical copies are written once.
-        Set<String> written = new HashSet<>(), instantiable = new HashSet<>(), views = new HashSet<>();
+        Set<String> written = new HashSet<>(), instantiable = new HashSet<>(), views = new HashSet<>(), arrays = new TreeSet<>();
         // Packages with native methods: their C side looks up classes, fields and methods by name, there and below.
         Set<String> jni = new HashSet<>();
         int n = 0;
         for (Plugin p : all) {
             StringBuilder names = new StringBuilder();
+            Set<String> told = new HashSet<>();
+            boolean[] lists = {false};
             try (ZipOutputStream z = new ZipOutputStream(new BufferedOutputStream(Files.newOutputStream(out.resolve("p" + n++ + ".jar"))))) {
                 z.setLevel(1);
                 for (var e : p.classes.entrySet()) {
@@ -502,6 +515,7 @@ public final class Prep {
                     if ((new ClassReader(b).getAccess() & 0x600) == 0) instantiable.add(c);
                     // NBT-API makes the body of these interfaces, and calls their own methods.
                     if (Arrays.stream(new ClassReader(b).getInterfaces()).anyMatch(x -> x.endsWith("/wrapper/NBTProxy"))) views.add(c);
+                    literals(b, told, lists);
                     if (!jni.contains(pack(c))) new ClassReader(b).accept(new ClassVisitor(Opcodes.ASM9) {
                         @Override public MethodVisitor visitMethod(int access, String name, String desc, String signature, String[] exceptions) {
                             if ((access & Opcodes.ACC_NATIVE) != 0) jni.add(pack(c));
@@ -519,6 +533,8 @@ public final class Prep {
                 for (var e : p.sums.entrySet()) { z.putNextEntry(new ZipEntry("nativehost-made/" + e.getKey())); z.write(p.renamed.getOrDefault(e.getValue(), e.getValue()).replace('/', '.').getBytes()); }
                 if (p.files.size() > 0) { z.putNextEntry(new ZipEntry("nativehost-files/" + p.key)); z.write(p.files.toByteArray()); }
                 if (!p.properties.isEmpty()) { z.putNextEntry(new ZipEntry("nativehost-properties/" + p.key)); z.write(p.properties.getBytes()); }
+                // It makes lists of a class it is given: any it names may be the one.
+                if (lists[0]) arrays.addAll(told);
                 // Which plugin each class belongs to, read by nativehost.Loading.
                 z.putNextEntry(new ZipEntry("nativehost-classes/" + p.key)); z.write(names.toString().getBytes());
                 z.putNextEntry(new ZipEntry("nativehost-keys/" + (n - 1))); z.write(p.key.getBytes());
@@ -537,6 +553,7 @@ public final class Prep {
                 sep = ",";
             }
             for (String c : views) w.print(",\n{\"type\":{\"proxy\":[\"" + c.replace('/', '.') + "\"]},\"methods\":[{\"name\":\"proxyClassLookup\",\"parameterTypes\":[\"java.lang.invoke.MethodHandles$Lookup\"]}]}");
+            for (String c : arrays) { w.print(sep + "\n{\"type\":\"" + c.replace('/', '.') + "[]\"}"); sep = ","; }
             for (String c : named) {
                 w.print(sep + "\n{\"type\":\"" + c + "\",\"allDeclaredConstructors\":true,\"allDeclaredMethods\":true,\"allDeclaredFields\":true,\"allPublicMethods\":true}");
                 sep = ",";
