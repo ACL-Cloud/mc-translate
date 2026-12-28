@@ -830,10 +830,27 @@ a say /shopkeeper admin villager @3
 a say /shopkeeper list @2
 a ents
 a sneak 1
-a interact villager @2
+c give alice0 emerald 5
+c give alice0 diamond 2
+c give bob0 emerald 12
+a interact villager @3
+a menu
+a click l 72 @1
+a click l 18 @1
+a click l 72 @1
+a click l 73 @1
+a click l 0 @1
+a click l 73 @1
 a menu
 a sneak 0
-a close
+a close @2
+b interact villager @3
+b menu
+b trade 0 @2
+b click s 2 @2
+b close
+b inv
+c clear alice0
 a say /shopkeeper give 1
 a inv
 a say /shopkeeper giveCurrency
@@ -916,6 +933,12 @@ b say /kill @3
 c kill bob0 @3
 b release @3
 a ents
+c tp bob0 101 100 100 -90 0 @3
+b interact armorstand @3
+b menu
+b click s 0 @2
+b close
+b inv
 a say /axgraves list
 a say /axgraves reload @2
 a say /axgraves tp @2''',
@@ -1136,6 +1159,12 @@ b say /graves @2
 b menu
 b close
 a ents
+c tp bob0 101 100 100 -90 0 @3
+b use 103 100 100 @3
+b menu
+b click s 0 @2
+b close
+b inv
 a say /graves cleanup
 a say /graves help''',
 'gravesx': '''c give bob0 diamond 5
@@ -1145,6 +1174,12 @@ b say /graves @2
 b menu
 b close
 a ents
+c tp bob0 101 100 100 -90 0 @3
+b use 103 100 100 @3
+b menu
+b click s 0 @2
+b close
+b inv
 a say /gravesx help
 a say /gravesx reload @2''',
 'ultimateautorestart': '''a say /uar
