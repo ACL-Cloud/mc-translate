@@ -1437,6 +1437,7 @@ b say /help''',
 CASES = {k: ARENA + '\n' + v for k, v in CASES.items()}
 # The ground is made before anybody goes there: the robot falls until then, Grim reports it and AuraSkills counts the fall. The ground is made before it goes there.
 for k in ('grim', 'auraskills', 'huskhomes'): CASES[k] = CASES[k].replace('c tp alice0 100 102 100', 'c forceload add 84 84 122 122 @20', 1)
+CASES['huskhomes'] = CASES['huskhomes'].replace('c tp alice0 100 100 100 0 0', 'c tp alice0 100 100 100', 1).replace('c tp bob0 103 100 100 90 0', 'c tp bob0 103 100 100', 1) # its own /tp wants the world after the angles
 WHO = {'a': 'alice', 'b': 'bob', 'c': 'console', 'o': 'old340', 'p': 'old47', 'g': 'bedrock'}
 
 def steps(text):
