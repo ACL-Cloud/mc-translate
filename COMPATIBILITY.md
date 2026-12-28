@@ -5,8 +5,8 @@ The 100 most used Bukkit/Spigot/Paper plugins, listed on 26 December 2026 and ne
 
 | Status | Plugins | Share of installs |
 |---|---|---|
-| ✅ works | 78 | 92.2 % |
-| 🟡 partial | 4 | 2.9 % |
+| ✅ works | 80 | 93.3 % |
+| 🟡 partial | 2 | 1.8 % |
 | ❌ no | 5 | 1.3 % |
 | ⬜ not tested natively yet | 13 | 3.6 % |
 
@@ -56,14 +56,14 @@ measured with older builds than today's.
 | 35 | InvseePlusPlus | v0.31.25 | ✅ works | 10 player actions, 11 results identical to Paper, 0 different, 417 MiB in total |
 | 36 | VaultUnlocked | 2.21.1 | ✅ works | 10 player actions, 19 results identical to Paper, 0 different, 427 MiB in total |
 | 37 | MythicMobs | 5.14.0 | ✅ works | 14 player actions, 41 results identical to Paper, 0 different, 507 MiB in total |
-| 38 | ImageFrame | 2026.1.7 | 🟡 partial | Same as Paper in development. The native program has to be built again. |
+| 38 | ImageFrame | 2026.1.7 | ✅ works | 21 player actions, 29 results identical to Paper, 0 different, 425 MiB in total |
 | 39 | ajLeaderboards | 2.11.0 | ✅ works | 23 player actions, 52 results identical to Paper, 0 different, 438 MiB in total |
 | 40 | Multiverse-Inventories | 5.3.7 | ✅ works | 13 player actions, 22 results identical to Paper, 0 different, 488 MiB in total |
 | 41 | GriefPrevention-legacy | 16.18.8 | ✅ works | 20 player actions, 17 results identical to Paper, 0 different, 481 MiB in total |
 | 42 | ItemEdit by Emanon | 4.0.2 | ✅ works | 22 player actions, 28 results identical to Paper, 0 different, 472 MiB in total |
 | 43 | Instantrestock | 2.6.8 | ✅ works | 17 player actions, 9 results identical to Paper, 0 different, 401 MiB in total |
 | 44 | SkBee | 3.26.0 | ✅ works | 11 player actions, 57 results identical to Paper, 0 different, 444 MiB in total |
-| 45 | Multiverse-Portals | 5.3.0 | 🟡 partial | Portals work. One difference left in the native program, to be built again. |
+| 45 | Multiverse-Portals | 5.3.0 | ✅ works | 20 player actions, 24 results identical to Paper, 0 different, 468 MiB in total |
 | 46 | VoidGen | 2.4.0 | 🟡 partial | Same as Paper in development, with a real empty world. The native program has to be built again. |
 | 47 | ClickVillagers | paper-1.6.4 | ⬜ not tested natively yet |  |
 | 48 | InventoryRollbackPlus | 1.8.6 | ✅ works | 14 player actions, 31 results identical to Paper, 0 different, 429 MiB in total |
