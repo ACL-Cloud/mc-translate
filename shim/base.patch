@@ -8832,7 +8832,7 @@ index b6f80fb..38a595e 100644
  
  }
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/entity/HumanEntityMock.java b/src/main/java/org/mockbukkit/mockbukkit/entity/HumanEntityMock.java
-index 24928a4..547c95c 100644
+index 24928a4..6ce842e 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/entity/HumanEntityMock.java
 +++ b/src/main/java/org/mockbukkit/mockbukkit/entity/HumanEntityMock.java
 @@ -28,7 +28,6 @@ import org.jetbrains.annotations.NotNull;
@@ -8888,7 +8888,27 @@ index 24928a4..547c95c 100644
  	}
  
  	@Override
-@@ -223,8 +245,11 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
+@@ -173,6 +195,10 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
+ 		{
+ 			return;
+ 		}
++		if (inventory.getTopInventory() instanceof InventoryMock inventoryMock)
++		{
++			inventoryMock.addViewers(this);
++		}
+ 		this.inventoryView = inventory;
+ 	}
+ 
+@@ -183,7 +209,7 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
+ 		Preconditions.checkNotNull(inventory, "Inventory cannot be null");
+ 		InventoryView prev = this.inventoryView;
+ 		closeInventory();
+-		InventoryView newView = new PlayerInventoryViewMock(this, inventory);
++		InventoryView newView = PlayerInventoryViewMock.of(this, inventory);
+ 		if (new InventoryOpenEvent(newView).callEvent())
+ 		{
+ 			if (inventory instanceof InventoryMock inventoryMock)
+@@ -223,8 +249,11 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
  	@Override
  	public @Nullable Firework fireworkBoost(@NotNull ItemStack fireworkItemStack)
  	{
@@ -8902,7 +8922,7 @@ index 24928a4..547c95c 100644
  	}
  
  	@Override
-@@ -248,8 +273,7 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
+@@ -248,8 +277,7 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
  	@Override
  	public boolean setWindowProperty(@NotNull InventoryView.Property prop, int value)
  	{
@@ -8912,7 +8932,7 @@ index 24928a4..547c95c 100644
  	}
  
  	@Override
-@@ -267,15 +291,13 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
+@@ -267,15 +295,13 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
  	@Override
  	public InventoryView openWorkbench(Location location, boolean force)
  	{
@@ -8930,7 +8950,7 @@ index 24928a4..547c95c 100644
  	}
  
  	@Override
-@@ -288,50 +310,55 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
+@@ -288,50 +314,55 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
  	@Override
  	public InventoryView openMerchant(@NotNull Merchant merchant, boolean force)
  	{
@@ -9000,7 +9020,7 @@ index 24928a4..547c95c 100644
  	}
  
  	@Override
-@@ -378,7 +405,7 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
+@@ -378,7 +409,7 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
  	{
  		Preconditions.checkArgument(itemStack != null, "ItemStack cannot be null");
  
@@ -9009,7 +9029,7 @@ index 24928a4..547c95c 100644
  		Integer cooldown = this.cooldowns.get(material);
  		return cooldown != null && cooldown > 0;
  	}
-@@ -388,7 +415,7 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
+@@ -388,7 +419,7 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
  	{
  		Preconditions.checkArgument(itemStack != null, "ItemStack cannot be null");
  
@@ -9018,7 +9038,7 @@ index 24928a4..547c95c 100644
  		return this.cooldowns.getOrDefault(material, 0);
  	}
  
-@@ -398,7 +425,7 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
+@@ -398,7 +429,7 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
  		Preconditions.checkArgument(itemStack != null, "ItemStack cannot be null");
  		Preconditions.checkArgument(ticks >= 0, "Cooldown ticks must be greater than or equal to 0");
  
@@ -9027,7 +9047,7 @@ index 24928a4..547c95c 100644
  		if (ticks <= 0)
  		{
  			this.cooldowns.remove(material);
-@@ -412,7 +439,7 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
+@@ -412,7 +443,7 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
  	@Override
  	public boolean isDeeplySleeping()
  	{
@@ -9036,7 +9056,7 @@ index 24928a4..547c95c 100644
  	}
  
  	public void setSleepTicks(int sleepTicks)
-@@ -429,8 +456,7 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
+@@ -429,8 +460,7 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
  	@Override
  	public @Nullable Location getPotentialBedLocation()
  	{
@@ -9046,7 +9066,7 @@ index 24928a4..547c95c 100644
  	}
  
  	@Override
-@@ -452,15 +478,22 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
+@@ -452,15 +482,22 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
  	@Override
  	public boolean sleep(@NotNull Location location, boolean force)
  	{
@@ -9073,7 +9093,7 @@ index 24928a4..547c95c 100644
  	}
  
  	@Override
-@@ -469,15 +502,14 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
+@@ -469,15 +506,14 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
  		Preconditions.checkArgument(duration > 0, "Duration must be greater than 0");
  		Preconditions.checkArgument(damage >= 0, "Damage must not be negative");
  
@@ -9092,7 +9112,7 @@ index 24928a4..547c95c 100644
  	}
  
  	@Override
-@@ -524,22 +556,25 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
+@@ -524,22 +560,25 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
  	@Override
  	public @Nullable Entity releaseLeftShoulderEntity()
  	{
@@ -9124,7 +9144,7 @@ index 24928a4..547c95c 100644
  	}
  
  	@Override
-@@ -611,29 +646,25 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
+@@ -611,29 +650,25 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
  	@Override
  	public Entity getShoulderEntityLeft()
  	{
@@ -9158,7 +9178,7 @@ index 24928a4..547c95c 100644
  	}
  
  	@Override
-@@ -646,36 +677,57 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
+@@ -646,36 +681,57 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
  	@Override
  	public void openSign(@NotNull Sign sign, @NotNull Side side)
  	{
@@ -9226,7 +9246,7 @@ index 24928a4..547c95c 100644
  	}
  
  	@Override
-@@ -754,14 +806,15 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
+@@ -754,14 +810,15 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
  	@Override
  	public @Nullable Location getPotentialRespawnLocation()
  	{
@@ -9244,7 +9264,7 @@ index 24928a4..547c95c 100644
  
  		if (this.inventoryView instanceof InventoryViewMock view && !view.isValid())
  		{
-@@ -779,8 +832,10 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
+@@ -779,8 +836,10 @@ public abstract class HumanEntityMock extends LivingEntityMock implements HumanE
  	@Override
  	public boolean canCriticalAttack(@NotNull Entity entity)
  	{
@@ -14718,8 +14738,21 @@ index 1c8c102..a450b21 100644
  	}
  
  }
+diff --git a/src/main/java/org/mockbukkit/mockbukkit/inventory/MenuTypeMock.java b/src/main/java/org/mockbukkit/mockbukkit/inventory/MenuTypeMock.java
+index a1ec4e5..c8eb718 100644
+--- a/src/main/java/org/mockbukkit/mockbukkit/inventory/MenuTypeMock.java
++++ b/src/main/java/org/mockbukkit/mockbukkit/inventory/MenuTypeMock.java
+@@ -134,7 +134,7 @@ public class MenuTypeMock<V extends InventoryView, B extends InventoryViewBuilde
+ 			inventory = server.createInventory(player, menuTypeData.inventoryType(), title);
+ 		}
+ 
+-		PlayerInventoryViewMock view = new PlayerInventoryViewMock(player, inventory);
++		PlayerInventoryViewMock view = PlayerInventoryViewMock.of(player, inventory);
+ 		view.setValidator(validator);
+ 		return (V) view;
+ 	}
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/inventory/MerchantInventoryViewBuilderMock.java b/src/main/java/org/mockbukkit/mockbukkit/inventory/MerchantInventoryViewBuilderMock.java
-index a9c0ad3..b1de6af 100644
+index a9c0ad3..a1e99e4 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/inventory/MerchantInventoryViewBuilderMock.java
 +++ b/src/main/java/org/mockbukkit/mockbukkit/inventory/MerchantInventoryViewBuilderMock.java
 @@ -8,7 +8,6 @@ import org.bukkit.inventory.view.builder.MerchantInventoryViewBuilder;
@@ -14748,7 +14781,7 @@ index a9c0ad3..b1de6af 100644
  	}
  
  	@Override
-@@ -60,21 +61,28 @@ public class MerchantInventoryViewBuilderMock<V extends InventoryView> implement
+@@ -60,21 +61,29 @@ public class MerchantInventoryViewBuilderMock<V extends InventoryView> implement
  	@Override
  	public @NotNull MerchantInventoryViewBuilder<V> merchant(@Nullable Merchant merchant)
  	{
@@ -14774,7 +14807,8 @@ index a9c0ad3..b1de6af 100644
 +		if (merchant != null)
 +		{
 +			var inventory = new MerchantInventoryMock(player, merchant);
-+			var view = new PlayerInventoryViewMock(player, inventory);
++			inventory.setCustomTitle(effectiveTitle);
++			var view = PlayerInventoryViewMock.of(player, inventory);
 +			view.setValidator(validator);
 +			return (V) view;
 +		}
@@ -14874,6 +14908,203 @@ index 0000000..5b3ee7e
 +	}
 +
 +}
+diff --git a/src/main/java/org/mockbukkit/mockbukkit/inventory/PlayerInventoryViewMock.java b/src/main/java/org/mockbukkit/mockbukkit/inventory/PlayerInventoryViewMock.java
+index 1f2fd65..b8e10f4 100644
+--- a/src/main/java/org/mockbukkit/mockbukkit/inventory/PlayerInventoryViewMock.java
++++ b/src/main/java/org/mockbukkit/mockbukkit/inventory/PlayerInventoryViewMock.java
+@@ -1,9 +1,19 @@
+ package org.mockbukkit.mockbukkit.inventory;
+ 
++import com.google.common.base.Preconditions;
++import org.bukkit.enchantments.EnchantmentOffer;
+ import org.bukkit.entity.HumanEntity;
++import org.bukkit.inventory.AnvilInventory;
++import org.bukkit.inventory.EnchantingInventory;
+ import org.bukkit.inventory.Inventory;
+ import org.bukkit.inventory.InventoryView;
++import org.bukkit.inventory.Merchant;
++import org.bukkit.inventory.MerchantInventory;
++import org.bukkit.inventory.view.AnvilView;
++import org.bukkit.inventory.view.EnchantmentView;
++import org.bukkit.inventory.view.MerchantView;
+ import org.jetbrains.annotations.NotNull;
++import org.jetbrains.annotations.Nullable;
+ 
+ /**
+  * Mock implementation of an {@link InventoryView} for players.
+@@ -24,4 +34,172 @@ public class PlayerInventoryViewMock extends InventoryViewMock
+ 		super(player, top, player.getInventory(), top.getType());
+ 	}
+ 
++	/**
++	 * Opens the view the game gives for this kind of inventory: plugins cast it to read its trades, its costs or its offers.
++	 *
++	 * @param player The player to create the view for.
++	 * @param top    The top inventory.
++	 * @return The view.
++	 */
++	public static PlayerInventoryViewMock of(@NotNull HumanEntity player, @NotNull Inventory top)
++	{
++		return switch (top)
++		{
++			case MerchantInventoryMock menu -> new Trades(player, menu);
++			case AnvilInventoryMock menu -> new Anvil(player, menu);
++			case EnchantingInventoryMock menu -> new Enchanting(player, menu);
++			default -> new PlayerInventoryViewMock(player, top);
++		};
++	}
++
++	private static final class Trades extends PlayerInventoryViewMock implements MerchantView
++	{
++
++		private final MerchantInventoryMock menu;
++
++		private Trades(HumanEntity player, MerchantInventoryMock menu)
++		{
++			super(player, menu);
++			this.menu = menu;
++		}
++
++		@Override
++		public @NotNull MerchantInventory getTopInventory()
++		{
++			return menu;
++		}
++
++		@Override
++		public @NotNull Merchant getMerchant()
++		{
++			return menu.getMerchant();
++		}
++
++		@Override
++		public void updateRecipes()
++		{
++			// The trades are compared and sent again with the content of the menu.
++		}
++
++	}
++
++	private static final class Anvil extends PlayerInventoryViewMock implements AnvilView
++	{
++
++		private final AnvilInventoryMock menu;
++		private boolean unlimited;
++
++		private Anvil(HumanEntity player, AnvilInventoryMock menu)
++		{
++			super(player, menu);
++			this.menu = menu;
++		}
++
++		@Override
++		public @NotNull AnvilInventory getTopInventory()
++		{
++			return menu;
++		}
++
++		@Override
++		public @Nullable String getRenameText()
++		{
++			return menu.getRenameText();
++		}
++
++		@Override
++		public int getRepairItemCountCost()
++		{
++			return menu.getRepairCostAmount();
++		}
++
++		@Override
++		public int getRepairCost()
++		{
++			return menu.getRepairCost();
++		}
++
++		@Override
++		public int getMaximumRepairCost()
++		{
++			return menu.getMaximumRepairCost();
++		}
++
++		@Override
++		public void setRepairItemCountCost(int amount)
++		{
++			menu.setRepairCostAmount(amount);
++		}
++
++		@Override
++		public void setRepairCost(int cost)
++		{
++			menu.setRepairCost(cost);
++		}
++
++		@Override
++		public void setMaximumRepairCost(int cost)
++		{
++			menu.setMaximumRepairCost(cost);
++		}
++
++		@Override
++		public boolean bypassesEnchantmentLevelRestriction()
++		{
++			return unlimited;
++		}
++
++		@Override
++		public void bypassEnchantmentLevelRestriction(boolean bypass)
++		{
++			unlimited = bypass;
++		}
++
++	}
++
++	private static final class Enchanting extends PlayerInventoryViewMock implements EnchantmentView
++	{
++
++		private final EnchantingInventoryMock menu;
++		private final EnchantmentOffer[] offers = new EnchantmentOffer[3];
++
++		private Enchanting(HumanEntity player, EnchantingInventoryMock menu)
++		{
++			super(player, menu);
++			this.menu = menu;
++		}
++
++		@Override
++		public @NotNull EnchantingInventory getTopInventory()
++		{
++			return menu;
++		}
++
++		@Override
++		public int getEnchantmentSeed()
++		{
++			return getPlayer().getEnchantmentSeed();
++		}
++
++		@Override
++		public void setEnchantmentSeed(int seed)
++		{
++			getPlayer().setEnchantmentSeed(seed);
++		}
++
++		@Override
++		public @Nullable EnchantmentOffer @NotNull [] getOffers()
++		{
++			return offers.clone();
++		}
++
++		@Override
++		public void setOffers(@Nullable EnchantmentOffer @NotNull [] offers)
++		{
++			Preconditions.checkArgument(offers.length == 3, "There must be 3 offers given");
++			System.arraycopy(offers, 0, this.offers, 0, 3);
++		}
++
++	}
++
+ }
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/inventory/SerializableMeta.java b/src/main/java/org/mockbukkit/mockbukkit/inventory/SerializableMeta.java
 index 306d602..fb8f356 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/inventory/SerializableMeta.java

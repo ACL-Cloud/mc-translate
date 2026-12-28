@@ -151,6 +151,12 @@ record NEvents(List<Object> a) {
         };
     }
     private static List<Double> coords(Vector v) { return List.of(v.getX(),v.getY(),v.getZ()); }
+    /** The enchanting table a player opened in the game, which only the server knows. */
+    private EnchantmentView table(org.bukkit.inventory.ItemStack item) {
+        var menu=new org.mockbukkit.mockbukkit.inventory.EnchantingInventoryMock(null);
+        menu.setItem(item);
+        return (EnchantmentView)org.mockbukkit.mockbukkit.inventory.PlayerInventoryViewMock.of(player(0),menu);
+    }
     private Event make(String name) {
         switch(name) {
             case "player-exp-change": return new PlayerExpChangeEvent(player(0),num(1));
@@ -303,7 +309,7 @@ record NEvents(List<Object> a) {
                 return new CraftItemEvent(recipe,player(0).getOpenInventory(),InventoryType.SlotType.RESULT,0,ClickType.LEFT,InventoryAction.PICKUP_ALL);
             }
             case "prepare-item-enchant": {
-                if(!(player(0).getOpenInventory() instanceof EnchantmentView view)) return null;
+                EnchantmentView view=table(item(v(1)));
                 var offers=new EnchantmentOffer[3];
                 for(int j=0;j<Math.min(3,list(v(2)).size());j++) {
                     var r=list(list(v(2)).get(j));
@@ -322,7 +328,7 @@ record NEvents(List<Object> a) {
                 }
                 var clue=ench.entrySet().stream().findFirst().orElse(null);
                 if(clue==null) return null;
-                return new EnchantItemEvent(player(0),player(0).getOpenInventory(),player(0).getLocation().getBlock(),item(v(1)),num(3),ench,clue.getKey(),clue.getValue(),num(2));
+                return new EnchantItemEvent(player(0),table(item(v(1))),player(0).getLocation().getBlock(),item(v(1)),num(3),ench,clue.getKey(),clue.getValue(),num(2));
             }
             default: return entityEvent(name);
         }

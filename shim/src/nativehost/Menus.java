@@ -24,7 +24,15 @@ final class Menus {
 
     static InventoryView open(NPlayer p, Inventory inv) {
         close(p, false);
-        InventoryView v = p.baseOpen(inv);
+        return show(p, inv, p.baseOpen(inv));
+    }
+
+    static void open(NPlayer p, InventoryView view) {
+        close(p, false);
+        show(p, view.getTopInventory(), p.baseOpen(view));
+    }
+
+    private static InventoryView show(NPlayer p, Inventory inv, InventoryView v) {
         if (v == null || v.getTopInventory() != inv) return v;
         Open o = new Open();
         o.inv = inv;

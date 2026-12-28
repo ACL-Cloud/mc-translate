@@ -35,6 +35,8 @@ def norm(l):
     l = re.sub(r'\b\d+ blocks/sec', 'N blocks/sec', l) # speed, as the time taken
     l = re.sub(r'\b\d{1,2}:\d\d(:\d\d)?( ?[AP]M)?\b|\d{4}-\d\d-\d\d|\d+/\d+/\d+', 'TIME', l)
     l = re.sub(r'(?:\b|(?<=\dm))\d+(,\d{3})*(\.\d+)? ?(ms|MB|MiB|GB|secs?|seconds?|min|minutes?|s)\b', 'T', l)
+    l = re.sub(r'\b(\d+[dhm] (and )?)+(?=T\b)', '', l) # a server that has been up for more than a minute
+    if '(Last restart happened' in l: l = 'CHAT ' + l[5:].strip() # centred around it
     l = re.sub(r'(?:\b|(?<=\dm))T( T)+\b', 'T', l); l = re.sub(r'(January|December) \d+, \d{4}', 'DATE', l); l = re.sub(r'\bTIME [AP]M\b', 'TIME', l)
     # Colours that move along a text, and a name being typed.
     if l.startswith('TABLIST'): l = re.sub(r'>> \w*_?(?=N?alice|N?bob)', '>> ', re.sub(r'\^\[#', '', re.sub(r'\^\[Nm', '', re.sub(r'\d+', 'N', l))))

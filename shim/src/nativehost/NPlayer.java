@@ -281,6 +281,11 @@ public class NPlayer extends NView {
     @Override public void setItemInHand(ItemStack s) { getInventory().setItemInMainHand(s); }
     @Override public void updateInventory() { }
     @Override public InventoryView openInventory(Inventory inv) { return Menus.open(this, inv); }
+    @Override public void openInventory(InventoryView view) { Menus.open(this, view); }
+    InventoryView baseOpen(InventoryView view) {
+        base = true;
+        try { super.openInventory(view); return super.getOpenInventory(); } finally { base = false; }
+    }
     private boolean base;
     InventoryView baseOpen(Inventory inv) {
         base = true;
