@@ -10,7 +10,7 @@ connects it to [mc-engine](https://github.com/ACL-Cloud/mc-engine), a Minecraft 
 
 ## Where we are
 
-**75 of the 100 most used plugins work, which is 90.6 % of installs of that list.** The goal is 90. On 26 December 2026 three small plugins worked.
+**77 of the 100 most used plugins work, which is 91.4 % of installs of that list.** The goal is 90. On 26 December 2026 three small plugins worked.
 
 LuckPerms, EssentialsX, WorldEdit, WorldGuard, ViaVersion, ProtocolLib, Citizens, MythicMobs, mcMMO, Geyser and others are in the list:
 see **[COMPATIBILITY.md](COMPATIBILITY.md)** for every plugin, its proof, and what fails.

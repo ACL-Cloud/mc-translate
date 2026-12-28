@@ -5,10 +5,10 @@ The 100 most used Bukkit/Spigot/Paper plugins, listed on 26 December 2026 and ne
 
 | Status | Plugins | Share of installs |
 |---|---|---|
-| ✅ works | 75 | 90.6 % |
-| 🟡 partial | 6 | 4.3 % |
+| ✅ works | 77 | 91.4 % |
+| 🟡 partial | 5 | 3.7 % |
 | ❌ no | 5 | 1.3 % |
-| ⬜ not tested natively yet | 14 | 3.8 % |
+| ⬜ not tested natively yet | 13 | 3.6 % |
 
 **What "works" means.** Robot players play the same actions on a real Paper server and on ours, with the plugin running as a native
 program and no Java. Messages, menus, inventories, blocks, positions, effects and sounds must be the same. It is not a promise that every
@@ -57,7 +57,7 @@ measured with older builds than today's.
 | 36 | VaultUnlocked | 2.21.1 | 🟡 partial | Loads and answers its commands. A plugin that depends on it still has to pass with this file. |
 | 37 | MythicMobs | 5.14.0 | ✅ works | 14 player actions, 41 results identical to Paper, 0 different, 507 MiB in total |
 | 38 | ImageFrame | 2026.1.7 | 🟡 partial | Same as Paper in development. The native program has to be built again. |
-| 39 | ajLeaderboards | 2.11.0 | 🟡 partial | Same as Paper in development, with a real leaderboard. The native program has to be built again. |
+| 39 | ajLeaderboards | 2.11.0 | ✅ works | 23 player actions, 52 results identical to Paper, 0 different, 438 MiB in total |
 | 40 | Multiverse-Inventories | 5.3.7 | ✅ works | 13 player actions, 22 results identical to Paper, 0 different, 488 MiB in total |
 | 41 | GriefPrevention-legacy | 16.18.8 | ✅ works | 20 player actions, 17 results identical to Paper, 0 different, 481 MiB in total |
 | 42 | ItemEdit by Emanon | 4.0.2 | ✅ works | 22 player actions, 28 results identical to Paper, 0 different, 472 MiB in total |
@@ -88,7 +88,7 @@ measured with older builds than today's.
 | 67 | StringDupersReturn | 1.0.15 | ⬜ not tested natively yet |  |
 | 68 | dynmap | 3.7-beta-8 | ⬜ not tested natively yet |  |
 | 69 | CommandWhitelistSpigot | 2.13.1 | ✅ works | 10 player actions, 18 results identical to Paper, 0 different, 481 MiB in total |
-| 70 | AxTrade | 1.30.0 | ⬜ not tested natively yet |  |
+| 70 | AxTrade | 1.30.0 | ✅ works | 21 player actions, 42 results identical to Paper, 0 different, 442 MiB in total |
 | 71 | MyCommand | v5.7.4 | ✅ works | 16 player actions, 64 results identical to Paper, 0 different, 387 MiB in total |
 | 72 | VotingPlugin | 7.1.1 | ✅ works | 16 player actions, 29 results identical to Paper, 0 different, 514 MiB in total |
 | 73 | MaintenanceSpigot | 5.1.1 | ✅ works | 15 player actions, 59 results identical to Paper, 0 different, 484 MiB in total |

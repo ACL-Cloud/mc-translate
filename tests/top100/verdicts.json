@@ -95,9 +95,9 @@
   "Essai plus complet à faire."
  ],
  "ajleaderboards": [
-  "partiel",
-  "Commandes identiques à Paper en natif ; aucun classement n'est créé dans l'essai (valeur refusée des deux côtés).",
-  "Essai plus complet à faire."
+  "passe",
+  "Programme natif, 28/12 14:21 UTC : 23 actions de robots, 52 résultats identiques à Paper, 0 différence, 438 Mio au total.",
+  ""
  ],
  "fancyholograms": [
   "passe",
@@ -427,6 +427,11 @@
  "dh-support": [
   "passe",
   "Programme natif, 28/12 13:39 UTC : 11 actions de robots, 13 résultats identiques à Paper, 0 différence, 415 Mio au total.",
+  ""
+ ],
+ "axtrade": [
+  "passe",
+  "Programme natif, 28/12 14:19 UTC : 21 actions de robots, 42 résultats identiques à Paper, 0 différence, 442 Mio au total.",
   ""
  ]
 }
