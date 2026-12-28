@@ -368,5 +368,15 @@
   "partiel",
   "Programme natif, 28/12 09:10 UTC : 31 résultats identiques à Paper, 0 différence, mais Grim signale à tort le mouvement d'un joueur téléporté pendant la préparation du terrain, ce que Paper ne fait pas.",
   "Cause en cours de recherche."
+ ],
+ "skbee": [
+  "passe",
+  "Programme natif, 28/12 10:27 UTC : 11 actions de robots, 57 résultats identiques à Paper, 0 différence, 444 Mio au total.",
+  ""
+ ],
+ "fastasyncworldedit": [
+  "passe",
+  "Programme natif, 28/12 10:26 UTC : 24 actions de robots, 35 résultats identiques à Paper, 0 différence, 438 Mio au total.",
+  ""
  ]
 }

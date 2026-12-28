@@ -5,10 +5,10 @@ The 100 most used Bukkit/Spigot/Paper plugins, listed on 26 December 2026 and ne
 
 | Status | Plugins | Share of installs |
 |---|---|---|
-| ✅ works | 61 | 80.0 % |
+| ✅ works | 63 | 82.7 % |
 | 🟡 partial | 8 | 7.6 % |
 | ❌ no | 5 | 1.3 % |
-| ⬜ not tested natively yet | 26 | 11.1 % |
+| ⬜ not tested natively yet | 24 | 8.4 % |
 
 **What "works" means.** Robot players play the same actions on a real Paper server and on ours, with the plugin running as a native
 program and no Java. Messages, menus, inventories, blocks, positions, effects and sounds must be the same. It is not a promise that every
@@ -37,7 +37,7 @@ measured with older builds than today's.
 | 16 | Vault | 1.7.3 | ✅ works | 10 player actions, 25 results identical to Paper, 0 different, 484 MiB in total |
 | 17 | ItemNBTAPI | 2.16.2 | 🟡 partial | Loads and answers its commands. A plugin that depends on it still has to pass with this file. |
 | 18 | SimpleVoiceChat | bukkit-2.6.28 | ✅ works | 11 player actions, 48 results identical to Paper, 0 different, 492 MiB in total |
-| 19 | FastAsyncWorldEdit | 2.16.3 | ⬜ not tested natively yet |  |
+| 19 | FastAsyncWorldEdit | 2.16.3 | ✅ works | 24 player actions, 35 results identical to Paper, 0 different, 438 MiB in total |
 | 20 | CoreProtect | 25.0 | ✅ works | 20 player actions, 65 results identical to Paper, 0 different, 462 MiB in total |
 | 21 | EssentialsXSpawn | 2.22.1 | ✅ works | 9 player actions, 8 results identical to Paper, 0 different, 513 MiB in total |
 | 22 | GSit | 3.9.0 | ⬜ not tested natively yet |  |
@@ -62,7 +62,7 @@ measured with older builds than today's.
 | 41 | GriefPrevention-legacy | 16.18.8 | ✅ works | 20 player actions, 17 results identical to Paper, 0 different, 481 MiB in total |
 | 42 | ItemEdit by Emanon | 4.0.2 | ✅ works | 22 player actions, 28 results identical to Paper, 0 different, 472 MiB in total |
 | 43 | Instantrestock | 2.6.8 | ✅ works | 17 player actions, 9 results identical to Paper, 0 different, 401 MiB in total |
-| 44 | SkBee | 3.26.0 | ⬜ not tested natively yet |  |
+| 44 | SkBee | 3.26.0 | ✅ works | 11 player actions, 57 results identical to Paper, 0 different, 444 MiB in total |
 | 45 | Multiverse-Portals | 5.3.0 | 🟡 partial | Portals work. One difference left in the native program, to be built again. |
 | 46 | VoidGen | 2.4.0 | 🟡 partial | Same as Paper in development, with a real empty world. The native program has to be built again. |
 | 47 | ClickVillagers | paper-1.6.4 | ⬜ not tested natively yet |  |
