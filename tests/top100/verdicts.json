@@ -80,9 +80,9 @@
   ""
  ],
  "mycommand": [
-  "partiel",
-  "Aide et rechargement identiques à Paper en natif ; aucune commande personnalisée n'est jouée dans l'essai.",
-  "Essai plus complet à faire."
+  "passe",
+  "Programme natif, 28/12 06:07 UTC : 16 actions de robots, 64 résultats identiques à Paper, 0 différence, 387 Mio au total.",
+  ""
  ],
  "griefprevention-legacy": [
   "passe",
@@ -327,6 +327,11 @@
  "mythicmobs": [
   "passe",
   "Programme natif, 28/12 05:41 UTC : 14 actions de robots, 41 résultats identiques à Paper, 0 différence, 507 Mio au total.",
+  ""
+ ],
+ "plan": [
+  "passe",
+  "Programme natif, 28/12 06:04 UTC : 8 actions de robots, 41 résultats identiques à Paper, 0 différence, 468 Mio au total.",
   ""
  ]
 }
