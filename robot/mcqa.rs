@@ -118,7 +118,9 @@ async fn handle(bot: Client, event: Event, state: State) -> eyre::Result<()> {
                     azalea::chat::ChatPacket::Player(p) if m.message().to_string().is_empty() => p.unsigned_content.as_ref().map_or_else(|| p.body.content.clone(), ui::text),
                     _ => ui::text(&m.message()),
                 };
-                println!("CHAT {said}"); if std::env::var("CHATDBG").is_ok() { println!("CHATDBG {m:?}"); }
+                // Above the hot bar, whichever of its two packets the server used.
+                let place = if matches!(&m, azalea::chat::ChatPacket::System(s) if s.overlay) { "ACTIONBAR" } else { "CHAT" };
+                println!("{place} {said}"); if std::env::var("CHATDBG").is_ok() { println!("CHATDBG {m:?}"); }
             }
         }
         Event::ReceiveChunk(_) => {
