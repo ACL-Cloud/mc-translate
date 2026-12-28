@@ -39,6 +39,9 @@ else:
 spawn_protection = 0
 allow_flight = true
 use_favicon = false
+# The files of the original server: plugins that draw maps read them.
+[world.chunk]
+type = "anvil"
 [networking.java]
 motd = "A Minecraft Server"
 address = "0.0.0.0:{PORT}"

@@ -42,13 +42,13 @@ We fix causes, not plugins: one fix in the shared layer often unlocks several pl
 - Translating is heavy: up to 14 GiB of memory by default, and from minutes to about an hour for a group of large plugins.
 - Plugins that create code at run time or replace the server's own code need an adapter, or do not work.
 - Tested with robot players, for minutes at a time. Not yet with real players for days.
+- Plugins that read the files of the world need `type = "anvil"` under `[world.chunk]` in `pumpkin.toml`.
 - Fabric and Forge mods are not supported.
 
 ## Help wanted
 
-- **Skript, FastAsyncWorldEdit, GSit, BlueMap**: not proven natively yet.
-- **Grim**: one false movement flag after a teleport.
-- **DiscordSRV**: prove the relay natively.
+- **BlueMap, Dynmap**: finish the maps of the native programs.
+- **Paid plugins**: owners of Vulcan, HeadDatabase or Nexo can test their own copy.
 - **Setup**: make the build and the tests run on any Linux machine, without our folder layout.
 - **Your plugin**: open an issue with its name, version and download page.
 
