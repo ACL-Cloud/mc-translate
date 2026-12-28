@@ -497,9 +497,10 @@ a say /npc move_here guard @2
 a say /npc remove guard @2
 a say /npc list
 a say /fancynpcs version @3''',
-'bluemap': '''c bluemap version
+'bluemap': '''c say wait @90
+c bluemap version @3
 c save-all flush @10
-c bluemap reload @60
+c bluemap reload @90
 c bluemap maps
 c bluemap render overworld @150
 c bluemap storages
