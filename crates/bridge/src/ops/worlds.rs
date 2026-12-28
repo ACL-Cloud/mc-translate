@@ -1,6 +1,7 @@
 use super::*;
 use crate::api::pumpkin::plugin::{
     block_entity::{BlockEntity, BlockEntityType},
+    common::{NbtTag, NbtTree},
     game_rules::GameRuleValue,
     server::Dimension,
     world::{ExplosionInteraction, HeightmapType},
