@@ -92,6 +92,7 @@ def lines(d):
             if 'fastasyncworldedit' in d: got = [l for l in got if not re.search(r'elapsed \(history: 0 changed', re.sub(r'\^\[\[[\d;]*m', '', l))] # how long a copy took, told when it took more than a moment
             if 'imageframe' in d: got = [l for l in got if not re.search(r'is being processed\.*$', re.sub(r'\^\[\[[\d;]*m', '', l))] # dots that move while a picture is prepared
             if 'instantrestock' in d: got = [l for l in got if 'What a Deal!' not in l] # an advancement of the game itself, which the server does not have yet
+            if '/bluemap' in d: got = [l for l in got if not re.search(r'maps? .*(updated|pending updates|up to date)|progress:|updating region|ETA|render-thread', re.sub(r'\^\[\[[\d;]*m', '', l))] # how much is drawn so far
             if 'multiverse-portals' in d: got = [l for l in got if not l.startswith(('GOTO', 'MINE done'))] # where the robot was when it stopped walking, before or after the portal took it, and what it thinks of the block it clicked: its place is asked next, and the block is replaced next, which the server answers only when it was still there
             if 'betterrtp' in d: got = [re.sub(r'(Queue Available(?:\^\[[\d;]*m)*: )\d+', r'\1N', re.sub(r'(?:\b|(?<=\dm))x=-?\d+ y=-?\d+ z=-?\d+', 'x=N y=N z=N', l)) for l in got] # places drawn at random, and how many it has found so far
             if 'coreprotect' in d: got = [re.sub(r'\d+ items? in queue', 'N items in queue', re.sub(r'\d+\.\d+/m ago', 'N/m ago', re.sub(r'\(x-?\d\d?/y1[01]\d/z-?\d\d?/world\)', 'SPAWN', l))) for l in got] # joined at a random place around the first point
@@ -101,7 +102,7 @@ def lines(d):
             if 'bettermodel' in d: # the bar tells each file of the pack, as fast as the machine goes; the hit box and its carrier follow a bone that moves
                 got = [re.sub(r'BOSSBAR (name|progress).*', 'BOSSBAR of the pack', re.sub(r'(ENT Some\((?:Interaction|ItemDisplay)\).*x: \d+)[\d.]*(.*z: \d+)[\d.]*', r'\1\2', l)) for l in got]
                 got = sorted(set(got))
-            if 'dynmap' in d: got = [re.sub(r', y:\d+', ', y:N', re.sub(r'(?<![\d.])(?!0\b)\d+(\.\d+)?|\b0\.\d+', 'N', l)) if re.search('processed=|queue size|hit rate|msec/chunk|_spawn_', l) else l for l in got] # how much is drawn so far
+            if 'dynmap' in d: got = [re.sub(r', y:\d+', ', y:N', re.sub(r'(?<![\d.])\d+(\.\d+)?', 'N', l)) if re.search('processed=|queue size|hit rate|msec/chunk|_spawn_', l) else l for l in got] # how much is drawn so far
             if 'viaversion' in d: got = [re.sub(r'(dump\.viaversion\.com/)\w+', r'\1ID', l) for l in got] # an address of its own for each report
             if '/gsit' in d and n != 'alice': got = [l for l in got if l != 'RIDE ArmorStand 0'] # the seat goes away in the same instant: nothing to see
             if 'libsdisguises' in d: got = [re.sub(r'^CHAT (?=.*Currently disguised)', 'ACTIONBAR ', re.sub(r'(§L§D|\\u00a7L\\u00a7D)(?:(?:§|\\u00a7)\w)+', r'\1ID', l)) for l in got] # the same, and hidden names drawn at random

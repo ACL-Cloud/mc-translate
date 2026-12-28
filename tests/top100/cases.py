@@ -487,13 +487,13 @@ c bluemap version
 c bluemap maps
 c bluemap render world @3
 c bluemap storages
+c web 8100/maps/world/tiles/1/x0/z0.png|8100/maps/world/tiles/1/x0/z0.png
 a say /bluemap
 a say /bluemap marker create @8
 c web 8100/index.html
 c web 8100/settings.json
 c web 8100/maps/world/settings.json
 c web 8100/maps/world/textures.json.gz
-c web 8100/maps/world/tiles/1/x0/z0.png
 c web 8100/maps/world/live/players.json''',
 'deluxemenus': '''a say /dm list
 a say /dm open basics_menu alice0 @2
@@ -991,7 +991,8 @@ a say /dynmap version @60
 c web 8123/index.html
 c web 8123/up/configuration
 c web 8123/up/world/world/0
-c web 8123/tiles/world/t/0_0/0_0.webp|8123/tiles/world/t/0_0/0_0.png|8123/tiles/world/t/0_0/0_0.jpg''',
+c web 8123/tiles/world/t/0_0/0_0.jpg|8123/tiles/world/t/0_0/0_0.jpg
+c web 8123/tiles/world/ct/0_0/0_0.jpg|8123/tiles/world/ct/0_0/0_0.jpg''',
 'commandwhitelistspigot': '''b say /plugins
 b say /help
 b say /seed

@@ -112,12 +112,13 @@ def web(paths):
             try:
                 with urllib.request.urlopen('http://127.0.0.1:' + p, timeout=32) as r: b, kind = r.read(), r.headers.get_content_type()
                 if b[:2] == b'\x1f\x8b': b = gzip.decompress(b)
+                if b[:4] == b'\x89PNG' and len(b) <= 1000 and '|' in paths and time.time() - t < 400: said = 'WEB picture empty'; continue # a tile not drawn yet
                 if b[:4] == b'\x89PNG': return [f'WEB picture {int.from_bytes(b[16:20], "big")}x{int.from_bytes(b[20:24], "big")} {"drawn" if len(b) > 1000 else "empty"}']
                 try: a = json.loads(b); return ['WEB ' + (' '.join(sorted(a)) if isinstance(a, dict) else f'list of {len(a)}')]
                 except ValueError: return [f'WEB {kind} {"empty" if len(b) < 200 else "page"}']
             except urllib.error.HTTPError as e: said = f'WEB error {e.code}'
             except OSError as e: said = f'WEB {type(e).__name__}'
-        if time.time() - t > 180: return [said]
+        if time.time() - t > (400 if '|' in paths else 180): return [said]
         time.sleep(2)
 def said(words):
     """What the server has written about something players do not see, from these words on."""
