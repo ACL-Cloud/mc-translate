@@ -89,8 +89,8 @@ def lines(d):
         for n, got in x['got'].items():
             # One message of several lines or several messages: the same on the screen.
             got = teams(got)
-            if 'fastasyncworldedit' in d: got = [l for l in got if not re.search(r'elapsed \(history: \d+ changed', re.sub(r'\^\[\[[\d;]*m', '', l))] # how long a copy took, told when it took more than a moment
-            if 'imageframe' in d: got = [l for l in got if not re.search(r'is (being processed\.*$|currently queue)', re.sub(r'\^\[\[[\d;]*m', '', l))] # dots that move while a picture is prepared
+            if 'fastasyncworldedit' in d: got = [l for l in got if not re.search(r'elapsed \(history: \d+ changed', re.sub(r'\^\[[\d;]*m', '', l))] # how long a copy took, told when it took more than a moment
+            if 'imageframe' in d: got = [l for l in got if not re.search(r'is (being processed\.*$|currently queue)', re.sub(r'\^\[[\d;]*m', '', l))] # dots that move while a picture is prepared
             if 'discordsrv' in d: got = [re.sub(r'(code is )\d{4}', r'\1N', re.sub(r'online for \d+ minutes|Last update: .*', 'NOW', l)) for l in got] # a number drawn at random; the hour
             if d.rstrip('/').endswith('/plan'): got = [re.sub(r'(Activity Index +(?:\^\[[\d;]*m)?)[\d.]+', r'\1N', re.sub(r'((?:Playtime|Session)\s+(?:\^\[[\d;]*m)?)(?:\d+[hms] ?|T)+', r'\1T', l)) for l in got] # how long the test has lasted
             if 'instantrestock' in d: got = [l for l in got if 'What a Deal!' not in l] # an advancement of the game itself, which the server does not have yet
