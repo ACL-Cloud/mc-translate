@@ -224,6 +224,9 @@ public final class Net {
     /** Development: the order of the packets that count exchanges (an id and one number). */
     private static boolean small(String how, Object who, byte[] b) {
         if (b.length == 5) System.err.println("ping " + System.nanoTime() / 1000000 % 1000000 + " " + who + " " + how + " id " + b[0] + " " + ByteBuffer.wrap(b).getInt(1));
+        // Where a player says it is, and where the server puts it.
+        if (how.equals("in") && (b[0] == 30 || b[0] == 31)) { ByteBuffer x = ByteBuffer.wrap(b, 1, 24); System.err.println("at " + who + " " + (float) x.getDouble() + " " + (float) x.getDouble() + " " + (float) x.getDouble() + " " + (b[b.length - 1] & 1)); }
+        if (how.equals("shown") && b[0] == 74) System.err.println("put " + who + " " + java.util.HexFormat.of().formatHex(b));
         return false;
     }
     private static byte[] seen(boolean in, List<Object> a, byte[] b) { return in || !Skins.any() || a.get(1) == null && !"play".equals(a.get(3)) ? b : Skins.change(b); }
