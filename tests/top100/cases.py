@@ -805,8 +805,12 @@ a say /irp forcebackup player bob0 @3
 c clear bob0
 a say /irp restore bob0 @3
 a menu
+a click l 6 @2
+a menu
 a click l 0 @2
 a menu
+a click l 48 @3
+b inv
 a close
 a say /irp version
 a say /irp help''',
@@ -925,6 +929,9 @@ c web 8804/
 c web 8804/v1/health|8804/v1/whoami|8804/v1/serverOverview?server=1''',
 'quickshop-hikari': '''c give alice0 diamond 10
 c setblock 101 100 102 chest
+c minecraft:item replace block 101 100 102 container.0 with minecraft:diamond 12
+c eco give bob0 1000
+c eco give alice0 1000 @2
 a slot 0
 a sleep 1
 a say /quickshop create 5 @3
@@ -934,8 +941,6 @@ a say 5 @2
 a say /quickshop info @2
 a say /quickshop price 7 @2
 a say /quickshop find diamond @2
-c item replace block 101 100 102 container.0 with minecraft:diamond 12
-c eco give bob0 1000 @2
 b slot 5
 b lookat 101 100 102
 b mine 101 100 102 @3
