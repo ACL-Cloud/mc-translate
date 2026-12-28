@@ -8,7 +8,7 @@
 - **packetevents** (et ce qui le contient : Grim, AxGraves) : la traduction échouait au-delà de 20 Go de mémoire, à cause de méthodes de tables de près de 12 000 appels. Elles sont maintenant découpées avant la traduction : 4 Go suffisent, et packetevents passe.
 - **Geyser et Floodgate** passent (joueur Bedrock réel).
 - **DiscordSRV** : essayé contre un petit Discord écrit par nous (`tests/discord.py`), sans compte ni jeton réel : discussion dans les deux sens, liaison de compte, commandes, arrivées et départs. Référence Paper faite, programme natif à construire.
-- **Grim (anti-triche)** : fonctionne en natif, mais signale encore des paquets dans le mauvais ordre que Paper ne signale pas. Correction faite (les envois d'autres fils prennent leur tour parmi les paquets du serveur), à vérifier en natif.
+- **Grim (anti-triche)** : les signalements « TransactionOrder » venaient de l'ordre des paquets et de paquets perdus avec les lots de morceaux de monde (défaut 44 du moteur), corrigés tous les deux. Reste un faux signalement de mouvement après une téléportation (défaut cherché).
 - **Skript** : le premier programme natif s'arrêtait au démarrage (tableaux de classes inconnues du compilateur). Corrigé pour tous les plugins, à reconstruire.
 - **ViaVersion, ViaBackwards et ViaRewind** passent, avec de vrais clients 1.12 et 1.8. Aucun client plus récent que le serveur n'existe : ViaVersion est prouvé par les deux autres, qui passent par lui.
 - **Réglages particuliers** : AuthMe est essayé avec un délai de connexion de 900 s et sans fenêtre de dialogue ; Graves est comparé à Paper 1.20.4.

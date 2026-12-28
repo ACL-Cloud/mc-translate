@@ -409,6 +409,7 @@ a say /grim alerts
 a say /grim profile bob0
 a say /grim version @3
 a say /grim history bob0 @2
+a say /grim history alice0 @2
 b walk 90 2 @3
 b jump @2
 a say /grim spectate bob0 @2

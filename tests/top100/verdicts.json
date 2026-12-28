@@ -365,8 +365,8 @@
   ""
  ],
  "grim": [
-  "passe",
-  "Programme natif, 28/12 09:10 UTC : 10 actions de robots, 31 résultats identiques à Paper, 0 différence, 532 Mio au total.",
-  ""
+  "partiel",
+  "Programme natif, 28/12 09:10 UTC : 31 résultats identiques à Paper, 0 différence, mais Grim signale à tort le mouvement d'un joueur téléporté pendant la préparation du terrain, ce que Paper ne fait pas.",
+  "Cause en cours de recherche."
  ]
 }
