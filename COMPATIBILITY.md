@@ -5,8 +5,8 @@ The 100 most used Bukkit/Spigot/Paper plugins, listed on 26 December 2026 and ne
 
 | Status | Plugins | Share of installs |
 |---|---|---|
-| ✅ works | 77 | 91.4 % |
-| 🟡 partial | 5 | 3.7 % |
+| ✅ works | 78 | 92.2 % |
+| 🟡 partial | 4 | 2.9 % |
 | ❌ no | 5 | 1.3 % |
 | ⬜ not tested natively yet | 13 | 3.6 % |
 
@@ -54,7 +54,7 @@ measured with older builds than today's.
 | 33 | FancyHolograms | 2.13.0 | ✅ works | 15 player actions, 45 results identical to Paper, 0 different, 476 MiB in total |
 | 34 | ViaRewind | 4.2.2-SNAPSHOT+408 | ✅ works | 13 player actions, 26 results identical to Paper, 0 different, 491 MiB in total |
 | 35 | InvseePlusPlus | v0.31.25 | ✅ works | 10 player actions, 11 results identical to Paper, 0 different, 417 MiB in total |
-| 36 | VaultUnlocked | 2.21.1 | 🟡 partial | Loads and answers its commands. A plugin that depends on it still has to pass with this file. |
+| 36 | VaultUnlocked | 2.21.1 | ✅ works | 10 player actions, 19 results identical to Paper, 0 different, 427 MiB in total |
 | 37 | MythicMobs | 5.14.0 | ✅ works | 14 player actions, 41 results identical to Paper, 0 different, 507 MiB in total |
 | 38 | ImageFrame | 2026.1.7 | 🟡 partial | Same as Paper in development. The native program has to be built again. |
 | 39 | ajLeaderboards | 2.11.0 | ✅ works | 23 player actions, 52 results identical to Paper, 0 different, 438 MiB in total |
