@@ -1453,7 +1453,7 @@ for k in ('grim', 'auraskills', 'huskhomes', 'axgraves'): CASES[k] = CASES[k].re
 start, rest = CASES['grim'].split('c mark', 1)
 first = [l for l in start.splitlines() if ' join ' in l or l.startswith(('c op', 'c tp', 'c effect'))]
 CASES['grim'] = '\n'.join([l for l in start.splitlines() if l and l not in first] + ['c list @5'] + first + ['c mark']) + rest
-CASES['huskhomes'] = CASES['huskhomes'].replace('c tp ', 'c execute as @a[limit=1] run minecraft:tp ') # its own /tp answers later
+CASES['huskhomes'] = CASES['huskhomes'].replace('c tp ', 'c minecraft:tp ') # its own /tp answers later
 WHO = {'a': 'alice', 'b': 'bob', 'c': 'console', 'o': 'old340', 'p': 'old47', 'g': 'bedrock'}
 
 def steps(text):
