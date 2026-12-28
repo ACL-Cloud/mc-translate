@@ -932,17 +932,15 @@ a say /mana
 a say /skills rank
 a say /skills lang en''',
 'axgraves': '''c give bob0 diamond 5
-b say /kill @3
 c kill bob0 @3
 b release @3
 a ents
-c tp bob0 101 100 100 -90 0 @3
-b interact armorstand @3
-b menu
-b click s 0 @2
-b close
-b inv
 a say /axgraves list
+a interact armorstand @3
+a menu
+a click s 0 @2
+a close
+a inv
 a say /axgraves reload @2
 a say /axgraves tp @2''',
 'plan': '''c plan info @3
