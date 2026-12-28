@@ -5,10 +5,10 @@ The 100 most used Bukkit/Spigot/Paper plugins, listed on 26 December 2026 and ne
 
 | Status | Plugins | Share of installs |
 |---|---|---|
-| ✅ works | 91 | 95.9 % |
+| ✅ works | 92 | 96.8 % |
 | 🟡 partial | 1 | 1.3 % |
 | ❌ no | 5 | 1.3 % |
-| ⬜ not tested natively yet | 3 | 1.5 % |
+| ⬜ not tested natively yet | 2 | 0.5 % |
 
 **What "works" means.** Robot players play the same actions on a real Paper server and on ours, with the plugin running as a native
 program and no Java. Messages, menus, inventories, blocks, positions, effects and sounds must be the same. It is not a promise that every
@@ -47,7 +47,7 @@ measured with older builds than today's.
 | 26 | DecentHolograms | 2.10.2 | ✅ works | 15 player actions, 42 results identical to Paper, 0 different, 418 MiB in total |
 | 27 | Citizens | - | ✅ works | 16 player actions, 49 results identical to Paper, 0 different, 427 MiB in total |
 | 28 | Npc Plugin by OliverHD | 2.13.0 | ✅ works | 17 player actions, 76 results identical to Paper, 0 different, 418 MiB in total |
-| 29 | BlueMap | 5.31-spigot | ⬜ not tested natively yet |  |
+| 29 | BlueMap | 5.31-spigot | ✅ works | 15 player actions, 10 results identical to Paper, 0 different, 531 MiB in total |
 | 30 | DeluxeMenus | 1.14.1-Release | ✅ works | 18 player actions, 25 results identical to Paper, 0 different, 497 MiB in total |
 | 31 | AuthMe | 6.1.0 | ✅ works | 15 player actions, 51 results identical to Paper, 0 different, 508 MiB in total |
 | 32 | DiscordSRV | 1.30.6 | ✅ works | 21 player actions, 38 results identical to Paper, 0 different, 451 MiB in total |
