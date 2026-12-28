@@ -414,6 +414,15 @@ a say /grim history bob0 @2
 a say /grim history alice0 @2
 b walk 90 2 @3
 b jump @2
+c gamemode survival @a
+c tp bob0 102.5 100 100.5 90 0 @3
+b attack player @3
+a pos
+c effect give alice0 minecraft:instant_health 1 5 @3
+c tp bob0 105.5 100 100.5 90 0 @3
+b attack player @3
+b attack player @3
+a pos
 a say /grim spectate bob0 @2
 a say /grim stopspectating @2
 a say /grim perf''',
@@ -1439,7 +1448,7 @@ for k in ('grim', 'auraskills', 'huskhomes'): CASES[k] = CASES[k].replace('c tp 
 start, rest = CASES['grim'].split('c mark', 1)
 first = [l for l in start.splitlines() if ' join ' in l or l.startswith(('c op', 'c tp', 'c effect'))]
 CASES['grim'] = '\n'.join([l for l in start.splitlines() if l and l not in first] + ['c list @5'] + first + ['c mark']) + rest
-CASES['huskhomes'] = CASES['huskhomes'].replace('c tp ', 'c minecraft:tp ') # its own /tp answers later
+CASES['huskhomes'] = CASES['huskhomes'].replace('c tp ', 'c execute as @a[limit=1] run tp ') # its own /tp answers later
 WHO = {'a': 'alice', 'b': 'bob', 'c': 'console', 'o': 'old340', 'p': 'old47', 'g': 'bedrock'}
 
 def steps(text):
