@@ -5,10 +5,10 @@ The 100 most used Bukkit/Spigot/Paper plugins, listed on 26 December 2026 and ne
 
 | Status | Plugins | Share of installs |
 |---|---|---|
-| ✅ works | 88 | 95.3 % |
+| ✅ works | 89 | 95.5 % |
 | 🟡 partial | 1 | 1.3 % |
 | ❌ no | 5 | 1.3 % |
-| ⬜ not tested natively yet | 6 | 2.0 % |
+| ⬜ not tested natively yet | 5 | 1.8 % |
 
 **What "works" means.** Robot players play the same actions on a real Paper server and on ours, with the plugin running as a native
 program and no Java. Messages, menus, inventories, blocks, positions, effects and sounds must be the same. It is not a promise that every
@@ -68,7 +68,7 @@ measured with older builds than today's.
 | 47 | ClickVillagers | paper-1.6.4 | ✅ works | 12 player actions, 15 results identical to Paper, 0 different, 416 MiB in total |
 | 48 | InventoryRollbackPlus | 1.8.6 | ✅ works | 14 player actions, 31 results identical to Paper, 0 different, 429 MiB in total |
 | 49 | EconomyShopGUI | 7.4.0 | ✅ works | 10 player actions, 25 results identical to Paper, 0 different, 484 MiB in total |
-| 50 | Shopkeepers | - | ✅ works | 15 player actions, 17 results identical to Paper, 0 different, 423 MiB in total |
+| 50 | Shopkeepers | - | ✅ works | 32 player actions, 29 results identical to Paper, 0 different, 389 MiB in total |
 | 51 | PlayerKits 2 | 1.25.2 | ✅ works | 19 player actions, 32 results identical to Paper, 0 different, 491 MiB in total |
 | 52 | BetterRTP | 3.7.4 | ✅ works | 10 player actions, 72 results identical to Paper, 0 different, 534 MiB in total |
 | 53 | MiniMOTD | 2.2.5 | ✅ works | 4 player actions, 12 results identical to Paper, 0 different, 475 MiB in total |
@@ -95,7 +95,7 @@ measured with older builds than today's.
 | 74 | TreeTimber | 1.8.6 | ✅ works | 10 player actions, 10 results identical to Paper, 0 different, 502 MiB in total |
 | 75 | skript-reflect | v2.6.3 | ✅ works | 3 player actions, 13 results identical to Paper, 0 different, 429 MiB in total |
 | 76 | PvPManager | 4.0.30 | ✅ works | 11 player actions, 101 results identical to Paper, 0 different, 412 MiB in total |
-| 77 | Graves | 4.9 | ⬜ not tested natively yet |  |
+| 77 | Graves | 4.9 | ✅ works | 16 player actions, 38 results identical to Paper, 0 different, 429 MiB in total |
 | 78 | UltimateAutoRestart | 2026.11 | ✅ works | 7 player actions, 35 results identical to Paper, 0 different, 385 MiB in total |
 | 79 | mcMMO | 2.0.0 | ✅ works | 15 player actions, 127 results identical to Paper, 0 different, 498 MiB in total |
 | 80 | WorldGuardExtraFlagsPlus | 4.4.7 | ✅ works | 13 player actions, 30 results identical to Paper, 0 different, 458 MiB in total |
