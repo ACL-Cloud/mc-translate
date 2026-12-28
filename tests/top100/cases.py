@@ -1038,20 +1038,31 @@ a say /portal remove gate @2
 a say /portal version''',
 'stringdupersreturn': '''c plugins
 a say /version StringDupersReturn
-c setblock 100 100 106 tripwire[attached=true]
-c setblock 102 100 108 tripwire[attached=true]
-c setblock 104 100 108 tripwire @1
-c setblock 102 101 108 water
-c setblock 104 101 108 water @5
-a block 102 100 108
-a block 104 100 108
+c setblock 98 100 106 stone
+c setblock 103 100 106 stone
+c setblock 99 100 106 tripwire_hook[facing=east]
+c setblock 102 100 106 tripwire_hook[facing=west]
+c setblock 100 100 106 tripwire
+c setblock 101 100 106 tripwire @2
+a block 100 100 106
+a block 101 100 106
+c setblock 100 100 107 oak_trapdoor[waterlogged=true,open=true,facing=north] @5
+a block 100 100 106
 a ents
-c setblock 102 101 108 air
-c setblock 104 101 108 air
+c setblock 100 100 107 air @3
+c fill 97 100 105 104 100 109 air
+c setblock 98 100 106 stone
+c setblock 103 100 106 stone
+c setblock 99 100 106 tripwire_hook[facing=east]
+c setblock 102 100 106 tripwire_hook[facing=west]
+c setblock 100 100 106 tripwire
+c setblock 101 100 106 tripwire @2
+c kill @e[type=item]
 c give bob0 shears
 c tp bob0 101 100 104 0 0 @2
 b slot 0 @1
-b mine 100 100 106 @3
+b mine 101 100 106 @3
+a block 101 100 106
 a block 100 100 106
 a ents
 a say hello''',
