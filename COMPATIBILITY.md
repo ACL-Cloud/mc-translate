@@ -5,10 +5,10 @@ The 100 most used Bukkit/Spigot/Paper plugins, listed on 26 December 2026 and ne
 
 | Status | Plugins | Share of installs |
 |---|---|---|
-| ✅ works | 71 | 87.4 % |
+| ✅ works | 72 | 87.8 % |
 | 🟡 partial | 7 | 6.7 % |
 | ❌ no | 5 | 1.3 % |
-| ⬜ not tested natively yet | 17 | 4.6 % |
+| ⬜ not tested natively yet | 16 | 4.2 % |
 
 **What "works" means.** Robot players play the same actions on a real Paper server and on ours, with the plugin running as a native
 program and no Java. Messages, menus, inventories, blocks, positions, effects and sounds must be the same. It is not a promise that every
@@ -70,7 +70,7 @@ measured with older builds than today's.
 | 49 | EconomyShopGUI | 7.4.0 | ✅ works | 10 player actions, 25 results identical to Paper, 0 different, 484 MiB in total |
 | 50 | Shopkeepers | - | ✅ works | 15 player actions, 17 results identical to Paper, 0 different, 423 MiB in total |
 | 51 | PlayerKits 2 | 1.25.2 | ✅ works | 19 player actions, 32 results identical to Paper, 0 different, 491 MiB in total |
-| 52 | BetterRTP | 3.7.4 | ⬜ not tested natively yet |  |
+| 52 | BetterRTP | 3.7.4 | ✅ works | 10 player actions, 72 results identical to Paper, 0 different, 534 MiB in total |
 | 53 | MiniMOTD | 2.2.5 | ✅ works | 4 player actions, 12 results identical to Paper, 0 different, 475 MiB in total |
 | 54 | LibsDisguises | v26.12.15 | ✅ works | 11 player actions, 117 results identical to Paper, 0 different, 506 MiB in total |
 | 55 | Vulcan | - | ❌ no | Paid plugin, no public file to test. |
