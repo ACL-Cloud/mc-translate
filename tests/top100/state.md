@@ -1,7 +1,7 @@
 ## Où on en est
 
 - **Machine de test** : plafonnée à 2 cœurs depuis le 27/12 vers 12:00 UTC pour protéger les serveurs des clients. Une seule tâche lourde à la fois (compilation, traduction ou essai), derrière un verrou, en priorité basse. Un délai dépassé pendant une compilation ne compte pas comme un échec : l'essai est rejoué.
-- **Moteur** : les essais utilisent la branche `feat/plugin-entity-nbt` du moteur, pas encore fusionnée. Les commandes du moteur qui portent le nom de celles d'un plugin (`/spawn`…) sont coupées pendant ses essais.
+- **Moteur** : les essais utilisent notre version modifiée, publiée dans `ACL-Cloud/mc-engine`. Les commandes du moteur qui portent le nom de celles d'un plugin (`/spawn`…) sont coupées pendant ses essais.
 - **Validés avant ce jour à 10:50 UTC** : ces essais ont été faits avec un moteur et une couche plus anciens. Ils seront rejoués avec la version finale.
 - **Programmes natifs en cours de construction** (une demi-heure par groupe) : Shopkeepers, AxGraves, OliverHD, VaultUnlocked, ajLeaderboards, ClickVillagers, AxTrade ; puis HuskHomes, VoidGen, ImageFrame, Multiverse-Portals, TAB-Bridge. Déjà identiques à Paper sur la JVM de test pour la plupart, ce qui ne compte pas.
 - **Correction à la baisse du 27/12, 20:35 UTC** : 12 plugins comptés « passe » ont été repassés en « partiel », car leur essai ne touchait pas leur fonction principale ou comparait deux refus identiques. De vrais essais ont été écrits ; les plugins repassent un par un quand ils réussissent en natif.
