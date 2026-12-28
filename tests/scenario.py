@@ -64,6 +64,7 @@ if any('discordsrv' in j for j in jars):
     if not os.path.exists(k + '/trust.p12'):
         os.makedirs(k, exist_ok=True)
         subprocess.run(['openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '3650', '-subj', '/CN=discord.com', '-addext', 'subjectAltName=DNS:discord.com,DNS:*.discord.com,DNS:gateway.discord.gg,DNS:*.discord.gg,DNS:*.discordapp.com', '-keyout', k + '/key.pem', '-out', k + '/cert.pem'], check=True, stderr=subprocess.DEVNULL)
+        shutil.copy(T + '/tools/graal/lib/security/cacerts', k + '/trust.p12')
         subprocess.run([tool, '-importcert', '-noprompt', '-alias', 'discord', '-file', k + '/cert.pem', '-keystore', k + '/trust.p12', '-storepass', 'changeit'], check=True)
     shutil.copy(k + '/trust.p12', d + '/trust.p12'); f = d + '/plugins/DiscordSRV/config.yml'
     x = open(f).read(); open(f, 'w').write(x.replace('ProxyPort: 1234', f'ProxyPort: {PORT + 300}'))
@@ -75,7 +76,7 @@ def discord(words):
     """Carol speaks on Discord, {code} being the number Alice was last given; then all that Discord has been told since the last time."""
     global heard
     if words:
-        code = [m[0] for l in bots['alice'].lines for m in re.findall(r'(?<!\d)\d{4}(?!\d)', re.sub(r'\^?\x1b?\[[\d;]*m', '', l))]
+        code = [m for l in bots['alice'].lines if l.startswith('CHAT') and ' code ' in l for m in re.findall(r'(?<!\d)\d{4}(?!\d)', re.sub(r'\^?\x1b?\[[\d;]*m', '', l))]
         guild.stdin.write(words.replace('{code}', code[-1] if code else '0000') + '\n'); guild.stdin.flush(); time.sleep(6)
     x = open(out + '/discord.txt').read().splitlines(); new = x[heard:]; heard = len(x)
     return ['DISCORD ' + l for l in new]

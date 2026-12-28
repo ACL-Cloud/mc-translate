@@ -217,7 +217,10 @@ public final class Rpc {
         return r.args.isEmpty() ? null : r.args.get(0);
     }
 
+    /** Everything told to the server so far, answers included. */
+    final java.util.concurrent.atomic.AtomicLong told = new java.util.concurrent.atomic.AtomicLong();
     private void send(byte kind, int id, int parent, String op, List<?> args) {
+        told.incrementAndGet();
         try {
             ByteArrayOutputStream bytes = new ByteArrayOutputStream(256);
             DataOutputStream o = new DataOutputStream(bytes);

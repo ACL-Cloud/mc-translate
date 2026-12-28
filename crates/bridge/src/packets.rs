@@ -198,8 +198,13 @@ fn held(connection: i64) -> Vec<Vec<u8>> {
 pub fn left(connection: i64) { LINES.lock().unwrap().remove(&connection); }
 
 /// A packet from a plugin to a client. `c.first`: made while it handled packets of this client, so it takes its place among the ones
-/// plugins saw; `c.send`: goes after what the server has sent. False: not a client plugins were asked about.
+/// plugins saw; `c.send`: goes after what the server has sent; `c.mark`: a number to be shown to plugins at that place, which never
+/// leaves the server. False: not a client plugins were asked about.
 pub fn send(op: &str, args: &[V]) -> bool {
+    if op == "c.mark" {
+        if let (Some(line), Some(n)) = (LINES.lock().unwrap().get(&args[0].int()), args.get(1)) { line.to.send_custom_payload("pb:late", &(n.int() as i32).to_be_bytes()); }
+        return true;
+    }
     let (first, [connection, bytes, ..]) = (match op { "c.first" => true, "c.send" => false, _ => return false }, args) else { return false };
     let mut lines = LINES.lock().unwrap();
     let Some(line) = lines.get_mut(&connection.int()) else { return false };

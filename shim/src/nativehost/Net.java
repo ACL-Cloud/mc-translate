@@ -22,6 +22,7 @@ import io.netty.util.ReferenceCountUtil;
 import io.papermc.paper.network.ChannelInitializeListenerHolder;
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -58,14 +59,33 @@ public final class Net {
         return new DefaultEventLoop(r -> { Thread t = new Thread(r, "Netty Server IO #" + n); t.setDaemon(true); return t; }) {
             /** Writes asked by other threads wait their turn behind what the server has sent, as in the original server. */
             @Override public void execute(Runnable task) {
-                if (!inEventLoop() && task.getClass().getName().startsWith("io.netty.channel.AbstractChannelHandlerContext"))
-                    super.execute(() -> { LATE.set(true); try { task.run(); } finally { LATE.remove(); } });
+                if (!inEventLoop() && task.getClass().getName().startsWith("io.netty.channel.AbstractChannelHandlerContext")) {
+                    Client c = writer(task);
+                    if (c == null || !c.defer(task)) super.execute(() -> late(List.of(task)));
+                }
                 else super.execute(task);
             }
         };
     }
     /** The write under way comes from another thread. Loop threads only, one connection at a time. */
     private static final ThreadLocal<Boolean> LATE = new ThreadLocal<>();
+    private static void late(List<Runnable> tasks) {
+        LATE.set(true);
+        try { tasks.forEach(Runnable::run); } finally { LATE.remove(); }
+    }
+
+    private static java.lang.reflect.Field ctx;
+    /** Whose write this is; null: not a write, or not one to a client. */
+    private static Client writer(Runnable task) {
+        if (!task.getClass().getName().endsWith("$WriteTask")) return null;
+        try {
+            if (ctx == null) { var f = task.getClass().getDeclaredField("ctx"); f.setAccessible(true); ctx = f; }
+            return ctx.get(task) instanceof ChannelHandlerContext x && x.channel() instanceof Client c ? c : null;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            if (SHOWN.add("writes")) Main.log.log(java.util.logging.Level.WARNING, "Writes of plugins", e);
+            return null;
+        }
+    }
     private static synchronized EventLoop loop(Client c) {
         int n = (int) (c.id & 1);
         if (SHARED[n] == null) SHARED[n] = thread(n + 1);
@@ -188,6 +208,7 @@ public final class Net {
         }
         c.who = (String) a.get(1);
         if (a.get(2) instanceof List<?> several) {
+            c.orderly = a.get(1) != null;
             List<Object> all = new ArrayList<>(several.size());
             for (Object x : several) all.add(answer(in, a, (byte[]) x, c.pass(in, seen(in, a, (byte[]) x))));
             return all;
@@ -217,6 +238,7 @@ public final class Net {
         if (c == null || !c.begun || c.who == null || !c.who.equals(a.get(1))) return false;
         c.eventLoop().execute(() -> {
             if (a.get(2) instanceof List<?> several) {
+                c.orderly = true;
                 List<Object> all = new ArrayList<>(several.size());
                 for (Object x : several) all.add(c.look(in, a, (byte[]) x, request));
                 done.accept(all);
@@ -278,6 +300,39 @@ public final class Net {
         volatile boolean begun;
         boolean gone;
         int own;
+        /** The server shows several packets at once, and so can say when the turn of a write has come. */
+        volatile boolean orderly;
+        /** Writes from other threads whose turn has not come: plugins look at them after what the server sent before them. */
+        private final java.util.ArrayDeque<Late> late = new java.util.ArrayDeque<>();
+        private int marks;
+        private static final class Late { int mark; long told; final List<Runnable> writes = new ArrayList<>(1); }
+
+        /** Puts a mark among the packets of the server; the write is done when it comes by. False: at once. */
+        boolean defer(Runnable write) {
+            if (!orderly || gone) return false;
+            synchronized (late) {
+                Late last = late.peekLast();
+                // Nothing said to the server since the last one: the same place.
+                if (last != null && last.told == Host.rpc.told.get()) { last.writes.add(write); return true; }
+                Late l = new Late();
+                l.mark = ++marks;
+                l.writes.add(write);
+                late.add(l);
+                long before = Host.rpc.told.get();
+                Host.cast("c.mark", id, l.mark);
+                l.told = Host.rpc.told.get() == before + 1 ? before + 1 : -1;
+                int n = l.mark;
+                eventLoop().schedule(() -> { List<Runnable> w = until(n); if (!w.isEmpty()) late(w); }, 3, java.util.concurrent.TimeUnit.SECONDS);
+            }
+            return true;
+        }
+        /** The writes up to this mark. */
+        private List<Runnable> until(int mark) {
+            List<Runnable> all = new ArrayList<>(2);
+            synchronized (late) { while (!late.isEmpty() && late.peek().mark - mark <= 0) all.addAll(late.poll().writes); }
+            return all;
+        }
+
         /** Packets that came out of the pipeline while one goes through; null otherwise. Loop thread only. */
         private Passed out;
 
@@ -359,7 +414,9 @@ public final class Net {
             Integer was = Rpc.ANSWERING.get();
             Rpc.ANSWERING.set(request);
             try {
-                if (in) pipeline().fireChannelRead(Unpooled.wrappedBuffer(b));
+                int mark = in ? 0 : mark(b);
+                if (mark != 0) until(mark).forEach(Runnable::run);
+                else if (in) pipeline().fireChannelRead(Unpooled.wrappedBuffer(b));
                 else {
                     Throwable t = pipeline().writeAndFlush(new Raw(b)).cause();
                     // The player must still get what a plugin failed to look at.
@@ -415,6 +472,13 @@ public final class Net {
     private static boolean cancelled(Throwable t) {
         for (; t != null; t = t.getCause()) for (Class<?> c = t.getClass(); c != null; c = c.getSuperclass()) if (c.getSimpleName().startsWith("Cancel") && c != java.util.concurrent.CancellationException.class) return true;
         return false;
+    }
+
+    private static final byte[] MARK = "\7pb:late".getBytes(StandardCharsets.UTF_8);
+    /** The number in one of our marks, which the server sends as a message of a plugin; 0: another packet. */
+    private static int mark(byte[] b) {
+        int at = b.length - MARK.length - 4;
+        return (at == 1 || at == 2) && java.util.Arrays.equals(b, at, at + MARK.length, MARK, 0, MARK.length) ? ByteBuffer.wrap(b).getInt(b.length - 4) : 0;
     }
 
     static byte[] bytes(ByteBuf b) { byte[] x = new byte[b.readableBytes()]; b.getBytes(b.readerIndex(), x); return x; }
