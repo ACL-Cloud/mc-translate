@@ -762,6 +762,7 @@ c execute in minecraft:void run fill 7 89 7 9 89 9 minecraft:stone @2
 c execute in minecraft:void run tp alice0 8 90 8 @8
 a pos
 a column 8 8
+a column 0 0
 a column 40 40
 a block 8 0 8
 c execute in minecraft:overworld run tp alice0 100 100 100 @5
