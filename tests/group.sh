@@ -3,6 +3,7 @@
 [ "$HEAVY" ] || HEAVY=1 exec flock -o /opt/mc-translate/work/heavy.lock nice -n 19 "$0" "$@"
 # group.sh NAME KEY...: one native program with these plugins of the frozen list and what they need; top.py native then runs each of them with it.
 . /opt/mc-translate/env.sh; cd $T; G=$T/work/groups/$1; mkdir -p $G work/programs; n=$1; shift
+chmod -R a+rX $T/captured
 j=$(python3 -c 'import json,sys
 d=json.load(open("repo/tests/top100/deps.json")); print(*dict.fromkeys(f"/opt/mc-translate/top/jars/{x}.jar" for k in sys.argv[1:] for x in d.get(k, [])+[k]))' "$@")
 PLUGIN_TRANSLATE_HOME=$T/home PLUGIN_TRANSLATE_CPUS=4-11 PLUGIN_TRANSLATE_MEMORY=${MEM:-20} PLUGIN_TRANSLATE_JOBS=2 PLUGIN_TRANSLATE_SECONDS=9600 PLUGIN_TRANSLATE_OPT=${OPT:-b} bin/plugin-translate build $G $j > $G.txt 2>&1

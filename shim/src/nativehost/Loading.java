@@ -173,6 +173,7 @@ public final class Loading {
         if (Files.exists(to)) return;
         Files.createDirectories(to.getParent());
         Path t = Files.createTempFile(to.getParent(), "new", null);
+        try { Files.setPosixFilePermissions(t, java.nio.file.attribute.PosixFilePermissions.fromString("rw-r--r--")); } catch (UnsupportedOperationException e) {} // read by the builder, another user
         Files.write(t, b);
         Files.move(t, to, StandardCopyOption.ATOMIC_MOVE);
     }
