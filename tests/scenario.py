@@ -139,6 +139,8 @@ def sync(n):
 def seen(): return {n: len(b.lines) for n, b in bots.items()}
 try:
     for n, st in enumerate(steps):
+        # A server that has fallen answers nobody.
+        if getattr(s, 'p', None) is not None and s.p.poll() is not None: facts['died_before'] = st[1]; break
         who, act = st[0], st[1]; wait = st[2] if len(st) > 2 else 1.0
         before = seen(); cons = os.path.getsize(s.logp)
         if act == 'join':
