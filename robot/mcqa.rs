@@ -319,6 +319,15 @@ async fn ctl(bot: Client) {
                 use azalea::protocol::packets::game::s_player_action::{Action, ServerboundPlayerAction};
                 bot.write_packet(ServerboundPlayerAction { action: Action::ReleaseUseItem, pos: BlockPos::new(0, 0, 0), direction: azalea::core::direction::Direction::Down, seq: 0 });
             }
+            // fly N: what a cheating client does, it says it rises by N blocks without anything to carry it.
+            "fly" => {
+                use azalea::protocol::{common::movements::MoveFlags, packets::game::ServerboundMovePlayerPos};
+                let Ok(from) = bot.position() else { continue };
+                for i in 1..=a[1].parse::<u32>().unwrap() * 2 {
+                    bot.write_packet(ServerboundMovePlayerPos { pos: from.up(f64::from(i) * 0.5), flags: MoveFlags { on_ground: false, horizontal_collision: false } });
+                    tokio::time::sleep(Duration::from_millis(50)).await;
+                }
+            }
             "jump" => bot.jump(),
             "sneak" => { let _ = bot.set_crouching(a[1] == "1"); }
             "quit" => { bot.disconnect(); tokio::time::sleep(Duration::from_secs(1)).await; std::process::exit(0) }

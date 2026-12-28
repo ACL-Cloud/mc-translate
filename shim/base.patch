@@ -14751,6 +14751,95 @@ index a1ec4e5..c8eb718 100644
  		view.setValidator(validator);
  		return (V) view;
  	}
+diff --git a/src/main/java/org/mockbukkit/mockbukkit/inventory/MerchantInventoryMock.java b/src/main/java/org/mockbukkit/mockbukkit/inventory/MerchantInventoryMock.java
+index a37db1f..75bcb7a 100644
+--- a/src/main/java/org/mockbukkit/mockbukkit/inventory/MerchantInventoryMock.java
++++ b/src/main/java/org/mockbukkit/mockbukkit/inventory/MerchantInventoryMock.java
+@@ -3,6 +3,7 @@ package org.mockbukkit.mockbukkit.inventory;
+ import com.google.common.base.Preconditions;
+ import org.bukkit.event.inventory.InventoryType;
+ import org.bukkit.inventory.InventoryHolder;
++import org.bukkit.inventory.ItemStack;
+ import org.bukkit.inventory.Merchant;
+ import org.bukkit.inventory.MerchantInventory;
+ import org.bukkit.inventory.MerchantRecipe;
+@@ -23,6 +24,8 @@ public class MerchantInventoryMock extends InventoryMock implements MerchantInve
+ 
+ 	private int selectedRecipeIndex = 0;
+ 
++	private @Nullable MerchantRecipe active;
++
+ 	public MerchantInventoryMock(@Nullable InventoryHolder holder, @NotNull Merchant merchant)
+ 	{
+ 		super(holder, InventoryType.MERCHANT);
+@@ -47,12 +50,66 @@ public class MerchantInventoryMock extends InventoryMock implements MerchantInve
+ 		Preconditions.checkArgument(0 <= selectedRecipe && selectedRecipe <= maxSize, "Recipe index out of range, value should be between 0 <= index <= %s", maxSize);
+ 
+ 		this.selectedRecipeIndex = selectedRecipe;
++		updateResult();
+ 	}
+ 
+ 	@Override
+ 	public @Nullable MerchantRecipe getSelectedRecipe()
+ 	{
+-		return merchant.getRecipe(this.selectedRecipeIndex);
++		return active;
++	}
++
++	@Override
++	public void setItem(int slot, @Nullable ItemStack item)
++	{
++		super.setItem(slot, item);
++		if (slot == 0 || slot == 1)
++		{
++			updateResult();
++		}
++	}
++
++	/**
++	 * Shows what the payment in the two first slots buys, in the order the game tries them.
++	 */
++	private void updateResult()
++	{
++		final ItemStack first = isFilled(getItem(0)) ? getItem(0) : getItem(1);
++		final ItemStack second = isFilled(getItem(0)) ? getItem(1) : null;
++		active = isFilled(first) ? findRecipe(first, second) : null;
++		if (isFilled(first) && !isAvailable(active) && isFilled(second))
++		{
++			active = findRecipe(second, first);
++		}
++		super.setItem(2, isAvailable(active) ? active.getResult() : null);
++	}
++
++	private @Nullable MerchantRecipe findRecipe(ItemStack first, @Nullable ItemStack second)
++	{
++		if (selectedRecipeIndex > 0 && selectedRecipeIndex < merchant.getRecipeCount())
++		{
++			final MerchantRecipe recipe = merchant.getRecipe(selectedRecipeIndex);
++			return isPaid(recipe, first, second) ? recipe : null;
++		}
++		return merchant.getRecipes().stream().filter(recipe -> isPaid(recipe, first, second)).findFirst().orElse(null);
++	}
++
++	private static boolean isPaid(MerchantRecipe recipe, ItemStack first, @Nullable ItemStack second)
++	{
++		final ItemStack price = recipe.getAdjustedIngredient1();
++		final ItemStack extra = recipe.getIngredients().size() > 1 ? recipe.getIngredients().get(1) : null;
++		return isFilled(price) && price.isSimilar(first) && first.getAmount() >= price.getAmount()
++				&& (isFilled(extra) ? isFilled(second) && extra.isSimilar(second) && second.getAmount() >= extra.getAmount() : !isFilled(second));
++	}
++
++	private static boolean isAvailable(@Nullable MerchantRecipe recipe)
++	{
++		return recipe != null && recipe.getUses() < recipe.getMaxUses();
++	}
++
++	private static boolean isFilled(@Nullable ItemStack item)
++	{
++		return item != null && !item.isEmpty();
+ 	}
+ 
+ 	@Override
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/inventory/MerchantInventoryViewBuilderMock.java b/src/main/java/org/mockbukkit/mockbukkit/inventory/MerchantInventoryViewBuilderMock.java
 index a9c0ad3..a1e99e4 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/inventory/MerchantInventoryViewBuilderMock.java

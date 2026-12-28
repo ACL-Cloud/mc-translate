@@ -423,6 +423,9 @@ c tp bob0 105.5 100 100.5 90 0 @3
 b attack player @3
 b attack player @3
 a pos
+b fly 6 @3
+b pos
+a say /grim history bob0 @2
 a say /grim spectate bob0 @2
 a say /grim stopspectating @2
 a say /grim perf''',
