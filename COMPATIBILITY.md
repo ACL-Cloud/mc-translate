@@ -5,10 +5,10 @@ The 100 most used Bukkit/Spigot/Paper plugins, listed on 26 December 2026 and ne
 
 | Status | Plugins | Share of installs |
 |---|---|---|
-| ✅ works | 89 | 95.5 % |
+| ✅ works | 91 | 95.9 % |
 | 🟡 partial | 1 | 1.3 % |
 | ❌ no | 5 | 1.3 % |
-| ⬜ not tested natively yet | 5 | 1.8 % |
+| ⬜ not tested natively yet | 3 | 1.5 % |
 
 **What "works" means.** Robot players play the same actions on a real Paper server and on ours, with the plugin running as a native
 program and no Java. Messages, menus, inventories, blocks, positions, effects and sounds must be the same. It is not a promise that every
@@ -41,7 +41,7 @@ measured with older builds than today's.
 | 20 | CoreProtect | 25.0 | ✅ works | 20 player actions, 65 results identical to Paper, 0 different, 462 MiB in total |
 | 21 | EssentialsXSpawn | 2.22.1 | ✅ works | 9 player actions, 8 results identical to Paper, 0 different, 513 MiB in total |
 | 22 | GSit | 3.9.0 | ✅ works | 16 player actions, 22 results identical to Paper, 0 different, 402 MiB in total |
-| 23 | Grim | 2.3.75-75ee45e | 🟡 partial | Same answers as Paper, being tested again: the robot fell through ground it had not received, and grim said so. |
+| 23 | Grim | 2.3.75-75ee45e | 🟡 partial | Same answers as Paper. Being tested again with robots that cheat. |
 | 24 | Skript | 2.17.2 | ✅ works | 14 player actions, 28 results identical to Paper, 0 different, 425 MiB in total |
 | 25 | EssentialsXChat | 2.22.1 | ✅ works | 6 player actions, 11 results identical to Paper, 0 different, 422 MiB in total |
 | 26 | DecentHolograms | 2.10.2 | ✅ works | 15 player actions, 42 results identical to Paper, 0 different, 418 MiB in total |
@@ -100,7 +100,7 @@ measured with older builds than today's.
 | 79 | mcMMO | 2.0.0 | ✅ works | 15 player actions, 127 results identical to Paper, 0 different, 498 MiB in total |
 | 80 | WorldGuardExtraFlagsPlus | 4.4.7 | ✅ works | 13 player actions, 30 results identical to Paper, 0 different, 458 MiB in total |
 | 81 | EntityLib-Spigot | - | ❌ no | A library, no plugin published under this name. |
-| 82 | GravesX | 2026.4.9.3 | ⬜ not tested natively yet |  |
+| 82 | GravesX | 2026.4.9.3 | ✅ works | 15 player actions, 41 results identical to Paper, 0 different, 435 MiB in total |
 | 83 | EssentialsXProtect | 2.22.1 | ✅ works | 21 player actions, 20 results identical to Paper, 0 different, 416 MiB in total |
 | 84 | squaremap | 1.3.13.6 | ✅ works | 12 player actions, 21 results identical to Paper, 0 different, 437 MiB in total |
 | 85 | zMenu | 1.1.2.1 | ✅ works | 8 player actions, 11 results identical to Paper, 0 different, 444 MiB in total |
@@ -117,5 +117,5 @@ measured with older builds than today's.
 | 96 | BetterModel | 3.10.0-SNAPSHOT-566 | ✅ works | 10 player actions, 42 results identical to Paper, 0 different, 463 MiB in total |
 | 97 | BetterTeams | 5.1.9 | ✅ works | 17 player actions, 65 results identical to Paper, 0 different, 461 MiB in total |
 | 98 | ConditionalEvents | 4.81.1 | ✅ works | 9 player actions, 25 results identical to Paper, 0 different, 402 MiB in total |
-| 99 | HuskHomes | 4.11.2-bf75bcb | ⬜ not tested natively yet |  |
+| 99 | HuskHomes | 4.11.2-bf75bcb | ✅ works | 19 player actions, 38 results identical to Paper, 0 different, 469 MiB in total |
 | 100 | PL-Hide | 2.0.8 | ✅ works | 8 player actions, 15 results identical to Paper, 0 different, 413 MiB in total |

@@ -13,14 +13,7 @@ NOTES = {
     "nexo": "Paid plugin, no public file to test.",
     "entitylib-spigot": "A library, no plugin published under this name.",
     "vault2": "No plugin found under this name.",
-    "itemnbtapi": "Loads and answers its commands. A plugin that depends on it still has to pass with this file.",
-    "grim": "Same answers as Paper, being tested again: the robot fell through ground it had not received, and grim said so.",
-    "discordsrv": "Loads and answers its commands. The Discord relay is not proven natively yet.",
-    "vaultunlocked": "Loads and answers its commands. A plugin that depends on it still has to pass with this file.",
-    "imageframe": "Same as Paper in development. The native program has to be built again.",
-    "ajleaderboards": "Same as Paper in development, with a real leaderboard. The native program has to be built again.",
-    "multiverse-portals": "Portals work. One difference left in the native program, to be built again.",
-    "voidgen": "Same as Paper in development, with a real empty world. The native program has to be built again.",
+    "grim": "Same answers as Paper. Being tested again with robots that cheat.",
 }
 
 
