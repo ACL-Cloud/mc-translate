@@ -5,8 +5,8 @@ The 100 most used Bukkit/Spigot/Paper plugins, listed on 26 December 2026 and ne
 
 | Status | Plugins | Share of installs |
 |---|---|---|
-| ✅ works | 72 | 87.8 % |
-| 🟡 partial | 7 | 6.7 % |
+| ✅ works | 73 | 90.2 % |
+| 🟡 partial | 6 | 4.3 % |
 | ❌ no | 5 | 1.3 % |
 | ⬜ not tested natively yet | 16 | 4.2 % |
 
@@ -35,7 +35,7 @@ measured with older builds than today's.
 | 14 | Multiverse-Core | 5.9.0 | ✅ works | 20 player actions, 43 results identical to Paper, 0 different, 475 MiB in total |
 | 15 | ProtocolLib | 5.4.0 | ✅ works | 10 player actions, 25 results identical to Paper, 0 different, 485 MiB in total |
 | 16 | Vault | 1.7.3 | ✅ works | 10 player actions, 25 results identical to Paper, 0 different, 484 MiB in total |
-| 17 | ItemNBTAPI | 2.16.2 | 🟡 partial | Loads and answers its commands. A plugin that depends on it still has to pass with this file. |
+| 17 | ItemNBTAPI | 2.16.2 | ✅ works | 11 player actions, 9 results identical to Paper, 0 different, 434 MiB in total |
 | 18 | SimpleVoiceChat | bukkit-2.6.28 | ✅ works | 11 player actions, 48 results identical to Paper, 0 different, 492 MiB in total |
 | 19 | FastAsyncWorldEdit | 2.16.3 | ✅ works | 24 player actions, 35 results identical to Paper, 0 different, 438 MiB in total |
 | 20 | CoreProtect | 25.0 | ✅ works | 20 player actions, 65 results identical to Paper, 0 different, 462 MiB in total |
