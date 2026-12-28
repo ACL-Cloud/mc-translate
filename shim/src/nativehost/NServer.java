@@ -118,17 +118,7 @@ public class NServer extends ServerMock {
     @Override public String getMotd() { return (String) Host.call("s.motd"); }
     @Override public boolean hasWhitelist() { return b(Host.call("s.whitelist")); }
 
-    /** Runs commands for a plugin that wants to read what they answer. */
-    private static final class Listener extends org.mockbukkit.mockbukkit.command.ConsoleCommandSenderMock {
-        final java.util.function.Consumer<? super Component> said;
-        Listener(java.util.function.Consumer<? super Component> said) { this.said = said; }
-        @Override public String getName() { return "FeedbackForwardingSender"; }
-        @Override public Component name() { return Component.text(getName()); }
-        @Override public void sendMessage(Component m) { said.accept(m); }
-        @Override public void sendRawMessage(String m) { said.accept(net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(m)); }
-        @Override public void sendMessage(String m) { sendRawMessage(m); }
-    }
-    @Override public CommandSender createCommandSender(java.util.function.Consumer<? super Component> said) { return new Listener(said); }
+    @Override public CommandSender createCommandSender(java.util.function.Consumer<? super Component> said) { return new io.papermc.paper.commands.FeedbackForwardingSender(said); }
 
     @Override
     public boolean dispatchCommand(CommandSender s, String line) {
@@ -136,8 +126,8 @@ public class NServer extends ServerMock {
         if (getCommandMap().getCommand(name) != null) return run(s, line);
         // Free on this server, for operators on Bukkit; as there, a refusal says nothing.
         if (s instanceof Player p && (name.equals("list") || name.equals("random")) && !p.hasPermission("minecraft.command." + name)) return false;
-        if (s instanceof Listener l) {
-            for (Object x : Convert.list(Host.call("s.exec", l.getName(), line, true))) l.said.accept(Convert.text(x));
+        if (s instanceof io.papermc.paper.commands.FeedbackForwardingSender l) {
+            for (Object x : Convert.list(Host.call("s.exec", l.getName(), line, true))) l.sendMessage(Convert.text(x));
             return true;
         }
         String who = s instanceof Player p ? p.getUniqueId().toString() : null;

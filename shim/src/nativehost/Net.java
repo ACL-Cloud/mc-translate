@@ -129,6 +129,8 @@ public final class Net {
 
     static ServerPlayer handle(NPlayer p) {
         Client c = BY_PLAYER.get(p.getUniqueId());
+        // Someone who has just left: plugins still read who it was.
+        if (c == null && !p.isOnline()) return new ServerPlayer(p, null);
         if (c == null) c = client(((Number) Host.call("p.conn", p.getUniqueId().toString())).longValue(), p);
         if (c.handle == null || c.handle.getBukkitEntity() != p) c.handle = new ServerPlayer(p, c.connection);
         return c.handle;
