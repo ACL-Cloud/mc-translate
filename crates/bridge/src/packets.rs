@@ -118,8 +118,24 @@ fn show(event_id: u32, e: &Event) -> Result<bool, ()> {
             let Some(j) = java(&d.player) else { return Ok(true) };
             let packets: Vec<V> = d.packets.iter().map(|p| join(p.packet_id, &p.payload)).collect();
             STATS.0.fetch_add(packets.len().saturating_sub(1) as u64, Ordering::Relaxed);
-            let r = look("pkt.all", &[(j.get_connection_id() as i64).into(), uuid(d.player.get_id()).into(), V::List(packets), d.player.get_name().into()]);
-            let Some(V::List(answers)) = r else { return Ok(true) };
+            let connection = j.get_connection_id() as i64;
+            let args = [connection.into(), uuid(d.player.get_id()).into(), V::List(packets), d.player.get_name().into()];
+            open(connection, j);
+            let r = crate::link().filter(|_| state().enabled.load(Ordering::Acquire)).and_then(|l| l.call_about("pkt.all", &args, std::time::Duration::from_secs(4), Some(connection)));
+            let before = held(connection);
+            let Some(V::List(mut answers)) = r else {
+                for b in &before { send("c.first", &[connection.into(), V::Bytes(b.clone())]); }
+                return Ok(true);
+            };
+            // What plugins sent between two looks goes before the packets of this one.
+            if let Some(first) = answers.first_mut().filter(|_| !before.is_empty()) {
+                let kept = match std::mem::replace(first, V::Null) {
+                    V::List(l) => l,
+                    V::Bool(_) => d.packets.first().map(|p| join(p.packet_id, &p.payload)).into_iter().collect(),
+                    _ => Vec::new(),
+                };
+                *first = V::List(before.into_iter().map(V::Bytes).chain(kept).collect());
+            }
             d.replaced = answers.iter().map(|a| match a {
                 V::Bool(_) => -1,
                 V::List(l) => {
@@ -159,6 +175,39 @@ fn show(event_id: u32, e: &Event) -> Result<bool, ()> {
         _ => return Ok(false),
     }
     Ok(true)
+}
+
+/// A client whose packets plugins look at.
+struct Line {
+    to: JavaPlayer,
+    /// Plugins are looking and have not answered: what they send now was sent before they saw these packets.
+    looking: bool,
+    held: Vec<Vec<u8>>,
+}
+static LINES: std::sync::Mutex<std::collections::BTreeMap<i64, Line>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
+
+fn open(connection: i64, to: JavaPlayer) {
+    LINES.lock().unwrap().entry(connection).or_insert(Line { to, looking: false, held: Vec::new() }).looking = true;
+}
+pub fn answered(connection: i64) {
+    if let Some(l) = LINES.lock().unwrap().get_mut(&connection) { l.looking = false; }
+}
+fn held(connection: i64) -> Vec<Vec<u8>> {
+    LINES.lock().unwrap().get_mut(&connection).map(|l| { l.looking = false; std::mem::take(&mut l.held) }).unwrap_or_default()
+}
+pub fn left(connection: i64) { LINES.lock().unwrap().remove(&connection); }
+
+/// A packet from a plugin to a client. `c.first`: made while it handled packets of this client, so it takes its place among the ones
+/// plugins saw; `c.send`: goes after what the server has sent. False: not a client plugins were asked about.
+pub fn send(op: &str, args: &[V]) -> bool {
+    let (first, [connection, bytes, ..]) = (match op { "c.first" => true, "c.send" => false, _ => return false }, args) else { return false };
+    let mut lines = LINES.lock().unwrap();
+    let Some(line) = lines.get_mut(&connection.int()) else { return false };
+    if first && line.looking { line.held.push(bytes.bytes().to_vec()); return true; }
+    if let Some((id, payload)) = split(bytes.bytes()) {
+        if first { line.to.send_raw_packet_first(id, payload); } else { line.to.send_raw_packet(id, payload); }
+    }
+    true
 }
 
 /// The player of a connection.

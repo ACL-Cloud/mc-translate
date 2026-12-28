@@ -981,6 +981,9 @@ interface player {
         send-raw-packet: func(packet-id: s32, payload: list<u8>);
         /// Handles a serverbound packet as if the client had sent it, without asking plugins again.
         receive-raw-packet: func(packet-id: s32, payload: list<u8>);
+        /// Like `send-raw-packet`, but before the packets that plugins have not been shown yet
+        /// (`packets-sent`): the client gets them in the order plugins saw and made them.
+        send-raw-packet-first: func(packet-id: s32, payload: list<u8>);
         /// Enqueues already-framed clientbound packet bytes directly without firing `PacketSentEvent`.
         send-raw-packet-data-unobserved: func(data: list<u8>);
         /// Sends a custom payload packet (plugin message) to the player.

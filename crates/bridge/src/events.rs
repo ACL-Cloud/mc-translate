@@ -198,6 +198,7 @@ pub fn handle(event_id: u32, e: &Event) -> Result<(), ()> {
         QUIT => {
             let mut d = e.get_player_leave()?;
             let who = uuid(d.player.get_id());
+            if let Some(j) = d.player.as_java() { crate::packets::left(j.get_connection_id() as i64); }
             state().players.lock().unwrap().insert(who.clone(), Arc::new(e.get_player_leave()?.player));
             if let Some(r) = ask("quit", vals![who.as_str(), d.leave_message.to_json()]) {
                 if r.is_null() { d.cancelled = true } else { d.leave_message = text(r.str()) }

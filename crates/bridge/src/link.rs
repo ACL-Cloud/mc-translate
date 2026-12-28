@@ -86,6 +86,8 @@ pub struct Link {
     /// Requests the server is waiting on. Operations the plugin does while answering run on the waiting thread:
     /// it may already hold locks of the world or the player.
     waiting: Mutex<HashMap<u32, Sender<Frame>>>,
+    /// Requests about packets of a connection, by their number: what plugins send to it is ordered around their answers.
+    asks: Mutex<HashMap<u32, i64>>,
     pub alive: AtomicBool,
     exec: Exec,
 }
@@ -148,7 +150,7 @@ impl Link {
         let mut read = std::io::BufReader::with_capacity(1 << 16, stream.try_clone()?);
         stream.set_write_timeout(Some(Duration::from_secs(5)))?;
         let link = Arc::new(Self {
-            write: Mutex::new(stream), ids: AtomicU32::new(1), waiting: Mutex::default(), alive: AtomicBool::new(true), exec,
+            write: Mutex::new(stream), ids: AtomicU32::new(1), waiting: Mutex::default(), asks: Mutex::default(), alive: AtomicBool::new(true), exec,
         });
         // One ordered worker for the plugins when the server is not waiting on them, another for the chunks their other
         // threads wait for: making one takes long and must not hold the rest.
@@ -168,6 +170,9 @@ impl Link {
                 body.resize(n, 0);
                 if read.read_exact(&mut body).is_err() { break; }
                 let Ok(f) = Self::parse(&body) else { break };
+                // Packets keep the order of the plugins: no other thread takes them.
+                if f.kind == CAST && crate::packets::send(&f.op, &f.args) { continue; }
+                if f.kind == RESULT || f.kind == ERROR { if let Some(c) = l.asks.lock().unwrap().remove(&f.id) { crate::packets::answered(c); } }
                 l.route(f, &main_tx, &chunk_tx);
             }
             l.alive.store(false, Ordering::Release);
@@ -228,11 +233,15 @@ impl Link {
     }
 
     /// Asks the plugins and waits at most `limit`, running the operations they need meanwhile.
-    pub fn call(&self, op: &str, args: &[V], limit: Duration) -> Option<V> {
+    pub fn call(&self, op: &str, args: &[V], limit: Duration) -> Option<V> { self.call_about(op, args, limit, None) }
+
+    /// `connection`: the one whose packets plugins look at.
+    pub fn call_about(&self, op: &str, args: &[V], limit: Duration, connection: Option<i64>) -> Option<V> {
         if !self.alive.load(Ordering::Acquire) { return None; }
         let id = self.ids.fetch_add(1, Ordering::Relaxed);
         let (tx, rx): (_, Receiver<Frame>) = channel();
         self.waiting.lock().unwrap().insert(id, tx);
+        if let Some(c) = connection { self.asks.lock().unwrap().insert(id, c); }
         self.send(CALL, id, op, args);
         let end = Instant::now() + limit;
         let out = loop {
@@ -249,6 +258,7 @@ impl Link {
             }
         };
         self.waiting.lock().unwrap().remove(&id);
+        if connection.is_some() { self.asks.lock().unwrap().remove(&id); }
         // An operation can arrive between the last read and the removal.
         while let Ok(f) = rx.try_recv() { if f.kind == CALL || f.kind == CAST { self.serve(f); } }
         out

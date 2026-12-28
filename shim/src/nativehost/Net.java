@@ -54,7 +54,18 @@ public final class Net {
     }
     /** The connections share these, each one stays on the same. */
     private static final EventLoop[] SHARED = new EventLoop[2];
-    private static EventLoop thread(int n) { return new DefaultEventLoop(r -> { Thread t = new Thread(r, "Netty Server IO #" + n); t.setDaemon(true); return t; }); }
+    private static EventLoop thread(int n) {
+        return new DefaultEventLoop(r -> { Thread t = new Thread(r, "Netty Server IO #" + n); t.setDaemon(true); return t; }) {
+            /** Writes asked by other threads wait their turn behind what the server has sent, as in the original server. */
+            @Override public void execute(Runnable task) {
+                if (!inEventLoop() && task.getClass().getName().startsWith("io.netty.channel.AbstractChannelHandlerContext"))
+                    super.execute(() -> { LATE.set(true); try { task.run(); } finally { LATE.remove(); } });
+                else super.execute(task);
+            }
+        };
+    }
+    /** The write under way comes from another thread. Loop threads only, one connection at a time. */
+    private static final ThreadLocal<Boolean> LATE = new ThreadLocal<>();
     private static synchronized EventLoop loop(Client c) {
         int n = (int) (c.id & 1);
         if (SHARED[n] == null) SHARED[n] = thread(n + 1);
@@ -385,7 +396,7 @@ public final class Net {
                 if (!(m instanceof ByteBuf b)) continue;
                 byte[] x = bytes(b);
                 if (out != null && !out.in) out.out.add(x);
-                else if (!gone) Host.cast("c.send", id, x);
+                else if (!gone) Host.cast(LATE.get() == null ? "c.first" : "c.send", id, x);
             }
         }
         @Override protected Object filterOutboundMessage(Object m) {
