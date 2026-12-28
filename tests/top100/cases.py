@@ -1437,6 +1437,10 @@ b say /help''',
 CASES = {k: ARENA + '\n' + v for k, v in CASES.items()}
 # The ground is made before anybody goes there: the robot falls until then, Grim reports it and AuraSkills counts the fall. The ground is made before it goes there.
 for k in ('grim', 'auraskills', 'huskhomes'): CASES[k] = CASES[k].replace('c tp alice0 100 102 100', 'c forceload add 84 84 122 122 @20', 1)
+# A robot that has much to receive stops, then moves in one burst, which Grim reports on both servers: everything is ready before they join.
+start, rest = CASES['grim'].split('c mark', 1)
+first = [l for l in start.splitlines() if ' join ' in l or l.startswith(('c op', 'c tp', 'c effect'))]
+CASES['grim'] = '\n'.join([l for l in start.splitlines() if l and l not in first] + ['c list @5'] + first + ['c mark']) + rest
 CASES['huskhomes'] = CASES['huskhomes'].replace('c tp alice0 100 100 100 0 0', 'c tp alice0 100 100 100', 1).replace('c tp bob0 103 100 100 90 0', 'c tp bob0 103 100 100', 1) # its own /tp wants the world after the angles
 WHO = {'a': 'alice', 'b': 'bob', 'c': 'console', 'o': 'old340', 'p': 'old47', 'g': 'bedrock'}
 
