@@ -129,20 +129,20 @@ final class Generation {
         g.shouldGenerateStructures(w,random(x,z),x,z);
         g.shouldGenerateNoise(w,random(x,z),x,z);
         boolean old=g.getClass().getMethod("generateChunkData",World.class,Random.class,int.class,int.class,BiomeGrid.class).getDeclaringClass()!=ChunkGenerator.class;
-        if(!old) g.generateNoise(w,random(x,z),x,z,data);
+        // A generator of the first kind may also have the newer steps: they come before its own blocks.
+        g.generateNoise(w,random(x,z),x,z,data);
         g.shouldGenerateSurface(w,random(x,z),x,z);
+        Random surface=random(x,z);
+        g.generateSurface(w,surface,x,z,data);
+        g.generateBedrock(w,surface,x,z,data);
         if(old) {
             ChunkData returned;
             if(g.isParallelCapable()) returned=g.generateChunkData(w,random(x,z),x,z,data);
             else synchronized(g) { returned=g.generateChunkData(w,random(x,z),x,z,data); }
-            data.copyBlocks(returned);
-        } else {
-            Random surface=random(x,z);
-            g.generateSurface(w,surface,x,z,data);
-            g.generateBedrock(w,surface,x,z,data);
+            if(returned!=data) data.copySections(returned);
         }
         g.shouldGenerateCaves(w,random(x,z),x,z);
-        if(!old) g.generateCaves(w,decoration(w.getSeed(),x,z),x,z,data);
+        g.generateCaves(w,decoration(w.getSeed(),x,z),x,z,data);
         g.shouldGenerateDecorations(w,random(x,z),x,z);
         if(!w.getPopulators().isEmpty()) {
             LimitedRegion region=data.region(w,x,z);

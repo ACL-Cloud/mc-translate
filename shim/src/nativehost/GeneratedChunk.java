@@ -64,10 +64,18 @@ final class GeneratedChunk implements ChunkData, BiomeGrid {
             for(int k=Math.max(0,z);k<Math.min(16,Z);k++) Arrays.fill(blocks,index(x,j,k),index(X,j,k),d);
     }
 
-    void copyBlocks(ChunkData other) {
-        if(other instanceof GeneratedChunk c) System.arraycopy(c.blocks,0,blocks,0,blocks.length);
-        else for(int y=min;y<max;y++) for(int z=0;z<16;z++) for(int x=0;x<16;x++)
-            if(other.getType(x,y,z)!=Material.AIR) setBlock(x,y,z,other.getBlockData(x,y,z));
+    /** Every section of `other` that has a block takes the place of ours. */
+    void copySections(ChunkData other) {
+        for(int from=min;from<max;from+=16) {
+            BlockData[] cells=new BlockData[4096];
+            boolean any=false;
+            for(int i=0;i<4096;i++) {
+                int x=i&15, z=i>>4&15, y=from+(i>>8);
+                cells[i]=other instanceof GeneratedChunk c ? c.at(x,y,z) : other.getType(x,y,z)==Material.AIR ? null : other.getBlockData(x,y,z);
+                any|=cells[i]!=null;
+            }
+            if(any) System.arraycopy(cells,0,blocks,index(0,from,0),4096);
+        }
     }
 
     List<Object> encode() { return List.of(pack(blocks), pack(biomes)); }
