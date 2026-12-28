@@ -5,10 +5,10 @@ The 100 most used Bukkit/Spigot/Paper plugins, listed on 26 December 2026 and ne
 
 | Status | Plugins | Share of installs |
 |---|---|---|
-| ✅ works | 80 | 93.3 % |
-| 🟡 partial | 2 | 1.8 % |
+| ✅ works | 82 | 94.2 % |
+| 🟡 partial | 1 | 1.3 % |
 | ❌ no | 5 | 1.3 % |
-| ⬜ not tested natively yet | 13 | 3.6 % |
+| ⬜ not tested natively yet | 12 | 3.1 % |
 
 **What "works" means.** Robot players play the same actions on a real Paper server and on ours, with the plugin running as a native
 program and no Java. Messages, menus, inventories, blocks, positions, effects and sounds must be the same. It is not a promise that every
@@ -64,8 +64,8 @@ measured with older builds than today's.
 | 43 | Instantrestock | 2.6.8 | ✅ works | 17 player actions, 9 results identical to Paper, 0 different, 401 MiB in total |
 | 44 | SkBee | 3.26.0 | ✅ works | 11 player actions, 57 results identical to Paper, 0 different, 444 MiB in total |
 | 45 | Multiverse-Portals | 5.3.0 | ✅ works | 20 player actions, 24 results identical to Paper, 0 different, 468 MiB in total |
-| 46 | VoidGen | 2.4.0 | 🟡 partial | Same as Paper in development, with a real empty world. The native program has to be built again. |
-| 47 | ClickVillagers | paper-1.6.4 | ⬜ not tested natively yet |  |
+| 46 | VoidGen | 2.4.0 | ✅ works | 14 player actions, 22 results identical to Paper, 0 different, 396 MiB in total |
+| 47 | ClickVillagers | paper-1.6.4 | ✅ works | 12 player actions, 15 results identical to Paper, 0 different, 416 MiB in total |
 | 48 | InventoryRollbackPlus | 1.8.6 | ✅ works | 14 player actions, 31 results identical to Paper, 0 different, 429 MiB in total |
 | 49 | EconomyShopGUI | 7.4.0 | ✅ works | 10 player actions, 25 results identical to Paper, 0 different, 484 MiB in total |
 | 50 | Shopkeepers | - | ✅ works | 15 player actions, 17 results identical to Paper, 0 different, 423 MiB in total |
@@ -81,7 +81,7 @@ measured with older builds than today's.
 | 60 | Plan | 5.9+build.3986 | ✅ works | 8 player actions, 41 results identical to Paper, 0 different, 468 MiB in total |
 | 61 | Nexo | - | ❌ no | Paid plugin, no public file to test. |
 | 62 | QuickShop-Hikari | 6.3.0.6 | ✅ works | 27 player actions, 97 results identical to Paper, 0 different, 535 MiB in total |
-| 63 | TAB-Bridge | 6.2.4 | ✅ works | 10 player actions, 19 results identical to Paper, 0 different, 398 MiB in total |
+| 63 | TAB-Bridge | 6.2.4 | ✅ works | 10 player actions, 19 results identical to Paper, 0 different, 391 MiB in total |
 | 64 | WorldGuard Extra Flags | 4.2.4 | ✅ works | 13 player actions, 30 results identical to Paper, 0 different, 434 MiB in total |
 | 65 | Multiverse-NetherPortals | 5.1.0 | ✅ works | 13 player actions, 8 results identical to Paper, 0 different, 482 MiB in total |
 | 66 | AdvancedPortals | 2.8.1-spigot | ✅ works | 20 player actions, 30 results identical to Paper, 0 different, 396 MiB in total |
