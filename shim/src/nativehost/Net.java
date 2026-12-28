@@ -461,7 +461,10 @@ public final class Net {
                 if (!(m instanceof ByteBuf b)) continue;
                 byte[] x = bytes(b);
                 if (out != null && !out.in) out.out.add(x);
-                else if (DEBUG && small(LATE.get() == null ? "first" : "last", who, x) | gone) {}
+                else if (DEBUG) {
+                    small(LATE.get() == null ? "first" : "last", who, x);
+                    System.err.println("net " + (LATE.get() == null ? "first " : "last ") + who + " id " + x[0] + " length " + x.length);
+                }
                 if (out == null || out.in) if (!gone) Host.cast(LATE.get() == null ? "c.first" : "c.send", id, x);
             }
         }
