@@ -320,9 +320,11 @@ a say /version NBTAPI
 c give alice0 diamond_sword @2
 a say /score run-player-command player:alice0 ADD_ITEM_NBT slot:0 keyValue:owner=alice type:string mode:nbtapi @3
 a say /score run-player-command player:alice0 ADD_ITEM_NBT slot:0 keyValue:level=7 type:int mode:nbtapi @3
-a say /data get entity alice0 Inventory[0].components @2
+a say /data get entity alice0 Inventory[0].components."minecraft:custom_data".level @2
+a say /data get entity alice0 Inventory[0].components."minecraft:custom_data".owner @2
 a say /score run-player-command player:alice0 ADD_ITEM_NBT slot:0 keyValue:level=8 type:int mode:nbtapi @3
-a say /data get entity alice0 Inventory[0].components @2
+a say /data get entity alice0 Inventory[0].components."minecraft:custom_data".level @2
+a say /data get entity alice0 Inventory[0].components."minecraft:custom_data".owner @2
 a inv''',
 'simplevoicechat': '''a say /voicechat help
 a say /voicechat test bob0
