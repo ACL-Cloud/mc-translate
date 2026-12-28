@@ -1038,6 +1038,22 @@ a say /portal remove gate @2
 a say /portal version''',
 'stringdupersreturn': '''c plugins
 a say /version StringDupersReturn
+c setblock 100 100 106 tripwire[attached=true]
+c setblock 102 100 108 tripwire[attached=true]
+c setblock 104 100 108 tripwire @1
+c setblock 102 101 108 water
+c setblock 104 101 108 water @5
+a block 102 100 108
+a block 104 100 108
+a ents
+c setblock 102 101 108 air
+c setblock 104 101 108 air
+c give bob0 shears
+c tp bob0 101 100 104 0 0 @2
+b slot 0 @1
+b mine 100 100 106 @3
+a block 100 100 106
+a ents
 a say hello''',
 'dynmap': '''b sleep 45 @200
 a say /dynmap stats @2
@@ -1313,6 +1329,12 @@ a say /lagfixer reload @20
 a say /lagfixer map''',
 'dh-support': '''a say /dhs
 a say /dhs status @2
+a send minecraft:register 64697374616e745f686f72697a6f6e733a6d7367 @2
+a send distant_horizons:msg 000f0003 @3
+a send distant_horizons:msg 000f0004010000008000000000000000000000000000000014010000008001000000800000001400000000 @3
+a send distant_horizons:msg 000f0007000000010005776f726c64000000100000010600 @25
+a send distant_horizons:msg 000f0007000000020005776f726c64000000100000010700 @3
+a send distant_horizons:msg 000e0004 @3
 a say /dhs reload @2
 a say /dhs pregen status
 a say /version DHSupport''',
