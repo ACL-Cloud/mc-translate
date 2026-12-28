@@ -934,6 +934,15 @@ a say 5 @2
 a say /quickshop info @2
 a say /quickshop price 7 @2
 a say /quickshop find diamond @2
+c item replace block 101 100 102 container.0 with minecraft:diamond 12
+c eco give bob0 1000 @2
+b slot 5
+b lookat 101 100 102
+b mine 101 100 102 @3
+b say 2 @3
+b inv
+b say /balance
+a say /quickshop info @2
 a say /quickshop help
 a say /quickshop about''',
 'tab-bridge': '''c plugins
@@ -1024,8 +1033,17 @@ a say /trade bob0 @2
 b say /trade accept alice0 @3
 a menu
 b menu
-a click l 54 @2
+a click l 81 @2
+a click l 9 @2
+a click s 81 @2
+b click s 81 @2
 b menu
+a click l 0 @2
+b click l 0 @12
+a inv
+b inv
+a say /trade bob0 @2
+b say /trade accept alice0 @3
 a close @2
 a inv
 a say /axtrade reload @2

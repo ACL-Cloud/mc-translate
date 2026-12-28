@@ -345,8 +345,8 @@
   ""
  ],
  "quickshop-hikari": [
-  "passe",
-  "Programme natif, 28/12 07:26 UTC : 13 actions de robots, 70 résultats identiques à Paper, 0 différence, 548 Mio au total.",
-  ""
+  "partiel",
+  "Programme natif, 28/12 07:26 UTC : 70 résultats identiques à Paper, 0 différence (création, prix, recherche de boutique), mais l'achat par un deuxième joueur n'était pas essayé.",
+  "Essai avec achat en file."
  ]
 }
