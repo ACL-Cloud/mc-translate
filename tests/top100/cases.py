@@ -1395,6 +1395,8 @@ b say /help''',
 }
 
 CASES = {k: ARENA + '\n' + v for k, v in CASES.items()}
+# The robot, unlike a player's game, falls through ground it has not received: what Grim then reports is right. The ground is made before it goes there.
+CASES['grim'] = CASES['grim'].replace('c tp alice0 100 102 100', 'c forceload add 84 84 122 122 @20\nc tp alice0 100 102 100', 1)
 WHO = {'a': 'alice', 'b': 'bob', 'c': 'console', 'o': 'old340', 'p': 'old47', 'g': 'bedrock'}
 
 def steps(text):
