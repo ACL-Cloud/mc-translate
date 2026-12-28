@@ -35,7 +35,6 @@ import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.loot.LootContext;
 
 public final class NMSHandler implements ROOT.axapi.nms.NMSHandler {
-    private static final Map<UUID,int[]> screens = new ConcurrentHashMap<>();
     private final Components components = new Components();
     public NMSHandler() { new Windows(AxPlugin.getPlugin(AxPlugin.class)); }
     public Serializer<Object,Component> componentSerializer() {
@@ -95,15 +94,7 @@ public final class NMSHandler implements ROOT.axapi.nms.NMSHandler {
     }
     public void setTitle(Inventory inv,Component title) {
         for (var p : Bukkit.getOnlinePlayers()) {
-            var view = p.getOpenInventory();
-            if (view.getTopInventory() != inv) continue;
-            view.setTitle(LegacyComponentSerializer.legacySection().serialize(title));
-            var screen = screens.get(p.getUniqueId());
-            if (screen == null) continue;
-            var slots = new ArrayList<>(Arrays.asList(inv.getContents()));
-            for (int i=9;i<45;i++) slots.add(p.getInventory().getItem(i%36));
-            Packets.bundle(p,List.of(Packets.screen(screen[0],screen[1],title),
-                Packets.content(screen[0],0,slots,view.getCursor())));
+            if (inv.equals(p.getOpenInventory().getTopInventory())) Packets.title(p,title);
         }
     }
     public LootTable lootTable(Key key) {
@@ -184,8 +175,6 @@ public final class NMSHandler implements ROOT.axapi.nms.NMSHandler {
             if (packet instanceof byte[] data) Packets.send(wrapped,data);
         }
         public void inject() {
-            UUID id = wrapped.getUniqueId();
-            Packets.watchScreen(wrapped,AXAPI_HANDLER+"_screen",(win,type) -> screens.put(id,new int[]{win,type}));
             var pipe = Packets.channel(wrapped).pipeline();
             if (pipe.get(AXAPI_HANDLER) != null) return;
             pipe.addBefore("decoder",AXAPI_HANDLER,new ChannelInboundHandlerAdapter() {
@@ -207,8 +196,6 @@ public final class NMSHandler implements ROOT.axapi.nms.NMSHandler {
             });
         }
         public void uninject() {
-            screens.remove(wrapped.getUniqueId());
-            Packets.watchScreen(wrapped,AXAPI_HANDLER+"_screen",null);
             var pipe = Packets.channel(wrapped).pipeline();
             if (pipe.get(AXAPI_HANDLER) != null) pipe.remove(AXAPI_HANDLER);
         }

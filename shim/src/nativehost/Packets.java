@@ -78,6 +78,8 @@ public final class Packets {
         });
         Net.check();
     }
+    /** Another title for the menu a player looks at. */
+    public static void title(Player player, Component title) { ((NPlayer) player).title(title); }
     public static void watchScreen(Player player, String key, BiConsumer<Integer,Integer> listener) {
         ChannelPipeline pipe = channel(player).pipeline();
         if (pipe.get(key) != null) pipe.remove(key);

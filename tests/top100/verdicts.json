@@ -200,9 +200,9 @@
   ""
  ],
  "packetevents": [
-  "partiel",
-  "Charge en natif et répond à ses commandes comme sur Paper, mais c'est une bibliothèque : aucun plugin qui s'en sert n'a encore réussi son essai natif avec ce fichier.",
-  "Essai plus complet à faire."
+  "passe",
+  "Programme natif, 28/12 08:21 UTC : 11 actions de robots, 117 résultats identiques à Paper, 0 différence, 506 Mio au total. Essai de LibsDisguises (un joueur vu comme une vache ou un zombie par l'autre), qui passe par cette bibliothèque avec ce fichier.",
+  ""
  ],
  "protocollib": [
   "passe",
@@ -357,6 +357,11 @@
  "inventoryrollbackplus": [
   "passe",
   "Programme natif, 28/12 08:20 UTC : 14 actions de robots, 31 résultats identiques à Paper, 0 différence, 429 Mio au total.",
+  ""
+ ],
+ "libsdisguises": [
+  "passe",
+  "Programme natif, 28/12 08:21 UTC : 11 actions de robots, 117 résultats identiques à Paper, 0 différence, 506 Mio au total.",
   ""
  ]
 }

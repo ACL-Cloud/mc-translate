@@ -299,6 +299,9 @@ public class NPlayer extends NView {
         else tell("i.setcursor", item(s));
     }
 
+    @Override public void inventoryTitleChanged(InventoryView v) { if (menu != null && menu.view == v) title(v.title()); }
+    /** Another title for the open menu, which stays as it is. */
+    void title(net.kyori.adventure.text.Component title) { tell("p.guititle", json(title)); }
     void baseClose() {
         base = true;
         try { super.closeInventory(org.bukkit.event.inventory.InventoryCloseEvent.Reason.PLUGIN); } finally { base = false; }

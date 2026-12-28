@@ -360,6 +360,7 @@ pub fn exec(op: &str, a: &[V]) -> R {
             p.open_gui(gui);
             state().menus.lock().unwrap().insert(id.into(), Arc::new(content));
         }
+        "p.guititle" => player(id)?.set_inventory_title(text(arg(1).str())),
         "p.guiall" => return Ok(menu(id)),
         "p.guiset" => if let Some(g) = state().menus.lock().unwrap().get(id) {
             g.set_item(arg(1).int() as u32, stack(arg(2), None)?);
