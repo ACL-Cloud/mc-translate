@@ -92,7 +92,13 @@ public final class Loading {
     /** All compiled classes share one loader, which has to be the one named. */
     public static Object newProxyInstance(ClassLoader l, Class<?>[] of, java.lang.reflect.InvocationHandler h) {
         if (l == null || l instanceof Loader) l = Loading.class.getClassLoader();
-        return java.lang.reflect.Proxy.newProxyInstance(l, of, h);
+        Object made = java.lang.reflect.Proxy.newProxyInstance(l, of, h);
+        // A compiled program forgets that the module of such classes sees the plugin's interfaces: their default methods could not be called.
+        Module m = made.getClass().getModule();
+        if (m.isNamed() && !m.canRead(Loading.class.getModule())) try {
+            java.lang.reflect.Method see = Module.class.getDeclaredMethod("implAddReadsAllUnnamed"); see.setAccessible(true); see.invoke(m);
+        } catch (ReflectiveOperationException | RuntimeException e) { System.err.println("Default methods of " + java.util.Arrays.toString(of) + ": " + e); }
+        return made;
     }
 
     private static final class Bundle extends java.util.PropertyResourceBundle {

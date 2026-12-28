@@ -41,9 +41,6 @@ public class BaseEntityImpl implements BaseBukkitEntity {
     public float walkSpeed() { return (float)entity().getVelocity().setY(0).length(); }
     public Vector3f passengerPosition(Vector3f out) { return out.set(0,(float)entity().getHeight()*.75f,0); }
     public Stream<PlatformPlayer> trackedBy() {
-        var e = entity();
-        double range = e.getWorld().getViewDistance()*16.0;
-        return e.getWorld().getPlayers().stream().filter(p -> p.getLocation().distanceSquared(e.getLocation())<=range*range)
-            .map(BukkitAdapter::adapt);
+        return entity().getTrackedBy().stream().map(BukkitAdapter::adapt);
     }
 }

@@ -1245,7 +1245,7 @@ b pos
 c setblock 103 100 100 air @1
 c list''',
 'squaremap': '''a say /squaremap help
-a say /squaremap radiusrender minecraft:overworld 64 @30
+a say /squaremap radiusrender minecraft:overworld 64 @90
 a say /squaremap progresslogging
 a say /squaremap hide @2
 a say /squaremap show @2

@@ -74,6 +74,12 @@ public final class Net {
         try { tasks.forEach(Runnable::run); } finally { LATE.remove(); }
     }
 
+    /** Writes with nothing between them, at the place a single one would have. */
+    static void together(Channel to, Runnable writes) {
+        if (to.eventLoop().inEventLoop()) to.eventLoop().execute(writes);
+        else if (!(to instanceof Client c) || !c.defer(writes)) to.eventLoop().execute(() -> late(List.of(writes)));
+    }
+
     private static java.lang.reflect.Field ctx;
     /** Whose write this is; null: not a write, or not one to a client. */
     private static Client writer(Runnable task) {

@@ -7418,10 +7418,10 @@ index ca7368f..c85802f 100644
  	}
  
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/entity/EntityMock.java b/src/main/java/org/mockbukkit/mockbukkit/entity/EntityMock.java
-index 6944a98..c3c7d72 100644
+index 6944a98..41c9b0d 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/entity/EntityMock.java
 +++ b/src/main/java/org/mockbukkit/mockbukkit/entity/EntityMock.java
-@@ -109,9 +109,30 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -109,9 +109,32 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  
  	private final Set<String> tags = Sets.newHashSet();
  	protected final @NotNull ServerMock server;
@@ -7432,6 +7432,8 @@ index 6944a98..c3c7d72 100644
 +		default Number number(String operation) { return this.<Number>call(operation); }
 +	}
 +
++	/** The entity whose spawn is being announced: nobody has received it yet. */
++	public static volatile java.util.UUID arriving;
 +	public EntityLink entityLink;
 +	public int stateDepth;
 +	private static final ThreadLocal<Location> initialLocation = new ThreadLocal<>();
@@ -7452,7 +7454,7 @@ index 6944a98..c3c7d72 100644
  	private boolean teleported;
  	private TeleportCause teleportCause;
  	private @Nullable EntityMock vehicle;
-@@ -168,7 +189,8 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -168,7 +191,8 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  
  		this.perms = new PermissibleBase(this);
  
@@ -7462,7 +7464,7 @@ index 6944a98..c3c7d72 100644
  		{
  			location = Bukkit.getWorlds().getFirst().getSpawnLocation();
  		}
-@@ -213,7 +235,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -213,7 +237,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public boolean isTrackedBy(@NotNull Player player)
  	{
@@ -7471,7 +7473,7 @@ index 6944a98..c3c7d72 100644
  	}
  
  	/**
-@@ -311,19 +333,20 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -311,19 +335,20 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public @NotNull Location getLocation()
  	{
@@ -7494,7 +7496,7 @@ index 6944a98..c3c7d72 100644
  		if (loc == null)
  		{
  			return null;
-@@ -357,6 +380,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -357,6 +382,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public @NotNull WorldMock getWorld()
  	{
@@ -7502,7 +7504,7 @@ index 6944a98..c3c7d72 100644
  		return (WorldMock) location.getWorld();
  	}
  
-@@ -399,6 +423,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -399,6 +425,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public @NotNull PersistentDataContainer getPersistentDataContainer()
  	{
@@ -7510,7 +7512,7 @@ index 6944a98..c3c7d72 100644
  		return persistentDataContainer;
  	}
  
-@@ -418,6 +443,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -418,6 +445,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@SuppressWarnings("UnstableApiUsage")
  	public boolean teleport(@NotNull Location location, @NotNull TeleportCause cause, TeleportFlag @NotNull ... flags)
  	{
@@ -7518,7 +7520,7 @@ index 6944a98..c3c7d72 100644
  		Preconditions.checkNotNull(location, "Location cannot be null"); // The world can be null if it's not a player
  		location.checkFinite();
  
-@@ -508,6 +534,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -508,6 +536,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public @NotNull String getName()
  	{
@@ -7526,7 +7528,7 @@ index 6944a98..c3c7d72 100644
  		return LegacyComponentSerializer.legacySection().serialize(this.name);
  	}
  
-@@ -632,30 +659,34 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -632,30 +661,34 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public @Nullable Component customName()
  	{
@@ -7563,7 +7565,7 @@ index 6944a98..c3c7d72 100644
  		Preconditions.checkNotNull(velocity, "Velocity cannot be null");
  		this.velocity = velocity;
  	}
-@@ -663,12 +694,14 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -663,12 +696,14 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public @NotNull Vector getVelocity()
  	{
@@ -7578,7 +7580,7 @@ index 6944a98..c3c7d72 100644
  		return getHeight(this.getEntityState());
  	}
  
-@@ -681,6 +714,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -681,6 +716,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public double getWidth()
  	{
@@ -7586,7 +7588,7 @@ index 6944a98..c3c7d72 100644
  		return entityData.getWidth(this.getSubType(), this.getEntityState());
  	}
  
-@@ -712,6 +746,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -712,6 +748,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public boolean isOnGround()
  	{
@@ -7594,7 +7596,7 @@ index 6944a98..c3c7d72 100644
  		return this.onGround;
  	}
  
-@@ -727,6 +762,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -727,6 +764,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  
  	public @NotNull List<Entity> getNearbyEntities(double x, double y, double z)
  	{
@@ -7602,7 +7604,7 @@ index 6944a98..c3c7d72 100644
  		AsyncCatcher.catchOp("getNearbyEntities");
  		List<Entity> nearbyEntities = new ArrayList<>();
  		getWorld().getEntities().forEach(entity ->
-@@ -744,12 +780,14 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -744,12 +782,14 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public int getEntityId()
  	{
@@ -7617,7 +7619,7 @@ index 6944a98..c3c7d72 100644
  		return fireTicks;
  	}
  
-@@ -762,12 +800,14 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -762,12 +802,14 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public void setFireTicks(int ticks)
  	{
@@ -7632,7 +7634,7 @@ index 6944a98..c3c7d72 100644
  		this.setVisualFire(fire ? TriState.TRUE : TriState.NOT_SET);
  	}
  
-@@ -781,6 +821,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -781,6 +823,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public boolean isVisualFire()
  	{
@@ -7640,7 +7642,7 @@ index 6944a98..c3c7d72 100644
  		return this.getVisualFire().toBooleanOrElse(false);
  	}
  
-@@ -793,6 +834,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -793,6 +836,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public void setFreezeTicks(int ticks)
  	{
@@ -7648,7 +7650,7 @@ index 6944a98..c3c7d72 100644
  		Preconditions.checkArgument(ticks >= 0, "Ticks (%s) cannot be less than 0", ticks);
  		this.frozenTicks = ticks;
  	}
-@@ -800,12 +842,14 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -800,12 +844,14 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public int getFreezeTicks()
  	{
@@ -7663,7 +7665,7 @@ index 6944a98..c3c7d72 100644
  		return this.getFreezeTicks() >= this.getMaxFreezeTicks();
  	}
  
-@@ -824,12 +868,14 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -824,12 +870,14 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public int getMaxFreezeTicks()
  	{
@@ -7678,7 +7680,7 @@ index 6944a98..c3c7d72 100644
  		remove(EntityRemoveEvent.Cause.PLUGIN);
  	}
  
-@@ -849,12 +895,14 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -849,12 +897,14 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public boolean isDead()
  	{
@@ -7693,7 +7695,7 @@ index 6944a98..c3c7d72 100644
  		return !this.removed;
  	}
  
-@@ -868,6 +916,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -868,6 +918,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Deprecated(since = "1.12")
  	public Entity getPassenger()
  	{
@@ -7701,7 +7703,7 @@ index 6944a98..c3c7d72 100644
  		return isEmpty() ? null : this.passengers.get(0);
  	}
  
-@@ -875,6 +924,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -875,6 +926,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Deprecated(since = "1.12")
  	public boolean setPassenger(@NotNull Entity passenger)
  	{
@@ -7709,7 +7711,7 @@ index 6944a98..c3c7d72 100644
  		eject(); // Make sure there is only one passenger
  		return addPassenger(passenger);
  	}
-@@ -882,14 +932,22 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -882,14 +934,23 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public @NotNull List<Entity> getPassengers()
  	{
@@ -7722,6 +7724,7 @@ index 6944a98..c3c7d72 100644
  	{
 -		// TODO Auto-generated method stub
 -		throw new UnimplementedOperationException();
++		if (getUniqueId().equals(arriving)) return new java.util.HashSet<>();
 +		int range = 16 * Math.max(2, getWorld().getViewDistance());
 +		Location here = getLocation();
 +		Set<Player> seen = new java.util.HashSet<>();
@@ -7734,7 +7737,7 @@ index 6944a98..c3c7d72 100644
  	}
  
  	/**
-@@ -911,6 +969,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -911,6 +972,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public boolean addPassenger(@NotNull Entity passenger)
  	{
@@ -7742,7 +7745,7 @@ index 6944a98..c3c7d72 100644
  		Preconditions.checkNotNull(passenger, "Passenger cannot be null.");
  		Preconditions.checkArgument(!equals(passenger), "Entity cannot ride itself.");
  
-@@ -941,6 +1000,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -941,6 +1003,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public boolean removePassenger(@NotNull Entity passenger)
  	{
@@ -7750,7 +7753,7 @@ index 6944a98..c3c7d72 100644
  		Preconditions.checkNotNull(passenger, "Passenger cannot be null.");
  		passenger.leaveVehicle(); // Only the passenger is used by the CraftBukkit implementation
  		return true;
-@@ -961,12 +1021,14 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -961,12 +1024,14 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	 */
  	public boolean hasPassengers()
  	{
@@ -7765,7 +7768,7 @@ index 6944a98..c3c7d72 100644
  		if (isEmpty())
  		{
  			return false;
-@@ -978,12 +1040,14 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -978,12 +1043,14 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public float getFallDistance()
  	{
@@ -7780,7 +7783,7 @@ index 6944a98..c3c7d72 100644
  		this.fallDistance = distance;
  
  	}
-@@ -1004,12 +1068,14 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -1004,12 +1071,14 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public int getTicksLived()
  	{
@@ -7795,7 +7798,7 @@ index 6944a98..c3c7d72 100644
  		Preconditions.checkArgument(value > 0, "Age value (%s) must be greater than 0", value);
  		this.ticksLived = value;
  	}
-@@ -1047,12 +1113,14 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -1047,12 +1116,14 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public boolean isInsideVehicle()
  	{
@@ -7810,7 +7813,7 @@ index 6944a98..c3c7d72 100644
  		if (this.vehicle == null)
  		{
  			return false;
-@@ -1069,6 +1137,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -1069,6 +1140,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public @Nullable Entity getVehicle()
  	{
@@ -7818,7 +7821,7 @@ index 6944a98..c3c7d72 100644
  		return this.vehicle;
  	}
  
-@@ -1134,6 +1203,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -1134,6 +1206,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public void setCustomNameVisible(boolean flag)
  	{
@@ -7826,7 +7829,7 @@ index 6944a98..c3c7d72 100644
  		customNameVisible = flag;
  
  	}
-@@ -1141,42 +1211,49 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -1141,42 +1214,49 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public boolean isCustomNameVisible()
  	{
@@ -7876,7 +7879,7 @@ index 6944a98..c3c7d72 100644
  		return this.invisible;
  	}
  
-@@ -1189,8 +1266,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -1189,8 +1269,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public @NotNull CompletableFuture<Boolean> teleportAsync(@NotNull Location loc, PlayerTeleportEvent.@NotNull TeleportCause cause, @NotNull TeleportFlag @NotNull ... teleportFlags)
  	{
@@ -7886,7 +7889,7 @@ index 6944a98..c3c7d72 100644
  	}
  
  	@Override
-@@ -1202,24 +1278,28 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -1202,24 +1281,28 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public boolean isSilent()
  	{
@@ -7915,7 +7918,7 @@ index 6944a98..c3c7d72 100644
  		this.gravity = gravity;
  	}
  
-@@ -1238,31 +1318,35 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -1238,31 +1321,35 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public @NotNull Set<String> getScoreboardTags()
  	{
@@ -7954,7 +7957,7 @@ index 6944a98..c3c7d72 100644
  		NumberConversions.checkFinite(pitch, "pitch not finite");
  		NumberConversions.checkFinite(yaw, "yaw not finite");
  
-@@ -1289,6 +1373,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -1289,6 +1376,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public @NotNull BoundingBox getBoundingBox()
  	{
@@ -7962,7 +7965,7 @@ index 6944a98..c3c7d72 100644
  		double halfWidth = getWidth() / 2.0D;
  		double height = getHeight();
  
-@@ -1318,8 +1403,8 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -1318,8 +1406,8 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public @NotNull BlockFace getFacing()
  	{
@@ -7973,7 +7976,7 @@ index 6944a98..c3c7d72 100644
  	}
  
  	@Override
-@@ -1331,6 +1416,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -1331,6 +1419,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public boolean isInWater()
  	{
@@ -7981,7 +7984,7 @@ index 6944a98..c3c7d72 100644
  		return this.inWater;
  	}
  
-@@ -1353,27 +1439,25 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -1353,27 +1442,25 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public @NotNull Entity copy(@NotNull Location to)
  	{
@@ -8013,7 +8016,7 @@ index 6944a98..c3c7d72 100644
  		return getLocation().getWorld() != null;
  	}
  
-@@ -1386,6 +1470,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -1386,6 +1473,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public @NotNull Component name()
  	{
@@ -8021,7 +8024,7 @@ index 6944a98..c3c7d72 100644
  		return this.name;
  	}
  
-@@ -1404,22 +1489,19 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -1404,22 +1492,19 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public @NotNull HoverEvent<HoverEvent.ShowEntity> asHoverEvent()
  	{
@@ -8047,7 +8050,7 @@ index 6944a98..c3c7d72 100644
  	}
  
  	@Override
-@@ -1437,57 +1519,50 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -1437,57 +1522,50 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public boolean isUnderWater()
  	{
@@ -8114,7 +8117,7 @@ index 6944a98..c3c7d72 100644
  	}
  
  	@Override
-@@ -1507,8 +1582,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -1507,8 +1585,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public boolean isInPowderedSnow()
  	{
@@ -8124,7 +8127,7 @@ index 6944a98..c3c7d72 100644
  	}
  
  	@Override
-@@ -1544,15 +1618,18 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -1544,15 +1621,18 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public void setVisibleByDefault(boolean visible)
  	{
@@ -8147,7 +8150,7 @@ index 6944a98..c3c7d72 100644
  	}
  
  	@Override
-@@ -1614,8 +1691,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -1614,8 +1694,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public @Nullable String getAsString()
  	{
@@ -8157,7 +8160,7 @@ index 6944a98..c3c7d72 100644
  	}
  
  	@Override
-@@ -1632,14 +1708,15 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -1632,14 +1711,15 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public void lookAt(double v, double v1, double v2, @NotNull LookAnchor lookAnchor)
  	{
@@ -8176,7 +8179,7 @@ index 6944a98..c3c7d72 100644
  	}
  
  	@Override
-@@ -1652,7 +1729,8 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -1652,7 +1732,8 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public @NotNull ItemStack getPickItemStack()
  	{
@@ -8186,7 +8189,7 @@ index 6944a98..c3c7d72 100644
  	}
  
  	@Override
-@@ -1714,8 +1792,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -1714,8 +1795,7 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public boolean isInvulnerableTo(@NotNull DamageSource source)
  	{
@@ -8196,7 +8199,7 @@ index 6944a98..c3c7d72 100644
  	}
  
  	@Override
-@@ -1749,8 +1826,9 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -1749,8 +1829,9 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  	@Override
  	public boolean isAlliedTo(@NotNull Entity other)
  	{
@@ -8208,7 +8211,7 @@ index 6944a98..c3c7d72 100644
  	}
  
  	@Override
-@@ -1767,4 +1845,13 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
+@@ -1767,4 +1848,13 @@ public abstract class EntityMock extends Entity.Spigot implements Entity, Messag
  		throw new UnimplementedOperationException();
  	}
  

@@ -103,7 +103,9 @@ record NEvents(List<Object> a) {
         }
         Event event=make(name);
         if(event==null) return null;
-        Events.fire(event);
+        boolean arrives=name.equals("creature-spawn") || name.equals("entity-spawn");
+        if(arrives) org.mockbukkit.mockbukkit.entity.EntityMock.arriving=((EntityEvent)event).getEntity().getUniqueId();
+        try { Events.fire(event); } finally { if(arrives) org.mockbukkit.mockbukkit.entity.EntityMock.arriving=null; }
         boolean cancel=event instanceof Cancellable c && c.isCancelled();
         return switch(event) {
             case EntityDamageEvent e -> List.of(cancel,e.getFinalDamage());

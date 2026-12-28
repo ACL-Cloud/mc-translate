@@ -15,6 +15,7 @@ import org.bukkit.inventory.meta.*;
 
 public final class BasePlayerImpl extends BaseEntityImpl implements BaseBukkitPlayer,PlayerArmor {
     BasePlayerImpl(PlatformPlayer player) { super(player); }
+    public java.util.stream.Stream<PlatformPlayer> trackedBy() { return java.util.stream.Stream.concat(java.util.stream.Stream.of(platform()),super.trackedBy()); }
     public PlatformPlayer platform() { return (PlatformPlayer)super.platform(); }
     public void updateInventory() { entity().updateInventory(); }
     public PlayerArmor armors() { return this; }

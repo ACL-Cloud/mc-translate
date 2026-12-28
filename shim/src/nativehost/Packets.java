@@ -42,7 +42,7 @@ public final class Packets {
     public static void bundle(Player p, List<byte[]> packets) {
         if (packets.isEmpty() || !p.isOnline()) return;
         Channel c = channel(p);
-        c.eventLoop().execute(() -> {
+        Net.together(c, () -> {
             Net.Raw delimiter = new Net.Raw(new byte[]{0});
             c.write(delimiter);
             for (byte[] packet : packets) c.write(new Net.Raw(packet));
