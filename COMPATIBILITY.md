@@ -5,10 +5,10 @@ The 100 most used Bukkit/Spigot/Paper plugins, listed on 26 December 2026 and ne
 
 | Status | Plugins | Share of installs |
 |---|---|---|
-| ✅ works | 70 | 87.1 % |
+| ✅ works | 71 | 87.4 % |
 | 🟡 partial | 7 | 6.7 % |
 | ❌ no | 5 | 1.3 % |
-| ⬜ not tested natively yet | 18 | 4.9 % |
+| ⬜ not tested natively yet | 17 | 4.6 % |
 
 **What "works" means.** Robot players play the same actions on a real Paper server and on ours, with the plugin running as a native
 program and no Java. Messages, menus, inventories, blocks, positions, effects and sounds must be the same. It is not a promise that every
@@ -75,7 +75,7 @@ measured with older builds than today's.
 | 54 | LibsDisguises | v26.12.15 | ✅ works | 11 player actions, 117 results identical to Paper, 0 different, 506 MiB in total |
 | 55 | Vulcan | - | ❌ no | Paid plugin, no public file to test. |
 | 56 | PlayerPoints | 3.3.5 | ✅ works | 12 player actions, 36 results identical to Paper, 0 different, 473 MiB in total |
-| 57 | AuraSkills | 2.4.2 | ⬜ not tested natively yet |  |
+| 57 | AuraSkills | 2.4.2 | ✅ works | 16 player actions, 77 results identical to Paper, 0 different, 414 MiB in total |
 | 58 | AxGraves | 1.34.0 | ✅ works | 8 player actions, 19 results identical to Paper, 0 different, 466 MiB in total |
 | 59 | HeadDatabase | - | ❌ no | Paid plugin, no public file to test. |
 | 60 | Plan | 5.9+build.3986 | ✅ works | 8 player actions, 41 results identical to Paper, 0 different, 468 MiB in total |
