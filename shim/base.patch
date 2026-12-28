@@ -2140,7 +2140,7 @@ index 8124be9..e4cf776 100644
  
  	@Override
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/block/BlockMock.java b/src/main/java/org/mockbukkit/mockbukkit/block/BlockMock.java
-index d4e427b..8fb859f 100644
+index d4e427b..46ac169 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/block/BlockMock.java
 +++ b/src/main/java/org/mockbukkit/mockbukkit/block/BlockMock.java
 @@ -102,7 +102,7 @@ public class BlockMock implements Block
@@ -2347,7 +2347,7 @@ index d4e427b..8fb859f 100644
  	}
  
  	/**
-@@ -572,44 +604,56 @@ public class BlockMock implements Block
+@@ -572,44 +604,64 @@ public class BlockMock implements Block
  	@Override
  	public void setBlockData(@NotNull BlockData data)
  	{
@@ -2411,10 +2411,18 @@ index d4e427b..8fb859f 100644
 -		// TODO Auto-generated method stub
 -		throw new UnimplementedOperationException();
 +		return blockData.getCollisionShape(location);
++	}
++
++	/**
++	 * @return The data plugins keep on this block, for a new state of it.
++	 */
++	public org.mockbukkit.mockbukkit.persistence.PersistentDataContainerMock tileData()
++	{
++		return new org.mockbukkit.mockbukkit.persistence.PersistentDataContainerMock();
  	}
  
  	/**
-@@ -628,36 +672,37 @@ public class BlockMock implements Block
+@@ -628,36 +680,37 @@ public class BlockMock implements Block
  	@Override
  	public boolean applyBoneMeal(@NotNull BlockFace face)
  	{
@@ -5375,7 +5383,7 @@ index 0b6bd6f..35606e9 100644
  
  	@Override
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/block/state/TileStateMock.java b/src/main/java/org/mockbukkit/mockbukkit/block/state/TileStateMock.java
-index cba6837..de9888d 100644
+index cba6837..b078305 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/block/state/TileStateMock.java
 +++ b/src/main/java/org/mockbukkit/mockbukkit/block/state/TileStateMock.java
 @@ -5,7 +5,6 @@ import org.bukkit.block.Block;
@@ -5386,6 +5394,24 @@ index cba6837..de9888d 100644
  import org.mockbukkit.mockbukkit.persistence.PersistentDataContainerMock;
  
  import java.util.Objects;
+@@ -39,7 +38,7 @@ public abstract class TileStateMock extends BlockStateMock implements TileState
+ 	protected TileStateMock(@NotNull Block block)
+ 	{
+ 		super(block);
+-		this.container = new PersistentDataContainerMock();
++		this.container = block instanceof org.mockbukkit.mockbukkit.block.BlockMock b ? b.tileData() : new PersistentDataContainerMock();
+ 	}
+ 
+ 	/**
+@@ -54,7 +53,7 @@ public abstract class TileStateMock extends BlockStateMock implements TileState
+ 	}
+ 
+ 	@Override
+-	public @NotNull PersistentDataContainer getPersistentDataContainer()
++	public @NotNull PersistentDataContainerMock getPersistentDataContainer()
+ 	{
+ 		return container;
+ 	}
 @@ -62,8 +61,7 @@ public abstract class TileStateMock extends BlockStateMock implements TileState
  	@Override
  	public boolean isSnapshot()
@@ -18139,7 +18165,7 @@ index 0d12443..599ef56 100644
  
  	@Override
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/persistence/PersistentDataContainerMock.java b/src/main/java/org/mockbukkit/mockbukkit/persistence/PersistentDataContainerMock.java
-index d083f58..9ee6b69 100644
+index d083f58..53fb3cf 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/persistence/PersistentDataContainerMock.java
 +++ b/src/main/java/org/mockbukkit/mockbukkit/persistence/PersistentDataContainerMock.java
 @@ -1,5 +1,6 @@
@@ -18158,12 +18184,54 @@ index d083f58..9ee6b69 100644
  
  import java.util.Collections;
  import java.util.HashMap;
-@@ -42,14 +43,14 @@ public class PersistentDataContainerMock implements PersistentDataContainer
+@@ -25,7 +26,9 @@ public class PersistentDataContainerMock implements PersistentDataContainer
+ {
+ 
+ 	private final PersistentDataAdapterContext context = new PersistentDataAdapterContextMock();
+-	private final @NotNull Map<NamespacedKey, Object> map;
++	private Map<NamespacedKey, Object> map;
++	private java.util.function.Supplier<Map<String, Object>> source;
++	private boolean changed;
+ 
+ 	/**
+ 	 * Constructs a new {@link PersistentDataContainerMock} with no stored data.
+@@ -42,14 +45,45 @@ public class PersistentDataContainerMock implements PersistentDataContainer
  	 */
  	public PersistentDataContainerMock(@NotNull PersistentDataContainerMock mock)
  	{
 -		this.map = new HashMap<>(mock.map);
-+		this.map = deserialize(mock.serialize()).map;
++		if (mock.map == null) this.source = mock.source;
++		else this.map = deserialize(mock.serialize()).map;
++	}
++
++	/**
++	 * Constructs a container whose content is read the first time it is needed.
++	 *
++	 * @param source The content.
++	 */
++	public PersistentDataContainerMock(@NotNull java.util.function.Supplier<Map<String, Object>> source)
++	{
++		this.source = source;
++	}
++
++	private Map<NamespacedKey, Object> map()
++	{
++		if (map == null) map = deserialize(source.get()).map;
++		return map;
++	}
++
++	private Map<NamespacedKey, Object> touch()
++	{
++		changed = true;
++		return map();
++	}
++
++	/**
++	 * @return Whether something was written since the container was made.
++	 */
++	public boolean isChanged()
++	{
++		return changed;
  	}
  
  	@Override
@@ -18175,7 +18243,7 @@ index d083f58..9ee6b69 100644
  		return hashCode;
  	}
  
-@@ -61,7 +62,7 @@ public class PersistentDataContainerMock implements PersistentDataContainer
+@@ -61,14 +95,16 @@ public class PersistentDataContainerMock implements PersistentDataContainer
  			return false;
  		}
  
@@ -18184,27 +18252,44 @@ index d083f58..9ee6b69 100644
  	}
  
  	@Override
-@@ -69,6 +70,8 @@ public class PersistentDataContainerMock implements PersistentDataContainer
+ 	public <T, Z> @Nullable Z get(@NotNull NamespacedKey key, @NotNull PersistentDataType<T, Z> type)
  	{
- 		Object value = map.get(key);
+-		Object value = map.get(key);
++		Object value = map().get(key);
  
 +		if (value instanceof java.util.List<?> list && type.getPrimitiveType() == PersistentDataContainer[].class)
 +			value = list.toArray(PersistentDataContainer[]::new);
  		if (value == null || !type.getPrimitiveType().isInstance(value))
  		{
  			return null;
-@@ -87,7 +90,9 @@ public class PersistentDataContainerMock implements PersistentDataContainer
+@@ -80,14 +116,16 @@ public class PersistentDataContainerMock implements PersistentDataContainer
+ 	@Override
+ 	public <T, Z> void set(@NotNull NamespacedKey key, @NotNull PersistentDataType<T, Z> type, @NotNull Z value)
+ 	{
+-		map.put(key, type.toPrimitive(value, context));
++		touch().put(key, type.toPrimitive(value, context));
+ 	}
+ 
+ 	@Override
  	public <T, Z> boolean has(@NotNull NamespacedKey key, @NotNull PersistentDataType<T, Z> type)
  	{
- 		Object value = map.get(key);
+-		Object value = map.get(key);
 -		return value != null && type.getPrimitiveType().isInstance(value);
++		Object value = map().get(key);
 +		return type.getPrimitiveType().isInstance(value)
 +				|| (value instanceof java.util.List<?> list && type.getPrimitiveType() == PersistentDataContainer[].class
 +					&& list.stream().allMatch(PersistentDataContainer.class::isInstance));
  	}
  
  	@Override
-@@ -105,8 +110,7 @@ public class PersistentDataContainerMock implements PersistentDataContainer
+@@ -99,27 +137,27 @@ public class PersistentDataContainerMock implements PersistentDataContainer
+ 	@Override
+ 	public boolean has(@NotNull NamespacedKey key)
+ 	{
+-		return map.containsKey(key);
++		return map().containsKey(key);
+ 	}
+ 
  	@Override
  	public byte @NotNull [] serializeToBytes()
  	{
@@ -18214,48 +18299,82 @@ index d083f58..9ee6b69 100644
  	}
  
  	@Override
-@@ -118,8 +122,9 @@ public class PersistentDataContainerMock implements PersistentDataContainer
+ 	public int getSize()
+ 	{
+-		return map.size();
++		return map().size();
+ 	}
+ 
  	@Override
  	public void readFromBytes(byte @NotNull [] bytes, boolean clear)
  	{
 -		// TODO Auto-generated method stub
 -		throw new UnimplementedOperationException();
 +		var values = deserialize(Nbt.compound(bytes));
-+		if (clear) map.clear();
++		if (clear) touch().clear();
 +		values.copyTo(this, true);
  	}
  
  	@Override
-@@ -142,11 +147,11 @@ public class PersistentDataContainerMock implements PersistentDataContainer
+@@ -133,7 +171,7 @@ public class PersistentDataContainerMock implements PersistentDataContainer
+ 	@Override
+ 	public boolean isEmpty()
+ 	{
+-		return map.isEmpty();
++		return map().isEmpty();
+ 	}
+ 
+ 	@Override
+@@ -142,24 +180,24 @@ public class PersistentDataContainerMock implements PersistentDataContainer
  		PersistentDataContainerMock target = (PersistentDataContainerMock) other;
  		if (replace)
  		{
 -			target.map.putAll(map);
-+			target.map.putAll(deserialize(serialize()).map);
++			target.touch().putAll(deserialize(serialize()).map());
  		}
  		else
  		{
 -			map.forEach(target.map::putIfAbsent);
-+			deserialize(serialize()).map.forEach(target.map::putIfAbsent);
++			deserialize(serialize()).map().forEach(target.touch()::putIfAbsent);
  		}
  	}
  
-@@ -170,7 +175,7 @@ public class PersistentDataContainerMock implements PersistentDataContainer
+ 	@Override
+ 	public void remove(@NotNull NamespacedKey key)
+ 	{
+-		map.remove(key);
++		touch().remove(key);
+ 	}
+ 
+ 	@Override
+ 	public @NotNull Set<NamespacedKey> getKeys()
+ 	{
+-		return Collections.unmodifiableSet(map.keySet());
++		return Collections.unmodifiableSet(map().keySet());
+ 	}
+ 
+ 	/**
+@@ -170,11 +208,11 @@ public class PersistentDataContainerMock implements PersistentDataContainer
  	 */
  	public @NotNull Map<String, Object> serialize()
  	{
 -		return map.entrySet().stream().collect(Collectors.toMap(e -> e.getKey().toString(), Map.Entry::getValue));
-+		return map.entrySet().stream().collect(Collectors.toMap(e -> e.getKey().toString(), e -> convert(e.getValue(), true)));
++		return map().entrySet().stream().collect(Collectors.toMap(e -> e.getKey().toString(), e -> convert(e.getValue(), true)));
  	}
  
  	/**
-@@ -184,16 +189,50 @@ public class PersistentDataContainerMock implements PersistentDataContainer
+-	 * Deserializes a {@link PersistentDataContainerMock} from a map.
++	 * Deserializes a {@link PersistentDataContainerMock} from a map().
+ 	 *
+ 	 * @param args The map to deserialize.
+ 	 * @return The deserialized {@link PersistentDataContainerMock}.
+@@ -184,16 +222,50 @@ public class PersistentDataContainerMock implements PersistentDataContainer
  		PersistentDataContainerMock mock = new PersistentDataContainerMock();
  		for (Map.Entry<String, Object> entry : args.entrySet())
  		{
 -			mock.map.put(NamespacedKey.fromString(entry.getKey()), entry.getValue());
 +			var key = NamespacedKey.fromString(entry.getKey());
-+			if (key != null) mock.map.put(key, convert(entry.getValue(), false));
++			if (key != null) mock.map().put(key, convert(entry.getValue(), false));
  		}
  		return mock;
  	}
@@ -18278,7 +18397,7 @@ index d083f58..9ee6b69 100644
  	{
 -		//TODO: Auto-generated method stub
 -		throw new UnimplementedOperationException();
-+		return primitive(map.get(NamespacedKey.fromString(key.asString())));
++		return primitive(map().get(NamespacedKey.fromString(key.asString())));
 +	}
 +
 +	private static PersistentDataType<?, ?> primitive(Object value)

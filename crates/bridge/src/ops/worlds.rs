@@ -1,6 +1,6 @@
 use super::*;
 use crate::api::pumpkin::plugin::{
-    block_entity::BlockEntityType,
+    block_entity::{BlockEntity, BlockEntityType},
     game_rules::GameRuleValue,
     server::Dimension,
     world::{ExplosionInteraction, HeightmapType},
@@ -13,6 +13,11 @@ fn xyz(v: &V) -> (f64, f64, f64) {
 }
 fn point(p: (f64, f64, f64)) -> V {
     V::List(vals![p.0, p.1, p.2])
+}
+
+fn plain(e: BlockEntityType) -> BlockEntity {
+    macro_rules! each { ($($n:ident)*) => { match e { $(BlockEntityType::$n(e) => e.get_block_entity(),)* } } }
+    each!(CommandBlockEntity SignBlockEntity HangingSignBlockEntity JukeboxBlockEntity ChestBlockEntity TrappedChestBlockEntity MobSpawnerBlockEntity MapBlockEntity BannerBlockEntity BarrelBlockEntity BeaconBlockEntity BedBlockEntity BeehiveBlockEntity BellBlockEntity BlastingFurnaceBlockEntity BrewingStandBlockEntity BrushableBlockBlockEntity CalibratedSculkSensorBlockEntity CampfireBlockEntity ChiseledBookshelfBlockEntity ComparatorBlockEntity ConduitBlockEntity CopperGolemStatueBlockEntity CrafterBlockEntity CreakingHeartBlockEntity DaylightDetectorBlockEntity DecoratedPotBlockEntity DispenserBlockEntity DropperBlockEntity EnchantingTableBlockEntity EndGatewayBlockEntity EndPortalBlockEntity EnderChestBlockEntity FurnaceBlockEntity HopperBlockEntity JigsawBlockEntity LecternBlockEntity PistonBlockEntity PotentSulfurBlockEntity SculkCatalystBlockEntity SculkSensorBlockEntity SculkShriekerBlockEntity ShelfBlockEntity ShulkerBoxBlockEntity SkullBlockEntity SmokerBlockEntity StructureBlockBlockEntity TestBlockBlockEntity TestInstanceBlockBlockEntity TrialSpawnerBlockEntity VaultBlockEntity ContainerBlockEntity)
 }
 
 /// What the plugin side needs to know of a world.
@@ -302,6 +307,25 @@ pub fn exec(op: &str, a: &[V]) -> R {
                 }
             }
             true.into()
+        }
+        // Data of plugins on a block, kept with it.
+        "pdc" => w
+            .get_block_entity(p)
+            .and_then(|e| plain(e).get_custom_data("bukkit", "pdc"))
+            .and_then(|t| match t.tags.get(t.root as usize) {
+                Some(NbtTag::StringTag(s)) => Some(s.clone()),
+                _ => None,
+            })
+            .into(),
+        "setpdc" => {
+            if let Some(e) = w.get_block_entity(p) {
+                let e = plain(e);
+                match arg(4) {
+                    V::Null => e.remove_custom_data("bukkit", "pdc"),
+                    v => e.set_custom_data("bukkit", "pdc", &NbtTree { root: 0, tags: vec![NbtTag::StringTag(v.str().into())] }),
+                }
+            }
+            V::Null
         }
         "nbt" => w
             .get_block_entity_nbt(p)

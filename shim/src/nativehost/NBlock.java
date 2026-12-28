@@ -68,6 +68,10 @@ public class NBlock extends BlockMock {
     }
     @Override public byte getLightFromSky() { return (byte)i(request("sky")); }
     @Override public byte getLightFromBlocks() { return (byte)i(request("light")); }
+    @Override public org.mockbukkit.mockbukkit.persistence.PersistentDataContainerMock tileData() {
+        return new org.mockbukkit.mockbukkit.persistence.PersistentDataContainerMock(() -> NStates.data(this));
+    }
+    @Override public void setState(org.mockbukkit.mockbukkit.block.state.BlockStateMock s) { NStates.keep(this, s); }
     @Override public org.bukkit.block.BlockState getState() { return getState(true); }
     @Override public org.bukkit.block.BlockState getState(boolean snapshot) {
         return NStates.read(this);

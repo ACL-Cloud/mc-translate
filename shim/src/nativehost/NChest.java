@@ -32,6 +32,7 @@ final class NChest extends ChestStateMock {
     @Override public boolean update(boolean force,boolean physics) {
         if(!NStates.apply(at,this,force,physics)) return false;
         single.setContents(getSnapshotInventory().getContents());
+        NStates.keep(at,this);
         return true;
     }
 

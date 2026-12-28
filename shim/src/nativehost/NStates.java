@@ -14,7 +14,7 @@ import com.destroystokyo.paper.profile.ProfileProperty;
 import net.kyori.adventure.text.Component;
 import com.google.gson.Gson;
 
-final class NStates {
+public final class NStates {
     private static final Gson JSON=new Gson();
     private final NBlock at;
     private final Map<String,Object> nbt;
@@ -48,6 +48,21 @@ final class NStates {
         if(!force && at.getType()!=state.getType()) return false;
         if(!at.getBlockData().equals(state.getBlockData())) at.setBlockData(state.getBlockData(),physics);
         return true;
+    }
+    public static Map<String,Object> data(String world,int x,int y,int z) { return data((NBlock)Bukkit.getWorld(world).getBlockAt(x,y,z)); }
+    public static void data(String world,int x,int y,int z,Map<String,Object> data) { data((NBlock)Bukkit.getWorld(world).getBlockAt(x,y,z),data); }
+    /** What plugins keep on a block. */
+    static Map<String,Object> data(NBlock at) {
+        if(at.request("pdc") instanceof String s) try { return Nbt.decode(Base64.getDecoder().decode(s),true); } catch(IOException ignored) {}
+        return new HashMap<>();
+    }
+    static void data(NBlock at,Map<String,Object> data) {
+        try { at.request("setpdc",data.isEmpty()?null:Base64.getEncoder().encodeToString(Nbt.encode(data,true))); }
+        catch(IOException e) { throw new java.io.UncheckedIOException(e); }
+    }
+    /** After an update of the state: what a plugin wrote in it goes to the block. */
+    static void keep(NBlock at,BlockState state) {
+        if(state instanceof TileStateMock tile && tile.getPersistentDataContainer().isChanged()) data(at,tile.getPersistentDataContainer().serialize());
     }
     @SuppressWarnings("unchecked")
     private static Map<String,Object> child(Map<String,Object> parent,String key) {
@@ -127,7 +142,9 @@ final class NStates {
         try {
             List<Integer> raw=new ArrayList<>();
             for(byte b:Nbt.encode(nbt,named)) raw.add(Byte.toUnsignedInt(b));
-            return b(at.request("setnbt",raw));
+            boolean done=b(at.request("setnbt",raw));
+            keep(at,state);
+            return done;
         } catch(IOException invalid) { return false; }
     }
     private static Object component(Component c) {
