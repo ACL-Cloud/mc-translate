@@ -1,36 +1,62 @@
-# plugin-translate
+# mc-translate
 
-Runs existing Bukkit/Spigot/Paper plugins on a Pumpkin (Rust) Minecraft server, without Java on that server.
+**Run Minecraft Java plugins on a Rust server, with no Java on that server.**
 
-- `crates/plugin-translate`: reads a plugin, reports what it needs, refuses it with a reason or compiles it
-  ahead of time to one native program (GraalVM native-image, on our build machine only).
-- `crates/bridge`: Pumpkin native plugin. Finds `plugins/*.jar`, asks the translation service once per change,
-  starts the program confined, carries events, commands and operations over a Unix socket.
-- `shim/`: the Bukkit API side compiled into the program. Base: MockBukkit (MIT, branch `upgrade/v26.4`,
-  commit cb66132), patched by `shim/patch_mock.py`; `shim/src/nativehost` links it to the server.
-- `tests/`: `scenario.py` plays the same actions on Paper (reference) and on the Rust server, `diff.py` compares.
+You drop an ordinary Bukkit, Spigot or Paper `.jar` in `plugins/`. mc-translate compiles it ahead of time into a native Linux program and
+connects it to [mc-engine](https://github.com/ACL-Cloud/mc-engine), a Minecraft server written in Rust.
 
-Development runs on the test machine: `vm.sh` copies the sources, `tests/nat.sh` builds, `tests/bg.sh` runs in the background.
+> [!WARNING]
+> Work in progress. It is not ready for a server you care about. The build still expects our test machine layout.
 
-## Adapters (`adapters/NAME/`)
+## Where we are
 
-Classes that replace the part of a plugin tied to the internals of the original server. `adapter.txt` says when and how:
+**61 of the 100 most used plugins work, which is 80 % of installs of that list.** The goal is 90. On 26 December 2026 three small plugins worked.
 
-| Rule | Meaning |
-|---|---|
-| `root PATH` | the plugin holds a class ending in PATH, whatever it was relocated to; `ROOT` in the sources is that prefix |
-| `needs CLASS` / `unless CLASS` | applies only when the plugin has / does not have the class |
-| `drop PREFIX` | removes the plugin's own classes |
-| `property KEY=VALUE` | system property of the program |
-| `presents GAME API PAPER` | version announced to this plugin only |
-| `classpath CLASS` | classes compiled against another jar of the group |
-| `views TYPE CLASS` | `instanceof TYPE` and casts to TYPE go through `CLASS.view(Object)` |
+LuckPerms, EssentialsX, WorldEdit, WorldGuard, ViaVersion, ProtocolLib, Citizens, MythicMobs, mcMMO, Geyser and others are in the list:
+see **[COMPATIBILITY.md](COMPATIBILITY.md)** for every plugin, its proof, and what fails.
 
-## What runs where
+A plugin counts only when robot players get the same visible result as on a real Paper server, with the plugin running natively.
 
-- The runtime's libraries (`libawt.so`, ...) are delivered beside the program, line `file NAME SIZE SUM` of the service.
-- `PLUGIN_TRANSLATE_MEMORY` (GiB, 14): memory of one translation. More than about eight large plugins at once do not fit.
-- `PLUGIN_BRIDGE_PROGRAM`, `PLUGIN_BRIDGE_MEMORY_MB` (256): program and heap on the server side.
-- An operation asked to the server fails after 20 s. A chunk asked by a plugin stays loaded 10 s (`held.rs`).
-- The program writes in `plugins/`, `world/`, `commands.yml` and the folders of `sandbox::OWN` only.
-- `crates/bridge/wit` must be the files of the engine it is loaded by: a plugin built with others is refused at start.
+## How it works
+
+```mermaid
+flowchart LR
+    J["plugin.jar"] --> T["Translator<br/>reads, checks, adapts"]
+    T --> N["Native program<br/>(GraalVM native-image)"]
+    S["Bukkit API layer<br/>(shim)"] --> N
+    N <-->|"Unix socket"| B["Bridge<br/>(Rust plugin)"]
+    B <--> E["mc-engine<br/>(Rust server)"]
+```
+
+1. **Translator** (`crates/plugin-translate`, Rust): reads the plugin, refuses it with a reason or compiles it. Java is needed here, on the
+   build machine only.
+2. **API layer** (`shim/`, Java compiled to native): the Bukkit API the plugin calls, linked to the real server.
+3. **Adapters** (`adapters/`): small replacements for plugins that reach into the internals of the original server.
+4. **Bridge** (`crates/bridge`, Rust): carries events, commands and operations between the program and the server, and confines the program.
+
+We fix causes, not plugins: one fix in the shared layer often unlocks several plugins. More detail in [docs/INTERNALS.md](docs/INTERNALS.md).
+
+## Known limits
+
+- One server version at a time: Minecraft Java 26.4.1.
+- Translating is heavy: up to 14 GiB of memory by default, and from minutes to about an hour for a group of large plugins.
+- Plugins that create code at run time or replace the server's own code need an adapter, or do not work.
+- Tested with robot players, for minutes at a time. Not yet with real players for days.
+- Fabric and Forge mods are not supported.
+
+## Help wanted
+
+- **Skript, FastAsyncWorldEdit, GSit, BlueMap**: not proven natively yet.
+- **Grim**: one false movement flag after a teleport.
+- **DiscordSRV**: prove the relay natively.
+- **Setup**: make the build and the tests run on any Linux machine, without our folder layout.
+- **Your plugin**: open an issue with its name, version and download page.
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) first. A failing test is as useful as a fix.
+
+## License
+
+[GPL-3.0](LICENSE), with third-party parts listed in [NOTICE.md](NOTICE.md). A translated plugin keeps the license of the original: translate
+the files you are allowed to use, and share the result only if that license lets you.
+
+Made by [ACLClouds](https://aclclouds.com). Not associated with Mojang, Microsoft, PaperMC or Pumpkin.
