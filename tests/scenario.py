@@ -119,6 +119,13 @@ def web(paths):
             except OSError as e: said = f'WEB {type(e).__name__}'
         if time.time() - t > 180: return [said]
         time.sleep(2)
+def said(words):
+    """What the server has written about something players do not see, from these words on."""
+    t = time.time()
+    while True:
+        l = [re.sub(r'\x1b\[[0-9;?]*[a-zA-Z]', '', x) for x in open(s.logp, errors='replace') if words in x]
+        if l or time.time() - t > 120: return ['SAID ' + x[x.index(words):].strip() for x in l] or ['SAID nothing']
+        time.sleep(1)
 def voice(speaker, listener):
     """Two players with the voice mod: does one hear the other."""
     secret = lambda n: next((l[7:] for l in reversed(bots[n].lines) if l.startswith('SECRET ')), '')
@@ -144,6 +151,7 @@ try:
         elif act == 'ping': shown = ping()
         elif act.startswith('voice '): shown = voice(*act.split()[1:])
         elif act.startswith('web '): shown = web(act[4:])
+        elif act.startswith('said '): shown = said(act[5:])
         elif who == 'console': s.cmd(act)
         else: bots[who].do(act)
         time.sleep(wait)
@@ -161,7 +169,7 @@ try:
                 if sum(r[3] + r[4] for r in b) > .3 * sum(map(sum, b)): break
         if os.environ.get('SYNC') and act != 'quit': sync(n)
         got = {n: [l for l in b.lines[before.get(n, 0):] if not l.startswith(('>', 'STAT', 'SECRET')) and '~sync' not in l] for n, b in bots.items()}
-        if act == 'ping' or act.startswith(('web ', 'voice ')): got['list'] = shown
+        if act == 'ping' or act.startswith(('web ', 'voice ', 'said ')): got['list'] = shown
         f = open(s.logp, 'rb'); f.seek(cons)
         con = re.sub(r'\x1b\[[0-9;?]*[a-zA-Z]', '', f.read().decode('utf8', 'replace')).splitlines()
         log.append({'who': who, 'act': act, 'got': got, 'console': con})

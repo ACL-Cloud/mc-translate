@@ -315,9 +315,15 @@ c protocol version''',
 'vault': '''a say /vault-info
 c vault-info
 a say /balance''',
-'itemnbtapi': '''a say /version NBTAPI
-c plugins
-a say hello''',
+'itemnbtapi': '''c said Success! This version of NBT-API
+a say /version NBTAPI
+c give alice0 diamond_sword @2
+a say /score run-player-command player:alice0 ADD_ITEM_NBT slot:0 keyValue:owner=alice type:string mode:nbtapi @3
+a say /score run-player-command player:alice0 ADD_ITEM_NBT slot:0 keyValue:level=7 type:int mode:nbtapi @3
+a say /data get entity alice0 SelectedItem.components @2
+a say /score run-player-command player:alice0 ADD_ITEM_NBT slot:0 keyValue:level=8 type:int mode:nbtapi @3
+a say /data get entity alice0 SelectedItem.components @2
+a inv''',
 'simplevoicechat': '''a say /voicechat help
 a say /voicechat test bob0
 a say /voicechat invite bob0

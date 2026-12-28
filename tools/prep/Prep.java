@@ -485,7 +485,7 @@ public final class Prep {
             all.add(p);
         }
         // Who already wrote a class: identical copies are written once.
-        Set<String> written = new HashSet<>(), instantiable = new HashSet<>();
+        Set<String> written = new HashSet<>(), instantiable = new HashSet<>(), views = new HashSet<>();
         // Packages with native methods: their C side looks up classes, fields and methods by name, there and below.
         Set<String> jni = new HashSet<>();
         int n = 0;
@@ -500,6 +500,8 @@ public final class Prep {
                     byte[] b;
                     try { b = split(rewrite(p, e.getValue())); } catch (RuntimeException x) { System.err.println(p.name + " " + c + ": " + x); continue; }
                     if ((new ClassReader(b).getAccess() & 0x600) == 0) instantiable.add(c);
+                    // NBT-API makes the body of these interfaces, and calls their own methods.
+                    if (Arrays.stream(new ClassReader(b).getInterfaces()).anyMatch(x -> x.endsWith("/wrapper/NBTProxy"))) views.add(c);
                     if (!jni.contains(pack(c))) new ClassReader(b).accept(new ClassVisitor(Opcodes.ASM9) {
                         @Override public MethodVisitor visitMethod(int access, String name, String desc, String signature, String[] exceptions) {
                             if ((access & Opcodes.ACC_NATIVE) != 0) jni.add(pack(c));
@@ -533,6 +535,7 @@ public final class Prep {
                 w.print(sep + "\n{\"type\":\"" + c.replace('/', '.') + "\"" + (jni.stream().anyMatch(c::startsWith) ? ",\"jniAccessible\":true" : "") + ",\"allDeclaredConstructors\":true,\"allDeclaredMethods\":true,\"allDeclaredFields\":true,\"allPublicMethods\":true" + (instantiable.contains(c) ? ",\"unsafeAllocated\":true}" : "}"));
                 sep = ",";
             }
+            for (String c : views) w.print(",\n{\"type\":{\"proxy\":[\"" + c.replace('/', '.') + "\"]},\"methods\":[{\"name\":\"proxyClassLookup\",\"parameterTypes\":[\"java.lang.invoke.MethodHandles$Lookup\"]}]}");
             for (String c : named) {
                 w.print(sep + "\n{\"type\":\"" + c + "\",\"allDeclaredConstructors\":true,\"allDeclaredMethods\":true,\"allDeclaredFields\":true,\"allPublicMethods\":true}");
                 sep = ",";

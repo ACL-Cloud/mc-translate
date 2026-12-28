@@ -6,6 +6,9 @@ def keep(e):
     t = e.get('type')
     if isinstance(t, dict): return True
     return t is None or t.startswith(own) or '.' not in t and t in ('int', 'long', 'boolean', 'double', 'float', 'byte', 'short', 'char')
+# Default methods of the interfaces are called through this one.
+for e in d.get('reflection', []):
+    if 'proxy' in (e['type'] if isinstance(e.get('type'), dict) else {}): e['methods'] = [{'name': 'proxyClassLookup', 'parameterTypes': ['java.lang.invoke.MethodHandles$Lookup']}]
 out = {'reflection': [e for e in d.get('reflection', []) if keep(e)], 'resources': [], 'jni': d.get('jni', [])}
 for base, dirs, files in os.walk(root):
     # Folders are listed at run time.
