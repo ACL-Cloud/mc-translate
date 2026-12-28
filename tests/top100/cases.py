@@ -607,7 +607,7 @@ a slot 1 @4
 a map
 c setblock 100 101 104 stone
 c summon item_frame 100 101 103 {Facing:2b} @2
-a interact item_frame @6
+a interact itemframe @6
 a inv
 b map
 a say /imageframe list @2
