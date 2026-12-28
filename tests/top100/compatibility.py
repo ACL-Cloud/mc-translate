@@ -14,13 +14,13 @@ NOTES = {
     "entitylib-spigot": "A library, no plugin published under this name.",
     "vault2": "No plugin found under this name.",
     "itemnbtapi": "Loads and answers its commands. A plugin that depends on it still has to pass with this file.",
-    "grim": "Same results as Paper, but one false movement flag after a teleport.",
+    "grim": "Same answers as Paper, being tested again: the robot fell through ground it had not received, and grim said so.",
     "discordsrv": "Loads and answers its commands. The Discord relay is not proven natively yet.",
     "vaultunlocked": "Loads and answers its commands. A plugin that depends on it still has to pass with this file.",
-    "imageframe": "Commands match. The picture drawn on the map is not compared yet.",
-    "ajleaderboards": "Commands match. The test does not create a leaderboard yet.",
-    "multiverse-portals": "Commands match. The test does not create a portal yet.",
-    "voidgen": "Loads. The test does not create an empty world yet.",
+    "imageframe": "Same as Paper in development. The native program has to be built again.",
+    "ajleaderboards": "Same as Paper in development, with a real leaderboard. The native program has to be built again.",
+    "multiverse-portals": "Portals work. One difference left in the native program, to be built again.",
+    "voidgen": "Same as Paper in development, with a real empty world. The native program has to be built again.",
 }
 
 
