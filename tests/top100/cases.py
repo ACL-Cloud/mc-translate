@@ -544,12 +544,27 @@ a say /authme lastlogin bob0 @2
 a say /authme changepassword bob0 other123 @3
 b say /changepassword other123 third123 @3
 a say /authme unregister bob0 @3''',
-'discordsrv': '''a say /discordsrv
+'discordsrv': '''c discord @10
+a say hello from the game @6
+c discord
+c discord say hello from discord @2
+c discord say playerlist @4
+c discord say !c say hi from the owner @4
 a say /discord
+a say /discord link @2
+c discord dm {code} @6
+a say /discord linked @2
+c discord say linked now @2
+a say /discord broadcast news for all @4
+b quit @4
+b join @6
+c kill alice0 @4
+c discord
+a say /discord unlink @2
+a say /discord linked @2
 a say /discordsrv debug @4
-a say /discordsrv linked
-a say hello
-c discordsrv reload @2''',
+c discordsrv reload @2
+c discord''',
 'fancyholograms': '''a say /hologram create text hub @2
 a say /hologram list
 a say /hologram edit hub addLine <gold>Second @2

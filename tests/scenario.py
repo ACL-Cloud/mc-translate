@@ -58,6 +58,27 @@ enabled = false
 [plugins]
 ask_permission_confirmation = false
 ''')
+# A plugin that speaks to Discord speaks to ours: tests/discord.py, which it reaches as its web proxy.
+if any('discordsrv' in j for j in jars):
+    k = T + '/work/discord'; tool = T + '/tools/graal/bin/keytool'
+    if not os.path.exists(k + '/trust.p12'):
+        os.makedirs(k, exist_ok=True)
+        subprocess.run(['openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '3650', '-subj', '/CN=discord.com', '-addext', 'subjectAltName=DNS:discord.com,DNS:*.discord.com,DNS:gateway.discord.gg,DNS:*.discord.gg,DNS:*.discordapp.com', '-keyout', k + '/key.pem', '-out', k + '/cert.pem'], check=True, stderr=subprocess.DEVNULL)
+        subprocess.run([tool, '-importcert', '-noprompt', '-alias', 'discord', '-file', k + '/cert.pem', '-keystore', k + '/trust.p12', '-storepass', 'changeit'], check=True)
+    shutil.copy(k + '/trust.p12', d + '/trust.p12'); f = d + '/plugins/DiscordSRV/config.yml'
+    x = open(f).read(); open(f, 'w').write(x.replace('ProxyPort: 1234', f'ProxyPort: {PORT + 300}'))
+    trust = '-Djavax.net.ssl.trustStore=trust.p12 -Djavax.net.ssl.trustStorePassword=changeit'
+    env = dict(env, JAVA_TOOL_OPTIONS=trust) if kind == 'paper' else dict(env, PLUGIN_BRIDGE_ARGS=trust)
+    guild = subprocess.Popen(['python3', '-I', os.path.dirname(os.path.abspath(__file__)) + '/discord.py', str(PORT + 300), k + '/cert.pem', k + '/key.pem', out + '/discord.txt'], stdin=subprocess.PIPE, text=True)
+heard = 0
+def discord(words):
+    """Carol speaks on Discord, {code} being the number Alice was last given; then all that Discord has been told since the last time."""
+    global heard
+    if words:
+        code = [m[0] for l in bots['alice'].lines for m in re.findall(r'(?<!\d)\d{4}(?!\d)', re.sub(r'\^?\x1b?\[[\d;]*m', '', l))]
+        guild.stdin.write(words.replace('{code}', code[-1] if code else '0000') + '\n'); guild.stdin.flush(); time.sleep(6)
+    x = open(out + '/discord.txt').read().splitlines(); new = x[heard:]; heard = len(x)
+    return ['DISCORD ' + l for l in new]
 s = qalib.Srv('mct-' + kind, d, cmd, cpus='4-11', mem='3G', env=env, port=PORT)
 facts = {'kind': kind}
 start = s.wait(900)
@@ -155,6 +176,7 @@ try:
         elif act.startswith('voice '): shown = voice(*act.split()[1:])
         elif act.startswith('web '): shown = web(act[4:])
         elif act.startswith('said '): shown = said(act[5:])
+        elif act.split()[0] == 'discord' and who == 'console': shown = discord(act[8:])
         elif who == 'console': s.cmd(act)
         else: bots[who].do(act)
         time.sleep(wait)
@@ -172,7 +194,7 @@ try:
                 if sum(r[3] + r[4] for r in b) > .3 * sum(map(sum, b)): break
         if os.environ.get('SYNC') and act != 'quit': sync(n)
         got = {n: [l for l in b.lines[before.get(n, 0):] if not l.startswith(('>', 'STAT', 'SECRET')) and '~sync' not in l] for n, b in bots.items()}
-        if act == 'ping' or act.startswith(('web ', 'voice ', 'said ')): got['list'] = shown
+        if act == 'ping' or act.startswith(('web ', 'voice ', 'said ')) or who == 'console' and act.split()[0] == 'discord': got['list'] = shown
         f = open(s.logp, 'rb'); f.seek(cons)
         con = re.sub(r'\x1b\[[0-9;?]*[a-zA-Z]', '', f.read().decode('utf8', 'replace')).splitlines()
         log.append({'who': who, 'act': act, 'got': got, 'console': con})
@@ -182,6 +204,7 @@ try:
 finally:
     for b in bots.values(): b.p.kill()
     time.sleep(.5); facts['stop'] = s.stop()
+    if 'guild' in globals(): guild.kill()
 json.dump(log, open(out + '/chat.json', 'w'), indent=1, ensure_ascii=False); json.dump(facts, open(out + '/facts.json', 'w'), indent=1)
 open(out + '/console.txt', 'w').write(s.text())
 if kind == 'paper' and not os.path.isdir(cache):

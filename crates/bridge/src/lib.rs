@@ -257,6 +257,8 @@ fn run(program: &Path, dir: &Path, jars: &[PathBuf]) -> Result<(), String> {
     sandbox::own_folders(jars, &server);
     let mut cmd = Process::new(program);
     if let Some(d) = sandbox::libraries(program).first().and_then(|l| l.parent()) { cmd.arg(format!("-Djava.library.path={}", d.display())); }
+    // Options of the virtual machine, for the one who runs the server.
+    if let Ok(a) = std::env::var("PLUGIN_BRIDGE_ARGS") { cmd.args(a.split_whitespace()); }
     cmd.arg(format!("-Xmx{memory}m")).arg(format!("-Djava.io.tmpdir={}", tmp.display())).arg(short).arg(dir).args(jars).current_dir(&server).env_clear()
         .env("PATH", "").env("HOME", dir).env("LANG", "C.UTF-8").env("TZ", std::env::var("TZ").unwrap_or_default())
         .stdin(Stdio::null()).stdout(Stdio::inherit()).stderr(Stdio::inherit());
