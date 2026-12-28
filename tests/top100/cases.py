@@ -927,9 +927,12 @@ a say /plan ingame alice0 @3
 a say /plan help @3
 c web 8804/
 c web 8804/v1/health|8804/v1/whoami|8804/v1/serverOverview?server=1''',
-'quickshop-hikari': '''c give alice0 diamond 10
+'quickshop-hikari': '''c give alice0 diamond 74
 c setblock 101 100 102 chest
-c minecraft:item replace block 101 100 102 container.0 with minecraft:diamond 12
+a use 101 100 102 @2
+a click s 55 @2
+a menu
+a close
 c eco give bob0 1000
 c eco give alice0 1000 @2
 a slot 0
