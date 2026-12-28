@@ -11087,7 +11087,7 @@ index aa8f102..90a5a63 100644
  
  	@Override
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/entity/PlayerMock.java b/src/main/java/org/mockbukkit/mockbukkit/entity/PlayerMock.java
-index f44e969..6a120dd 100644
+index f44e969..e45dbad 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/entity/PlayerMock.java
 +++ b/src/main/java/org/mockbukkit/mockbukkit/entity/PlayerMock.java
 @@ -125,7 +125,6 @@ import org.mockbukkit.mockbukkit.ServerMock;
@@ -11098,10 +11098,19 @@ index f44e969..6a120dd 100644
  import org.mockbukkit.mockbukkit.map.MapViewMock;
  import org.mockbukkit.mockbukkit.simulate.entity.PlayerSimulation;
  import org.mockbukkit.mockbukkit.sound.AudioExperience;
-@@ -171,6 +170,100 @@ import static org.junit.jupiter.api.Assertions.fail;
-  */
+@@ -172,6 +171,110 @@ import static org.junit.jupiter.api.Assertions.fail;
  public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  {
+ 
++	/**
++	 * Called when the title of an open view changes, for servers that show it.
++	 *
++	 * @param view The view.
++	 */
++	public void inventoryTitleChanged(@NotNull InventoryView view)
++	{
++	}
++
 +	private final Map<Key, byte[]> cookies = new HashMap<>();
 +	private final Set<UUID> unlisted = new HashSet<>();
 +	private final Set<String> completions = new HashSet<>();
@@ -11196,10 +11205,11 @@ index f44e969..6a120dd 100644
 +			timeSinceWarning = 0;
 +		}
 +	}
- 
++
  	private static final Component DEFAULT_KICK_COMPONENT = Component.text("You are not whitelisted on this server!");
  	private static final PointersSupplier<PlayerMock> POINTERS_SUPPLIER = PointersSupplier.<PlayerMock>builder()
-@@ -220,16 +313,16 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+ 			.parent(EntityMock.POINTERS_SUPPLIER)
+@@ -220,16 +323,16 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	private final Set<UUID> hiddenPlayersDeprecated = new HashSet<>();
  	private final PlayerPostEffects playerPostEffects = new PlayerPostEffectsMock();
  
@@ -11219,7 +11229,7 @@ index f44e969..6a120dd 100644
  
  	private final Set<String> channels = new HashSet<>();
  
-@@ -389,8 +482,7 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -389,8 +492,7 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	@Override
  	public @NotNull SoundCategory getSoundCategory()
  	{
@@ -11229,7 +11239,7 @@ index f44e969..6a120dd 100644
  	}
  
  	/**
-@@ -572,8 +664,7 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -572,8 +674,7 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	@Override
  	public boolean isConnected()
  	{
@@ -11239,7 +11249,7 @@ index f44e969..6a120dd 100644
  	}
  
  	@Override
-@@ -701,8 +792,7 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -701,8 +802,7 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	@Override
  	public void showDemoScreen()
  	{
@@ -11249,7 +11259,7 @@ index f44e969..6a120dd 100644
  	}
  
  	@Override
-@@ -730,13 +820,14 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -730,13 +830,14 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	@Override
  	public int getCooldown(Key key)
  	{
@@ -11266,7 +11276,7 @@ index f44e969..6a120dd 100644
  	}
  
  	@Override
-@@ -963,46 +1054,41 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -963,46 +1064,41 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	@Override
  	public boolean isTransferred()
  	{
@@ -11320,7 +11330,7 @@ index f44e969..6a120dd 100644
  	}
  
  	@Override
-@@ -1191,15 +1277,22 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -1191,15 +1287,22 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	@Override
  	public void saveData()
  	{
@@ -11347,7 +11357,7 @@ index f44e969..6a120dd 100644
  	}
  
  	@Override
-@@ -1322,15 +1415,13 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -1322,15 +1425,13 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	@Override
  	public void playSound(@NotNull Location location, @NotNull String sound, @NotNull SoundCategory category, float volume, float pitch, long seed)
  	{
@@ -11365,7 +11375,7 @@ index f44e969..6a120dd 100644
  	}
  
  	@Override
-@@ -1357,8 +1448,7 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -1357,8 +1458,7 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	@Override
  	public void resetFlyingTicks()
  	{
@@ -11375,7 +11385,7 @@ index f44e969..6a120dd 100644
  	}
  
  	@Override
-@@ -1515,7 +1605,7 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -1515,7 +1615,7 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	{
  		Preconditions.checkNotNull(loc, "Location cannot be null");
  		Preconditions.checkNotNull(material, "Material cannot be null");
@@ -11384,7 +11394,7 @@ index f44e969..6a120dd 100644
  	}
  
  	@Override
-@@ -1523,20 +1613,19 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -1523,20 +1623,19 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	{
  		Preconditions.checkNotNull(loc, "Location cannot be null");
  		Preconditions.checkNotNull(block, "Block cannot be null");
@@ -11408,7 +11418,7 @@ index f44e969..6a120dd 100644
  	}
  
  	@Override
-@@ -1593,13 +1682,14 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -1593,13 +1692,14 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	@Override
  	public void sendPotionEffectChange(@NotNull LivingEntity entity, @NotNull PotionEffect effect)
  	{
@@ -11425,7 +11435,7 @@ index f44e969..6a120dd 100644
  	}
  
  	@Override
-@@ -1680,79 +1770,77 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -1680,79 +1780,77 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	@Deprecated
  	public void setTitleTimes(int fadeInTicks, int stayTicks, int fadeOutTicks)
  	{
@@ -11522,7 +11532,7 @@ index f44e969..6a120dd 100644
  	}
  
  	@Override
-@@ -1879,27 +1967,14 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -1879,27 +1977,14 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	@Override
  	public long getPlayerTime()
  	{
@@ -11553,7 +11563,7 @@ index f44e969..6a120dd 100644
  	}
  
  	@Override
-@@ -1937,7 +2012,7 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -1937,7 +2022,7 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	public void giveExp(int amount)
  	{
  		this.exp += (float) amount / (float) this.getExpToLevel();
@@ -11562,7 +11572,7 @@ index f44e969..6a120dd 100644
  		while (this.exp < 0.0F)
  		{
  			float total = this.exp * this.getExpToLevel();
-@@ -1977,15 +2052,26 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -1977,15 +2062,26 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	@Override
  	public void giveExp(int amount, boolean applyMending)
  	{
@@ -11593,7 +11603,7 @@ index f44e969..6a120dd 100644
  	}
  
  	@Override
-@@ -2047,31 +2133,39 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -2047,31 +2143,39 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	@Override
  	public @Range(from = 0L, to = 2147483647L) int calculateTotalExperiencePoints()
  	{
@@ -11638,7 +11648,7 @@ index f44e969..6a120dd 100644
  	}
  
  	@Override
-@@ -2115,22 +2209,29 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -2115,22 +2219,29 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	{
  		if (override || loc == null || Tag.BEDS.isTagged(loc.getBlock().getType()))
  		{
@@ -11673,7 +11683,7 @@ index f44e969..6a120dd 100644
  	}
  
  	@Override
-@@ -2229,28 +2330,26 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -2229,28 +2340,26 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	public boolean canSee(@NotNull Entity entity)
  	{
  		Preconditions.checkNotNull(entity, "Entity cannot be null");
@@ -11707,7 +11717,7 @@ index f44e969..6a120dd 100644
  	}
  
  	@Override
-@@ -2314,75 +2413,73 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -2314,75 +2423,73 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	@Deprecated(since = "1.7.2")
  	public void setTexturePack(@NotNull String url)
  	{
@@ -11801,7 +11811,7 @@ index f44e969..6a120dd 100644
  	}
  
  	@Override
-@@ -2401,15 +2498,13 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -2401,15 +2508,13 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	@Override
  	public @Nullable WorldBorder getWorldBorder()
  	{
@@ -11819,7 +11829,7 @@ index f44e969..6a120dd 100644
  	}
  
  	@Override
-@@ -2524,14 +2619,15 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -2524,14 +2629,15 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	@Deprecated(since = "1.8.7")
  	public void sendTitle(String title, String subtitle)
  	{
@@ -11837,7 +11847,7 @@ index f44e969..6a120dd 100644
  		sendTitle(title, subtitle);
  	}
  
-@@ -2554,8 +2650,8 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -2554,8 +2660,8 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	@Override
  	public void resetTitle()
  	{
@@ -11848,7 +11858,7 @@ index f44e969..6a120dd 100644
  	}
  
  	@Override
-@@ -2600,8 +2696,7 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -2600,8 +2706,7 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	@Override
  	public @NotNull AdvancementProgress getAdvancementProgress(@NotNull Advancement advancement)
  	{
@@ -11858,7 +11868,7 @@ index f44e969..6a120dd 100644
  	}
  
  	@Override
-@@ -2625,43 +2720,37 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -2625,43 +2730,37 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	@Override
  	public int getViewDistance()
  	{
@@ -11908,7 +11918,7 @@ index f44e969..6a120dd 100644
  	}
  
  	@Override
-@@ -2704,8 +2793,7 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -2704,8 +2803,7 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	@Override
  	public int getClientViewDistance()
  	{
@@ -11918,7 +11928,7 @@ index f44e969..6a120dd 100644
  	}
  
  	@Override
-@@ -2717,8 +2805,7 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -2717,8 +2815,7 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	@Override
  	public void openBook(@NotNull ItemStack book)
  	{
@@ -11928,7 +11938,7 @@ index f44e969..6a120dd 100644
  	}
  
  	@Override
-@@ -2732,57 +2819,52 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -2732,57 +2829,52 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	@Override
  	public void setResourcePack(@NotNull String url, @NotNull String hash)
  	{
@@ -11997,7 +12007,7 @@ index f44e969..6a120dd 100644
  	}
  
  	@Override
-@@ -2801,64 +2883,63 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -2801,64 +2893,63 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	@Override
  	public float getCooldownPeriod()
  	{
@@ -12079,7 +12089,7 @@ index f44e969..6a120dd 100644
  	}
  
  	@Override
-@@ -2882,120 +2963,115 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -2882,120 +2973,115 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	@Override
  	public void addCustomChatCompletions(@NotNull Collection<String> completions)
  	{
@@ -12229,7 +12239,7 @@ index f44e969..6a120dd 100644
  	}
  
  	@Override
-@@ -3021,43 +3097,38 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -3021,43 +3107,38 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	@Override
  	public void sendMultiBlockChange(@NotNull Map<? extends Position, BlockData> blockChanges)
  	{
@@ -12280,7 +12290,7 @@ index f44e969..6a120dd 100644
  	}
  
  	@Override
-@@ -3216,15 +3287,13 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -3216,15 +3297,13 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	@Override
  	public void sendEntityEffect(@NotNull EntityEffect entityEffect, @NotNull Entity entity)
  	{
@@ -12298,7 +12308,7 @@ index f44e969..6a120dd 100644
  	}
  
  	/**
-@@ -3232,7 +3301,6 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -3232,7 +3311,6 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	 */
  	public class PlayerSpigotMock extends Player.Spigot
  	{
@@ -12306,7 +12316,7 @@ index f44e969..6a120dd 100644
  		@Override
  		@Deprecated
  		public void sendMessage(@NotNull BaseComponent component)
-@@ -3289,9 +3357,34 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -3289,9 +3367,34 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  			Preconditions.checkNotNull(position, "Position must not be null");
  			Preconditions.checkNotNull(components, "Component must not be null");
  			Component comp = BungeeComponentUtils.deserialize(components);
@@ -12344,7 +12354,7 @@ index f44e969..6a120dd 100644
  		}
  
  	}
-@@ -3317,8 +3410,13 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -3317,8 +3420,13 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	@Override
  	public PlayerGiveResult give(@NotNull Collection<@NotNull ItemStack> items, boolean dropIfFull)
  	{
@@ -12360,7 +12370,7 @@ index f44e969..6a120dd 100644
  	}
  
  	@Override
-@@ -3337,7 +3435,7 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -3337,7 +3445,7 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	@ApiStatus.Experimental
  	public PlayerGameConnection getConnection()
  	{
@@ -12369,7 +12379,7 @@ index f44e969..6a120dd 100644
  	}
  
  	@Override
-@@ -3349,8 +3447,7 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
+@@ -3349,8 +3457,7 @@ public class PlayerMock extends HumanEntityMock implements Player, SoundReceiver
  	@Override
  	public void unsetFixedPose()
  	{
@@ -13405,7 +13415,7 @@ index 8e6361e..261d918 100644
  	}
  
 diff --git a/src/main/java/org/mockbukkit/mockbukkit/inventory/InventoryViewMock.java b/src/main/java/org/mockbukkit/mockbukkit/inventory/InventoryViewMock.java
-index ea43f5e..1884707 100644
+index ea43f5e..6633118 100644
 --- a/src/main/java/org/mockbukkit/mockbukkit/inventory/InventoryViewMock.java
 +++ b/src/main/java/org/mockbukkit/mockbukkit/inventory/InventoryViewMock.java
 @@ -11,7 +11,6 @@ import org.bukkit.inventory.ItemStack;
@@ -13442,11 +13452,15 @@ index ea43f5e..1884707 100644
  		this.originalTitle = name;
  		topInventory = top;
  		bottomInventory = bottom;
-@@ -150,6 +153,13 @@ public abstract class InventoryViewMock implements InventoryView
+@@ -150,6 +153,17 @@ public abstract class InventoryViewMock implements InventoryView
  		Preconditions.checkArgument(this.getPlayer() instanceof Player, "NPCs are not currently supported for this function");
  		Preconditions.checkArgument(this.getTopInventory().getType().isCreatable(), "Only creatable inventories can have their title changed");
  		this.name = title;
 +		this.title = LEGACY.deserialize(title);
++		if (this.getPlayer() instanceof org.mockbukkit.mockbukkit.entity.PlayerMock player)
++		{
++			player.inventoryTitleChanged(this);
++		}
 +	}
 +
 +	@Override
@@ -13456,7 +13470,7 @@ index ea43f5e..1884707 100644
  	}
  
  	@Override
-@@ -186,14 +196,7 @@ public abstract class InventoryViewMock implements InventoryView
+@@ -186,14 +200,7 @@ public abstract class InventoryViewMock implements InventoryView
  			return;
  		}
  
@@ -13472,7 +13486,7 @@ index ea43f5e..1884707 100644
  	}
  
  	@Override
-@@ -210,13 +213,16 @@ public abstract class InventoryViewMock implements InventoryView
+@@ -210,13 +217,16 @@ public abstract class InventoryViewMock implements InventoryView
  			return getTopInventory().getItem(slot);
  		}
  
@@ -13494,7 +13508,7 @@ index ea43f5e..1884707 100644
  	}
  
  	@Override
-@@ -403,14 +409,15 @@ public abstract class InventoryViewMock implements InventoryView
+@@ -403,14 +413,15 @@ public abstract class InventoryViewMock implements InventoryView
  	@Override
  	public boolean setProperty(@NotNull InventoryView.Property prop, int value)
  	{
