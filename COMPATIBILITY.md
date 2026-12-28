@@ -5,10 +5,10 @@ The 100 most used Bukkit/Spigot/Paper plugins, listed on 26 December 2026 and ne
 
 | Status | Plugins | Share of installs |
 |---|---|---|
-| ✅ works | 73 | 90.2 % |
+| ✅ works | 75 | 90.6 % |
 | 🟡 partial | 6 | 4.3 % |
 | ❌ no | 5 | 1.3 % |
-| ⬜ not tested natively yet | 16 | 4.2 % |
+| ⬜ not tested natively yet | 14 | 3.8 % |
 
 **What "works" means.** Robot players play the same actions on a real Paper server and on ours, with the plugin running as a native
 program and no Java. Messages, menus, inventories, blocks, positions, effects and sounds must be the same. It is not a promise that every
@@ -111,10 +111,10 @@ measured with older builds than today's.
 | 90 | SimpleTpa | 2.5 | ⬜ not tested natively yet |  |
 | 91 | Let Me Despawn | 1.26.10.3 | ✅ works | 8 player actions, 13 results identical to Paper, 0 different, 394 MiB in total |
 | 92 | LagFixer | 1.7.2 | ✅ works | 15 player actions, 39 results identical to Paper, 0 different, 441 MiB in total |
-| 93 | DH Support | 0.14.0 | ⬜ not tested natively yet |  |
+| 93 | DH Support | 0.14.0 | ✅ works | 11 player actions, 13 results identical to Paper, 0 different, 415 MiB in total |
 | 94 | vault2 | - | ❌ no | No plugin found under this name. |
 | 95 | ExecutableItems | 7.26.12.25 | ⬜ not tested natively yet |  |
-| 96 | BetterModel | 3.10.0-SNAPSHOT-566 | ⬜ not tested natively yet |  |
+| 96 | BetterModel | 3.10.0-SNAPSHOT-566 | ✅ works | 10 player actions, 42 results identical to Paper, 0 different, 463 MiB in total |
 | 97 | BetterTeams | 5.1.9 | ✅ works | 17 player actions, 65 results identical to Paper, 0 different, 461 MiB in total |
 | 98 | ConditionalEvents | 4.81.1 | ⬜ not tested natively yet |  |
 | 99 | HuskHomes | 4.11.2-bf75bcb | ⬜ not tested natively yet |  |
