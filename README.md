@@ -10,8 +10,8 @@ connects it to [mc-engine](https://github.com/ACL-Cloud/mc-engine), a Minecraft 
 
 ## Translate on Linux
 
-The experimental CLI targets x86-64-v2 or newer, glibc, cgroup v2 with memory accounting
-and a running systemd user manager. It needs unprivileged user namespaces, bubblewrap,
+The experimental CLI targets x86-64-v2 or newer, glibc and Linux with unprivileged user namespaces.
+Install bubblewrap,
 Python 3.11+, Bash, coreutils, util-linux, curl, tar, gzip, patch, GCC, make, libc and zlib
 development headers, and a Rust toolchain supporting edition 2024. Use a dedicated build account.
 No root access is needed once the host prerequisites are present.
@@ -29,10 +29,16 @@ JARs. The output contains `program`, required shared libraries, `manifest.json` 
 The CLI never starts it. A plugin refusal returns 3 and explains why in the manifest.
 A build or host failure returns 1. Use an empty directory for a different build.
 
-Defaults are 8 GiB total, four cores and 2400 seconds. Set `MC_TRANSLATE_MEMORY_GIB`,
+Defaults are 8 GiB, four logical CPUs and 2400 seconds. A systemd user manager with
+cgroup v2 limits the whole job. Without a user manager the CLI uses prlimit (virtual
+address space per process), taskset and timeout. Use a parent scope for a total limit. Set `MC_TRANSLATE_MEMORY_GIB`,
 `MC_TRANSLATE_CORES` and `MC_TRANSLATE_SECONDS` to change them. Rerun setup after a source
-update. Only setup downloads dependencies. See [build details and limitations](docs/INTERNALS.md#portable-build).
-Native translation and runtime compatibility of the portable kit still need verification.
+update. Translation runs offline. See [build details and limitations](docs/INTERNALS.md#portable-build).
+Run `python3 -B -I tests/portable-real.py` after setup for a networked integration test.
+It downloads three pinned samples and checks translation, cache reuse, checksums and refusal.
+It does not run plugins or verify gameplay. On the 12-CPU test host, cold builds took
+125–195 seconds with peak process RSS of 4.42–5.72 GiB. See the [measurements and
+runtime gaps](docs/PORTABLE.md), especially the missing LuckPerms implementation.
 
 ## Where we are
 

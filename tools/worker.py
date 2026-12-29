@@ -1,7 +1,8 @@
 """Runs inside the private mount, network and PID namespaces."""
-import os
 from pathlib import Path
+import resource
 import stat
+import subprocess
 import sys
 import zipfile
 
@@ -54,4 +55,8 @@ if __name__ == '__main__':
         reason = str(error) if type(error) is ValueError else 'The plugin archive is damaged or unsupported.'
         Path('/work/refusal').write_text(reason[:240])
         sys.exit(3)
-    os.execv('/kit/plugin-translate', ['plugin-translate', 'isolated-worker', *files])
+    # Bubblewrap's PID namespace can hide grandchildren from the outer wait4.
+    status = subprocess.run(['/kit/plugin-translate', 'isolated-worker', *files]).returncode
+    peak = max(resource.getrusage(who).ru_maxrss for who in (resource.RUSAGE_SELF, resource.RUSAGE_CHILDREN))
+    Path('/work/rss').write_text(str(peak * 1024))
+    sys.exit(status)

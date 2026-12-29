@@ -12,7 +12,7 @@ exec 9>"$home/lock"
 flock 9
 python3 -I -c 'import tomllib' || { echo 'Requires Python 3.11 or newer' >&2; exit 1; }
 missing=0
-for tool in curl python3 gcc make patch cargo tar sha256sum taskset systemd-run bwrap; do
+for tool in curl python3 gcc make patch cargo tar sha256sum taskset flock bwrap; do
     command -v "$tool" >/dev/null || { echo "Missing $tool (bwrap comes from bubblewrap)" >&2; missing=1; }
 done
 if ! printf '#include <zlib.h>\nint main(void){return !zlibVersion();}\n' | gcc -x c - -lz -o /dev/null 2>/dev/null; then
@@ -20,7 +20,12 @@ if ! printf '#include <zlib.h>\nint main(void){return !zlibVersion();}\n' | gcc 
     missing=1
 fi
 if ! systemctl --user show -p Version >/dev/null 2>&1; then
-    echo 'A running systemd user manager is required' >&2
+    for tool in prlimit timeout; do
+        command -v "$tool" >/dev/null || { echo "Missing $tool" >&2; missing=1; }
+    done
+    echo 'Using per-process limits without user systemd'
+elif ! command -v systemd-run >/dev/null; then
+    echo 'Missing systemd-run' >&2
     missing=1
 fi
 if [[ $missing != 0 && ${1:-} != --prepare-only ]]; then exit 1; fi
@@ -69,6 +74,7 @@ repo=$PWD
     rm -rf libs mock api base.json
     mv clean libs
 )
+cp tools/native-image-jvm "$stage/"
 cp -r adapters "$stage/"
 cargo build --locked --release -j 2 -p plugin-translate --features portable
 cp "$CARGO_TARGET_DIR/release/plugin-translate" "$stage/"

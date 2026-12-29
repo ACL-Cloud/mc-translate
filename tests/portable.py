@@ -58,7 +58,7 @@ class Portable(unittest.TestCase):
         subprocess.run(['sha256sum', '-c', 'SHA256SUMS'], cwd=output, check=True)
 
     def test_confinement_command(self):
-        with patch.object(subprocess, 'run') as run:
+        with patch.object(translate, 'user_systemd', return_value=True), patch.object(subprocess, 'run') as run:
             translate.compile_plugin(self.home / 'kit', self.root, 1, (6, [1, 2], 7))
         cmd = run.call_args.args[0]
         for arg in ('--unshare-all', '--clearenv', 'MemoryMax=6G', 'MemorySwapMax=0',
@@ -66,6 +66,16 @@ class Portable(unittest.TestCase):
             self.assertIn(arg, cmd)
         with patch.dict(os.environ, MC_TRANSLATE_CORES='0'), self.assertRaises(ValueError):
             translate.limits()
+
+    def test_without_user_manager(self):
+        with patch.object(translate, 'user_systemd', return_value=False), patch.object(subprocess, 'run') as run:
+            translate.compile_plugin(self.home / 'kit', self.root, 1, (8, [2, 4], 13))
+        cmd = run.call_args.args[0]
+        self.assertEqual(cmd[:4], ['timeout', '--kill-after=3', '13', 'prlimit'])
+        for arg in ('--as=8589934592', '--nproc=512', '--fsize=1073741824', 'taskset',
+                    '2,4', 'maxrss', 'bwrap', '--unshare-all', '--clearenv', '--die-with-parent'):
+            self.assertIn(arg, cmd)
+        self.assertNotIn('systemd-run', cmd)
 
     def invoke(self, name, *extra):
         out = self.root / name

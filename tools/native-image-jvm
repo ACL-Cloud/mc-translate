@@ -1,0 +1,14 @@
+#!/bin/bash
+# GraalVM 25.0.2. The native driver and libgraal reserve more virtual
+# address space than RLIMIT_AS allows. Run the same driver on HotSpot.
+set -eu
+jdk=/kit/jdk
+exec "$jdk/bin/java" -Xmx512m \
+    --add-exports java.base/jdk.internal.jimage=org.graalvm.nativeimage.driver \
+    --add-exports jdk.jfr/jdk.jfr.internal=org.graalvm.nativeimage.driver \
+    --add-exports jdk.internal.vm.ci/jdk.vm.ci.code=org.graalvm.nativeimage.pointsto,org.graalvm.nativeimage.builder \
+    --add-exports jdk.internal.vm.ci/jdk.vm.ci.meta=org.graalvm.nativeimage.pointsto,org.graalvm.nativeimage.builder \
+    --add-exports java.base/jdk.internal.module=org.graalvm.nativeimage.base \
+    --module-path $jdk/lib/graalvm:$jdk/lib/svm/builder:$jdk/lib/svm \
+    -m org.graalvm.nativeimage.driver/com.oracle.svm.driver.NativeImage \
+    -J-XX:-UseJVMCICompiler -J-XX:-UseJVMCINativeLibrary "$@"

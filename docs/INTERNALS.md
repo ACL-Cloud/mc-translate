@@ -27,16 +27,29 @@ the source and toolchain lock fingerprint, the package version and the Minecraft
 Cache hits verify checksums and retain the original build measurements. Keep the installation,
 cache and checkout private to the builder. Run setup again after changes.
 
-Each cache miss starts a transient systemd user service with a cgroup memory ceiling, swap
+With a user manager, each cache miss starts a transient systemd service with a cgroup memory ceiling, swap
 disabled, CPU affinity and a wall time limit. The limit covers archive analysis and compilation.
-Memory is the cgroup's memory.peak in bytes. Duration includes input staging and service startup.
-The deadline or an OOM kill can leave peak memory unknown. The service runs bubblewrap with
+The manifest records the cgroup's memory.peak in bytes (`peak_memory_metric=cgroup`).
+A failed service does not retry outside systemd.
+
+Without a user manager the launcher uses GNU timeout (three seconds to force termination),
+prlimit (hard and soft address space per process, 1 GiB per file, 512 tasks per real UID,
+no core dumps) and taskset on CPUs available to the caller. A parent cgroup must enforce
+aggregate limits and swap policy. The manifest reports the largest process RSS observed
+by getrusage in bytes (`maxrss`), including child measurements inside the PID namespace.
+It is not the sum of concurrent processes. GraalVM 25.0.2's native launcher and libgraal
+reserve large virtual regions. The fallback runs its Java driver with HotSpot and reserves
+5 GiB of the address space budget for non-heap allocations (minimum heap 1 GiB).
+
+Duration includes input staging and sandbox startup. A kill may leave memory unknown.
+Both paths run bubblewrap with
 private namespaces, an empty environment rebuilt from fixed settings, read-only system tools,
 kit and inputs, ephemeral /tmp and a writable job directory. Missing isolation fails the job.
 Never invoke the internal isolated-worker subcommand directly.
 
 Inside the sandbox, `tools/worker.py` checks entry paths and repacks the central directory
-before Rust and Java read it. Combined limits are 60,000 entries and 512 MiB expanded.
+before Rust and Java read it. Prep combines the checked descriptor CRC with the original
+snapshot length so the runtime can identify the unchanged input JAR. Combined limits are 60,000 entries and 512 MiB expanded.
 Top-level plugin metadata comes from paper-plugin.yml or plugin.yml. The optional license
 field is self-declared. Unknown fields are null. A refused dependency refuses the entire group.
 The portable build uses static metadata without the VM's recorded reflection traces or captured

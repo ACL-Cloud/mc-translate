@@ -1,11 +1,20 @@
-"""Trusted systemd service entry point. Record the whole cgroup, including javac and gcc."""
+"""Measure the isolated child, outside its writable mount namespace."""
 from pathlib import Path
+import resource
 import subprocess
 import sys
 
-group = Path('/sys/fs/cgroup') / Path('/proc/self/cgroup').read_text().strip().split('::')[-1].lstrip('/')
-if int((group / 'memory.max').read_text()) > int(sys.argv[1]) << 30:
-    sys.exit('Memory limit unavailable')
-status = subprocess.run(sys.argv[3:]).returncode
-Path(sys.argv[2]).write_text(str(int((group / 'memory.peak').read_text())))
+mode, gib, output, *command = sys.argv[1:]
+limit = int(gib) << 30
+if mode == 'cgroup':
+    group = Path('/sys/fs/cgroup') / Path('/proc/self/cgroup').read_text().strip().split('::')[-1].lstrip('/')
+    if int((group / 'memory.max').read_text()) > limit:
+        sys.exit('Memory limit unavailable')
+elif mode != 'maxrss' or resource.getrlimit(resource.RLIMIT_AS) != (limit, limit):
+    sys.exit('Address space limit unavailable')
+
+status = subprocess.run(command).returncode
+peak = (int((group / 'memory.peak').read_text()) if mode == 'cgroup'
+        else resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss * 1024)
+Path(output).write_text(str(peak))
 sys.exit(status)

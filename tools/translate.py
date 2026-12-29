@@ -60,22 +60,39 @@ def limits():
     return mem, cpus, seconds
 
 
+def user_systemd():
+    return bool(shutil.which('systemctl') and subprocess.run(
+        ['systemctl', '--user', 'show', '-p', 'Version'],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0)
+
+
 def compile_plugin(kit, tmp, count, bounds):
     mem, cpus, seconds = bounds
-    cmd = ['systemd-run', '--user', '--quiet', '--wait', '--pipe', '--collect',
-           '-p', f'MemoryMax={mem}G', '-p', 'MemorySwapMax=0', '-p', 'TasksMax=512',
-           '-p', 'LimitFSIZE=1G', '-p', f'RuntimeMaxSec={seconds}', '-p', 'TimeoutStopSec=3',
-           '-p', 'AllowedCPUs=' + ','.join(map(str, cpus)),
-           '-p', 'NoNewPrivileges=yes', '-p', 'OOMPolicy=kill',
-           'taskset', '-c', ','.join(map(str, cpus)),
-           sys.executable, '-I', TOOLS / 'measure.py', str(mem), tmp / 'peak',
+    managed = user_systemd()
+    mode = 'cgroup' if managed else 'maxrss'
+    if managed:
+        cmd = ['systemd-run', '--user', '--quiet', '--wait', '--pipe', '--collect',
+               '-p', f'MemoryMax={mem}G', '-p', 'MemorySwapMax=0', '-p', 'TasksMax=512',
+               '-p', 'LimitFSIZE=1G', '-p', f'RuntimeMaxSec={seconds}', '-p', 'TimeoutStopSec=3',
+               '-p', 'AllowedCPUs=' + ','.join(map(str, cpus)),
+               '-p', 'NoNewPrivileges=yes', '-p', 'OOMPolicy=kill']
+    else:
+        cmd = ['timeout', '--kill-after=3', str(seconds), 'prlimit',
+               f'--as={mem << 30}', '--fsize=1073741824', '--nproc=512', '--core=0', '--']
+    cmd += ['taskset', '-c', ','.join(map(str, cpus)),
+           sys.executable, '-I', TOOLS / 'measure.py', mode, str(mem), tmp / 'peak',
            'bwrap', '--unshare-all', '--die-with-parent', '--new-session', '--clearenv',
            '--setenv', 'PATH', '/kit/jdk/bin:/usr/bin:/bin', '--setenv', 'HOME', '/tmp',
-           '--setenv', 'LANG', 'C.UTF-8', '--setenv', 'PLUGIN_TRANSLATE_MEMORY', str(mem - 2),
+           '--setenv', 'LANG', 'C.UTF-8', '--setenv', 'PLUGIN_TRANSLATE_MEMORY', str(max(1, mem - (2 if managed else 5))),
            '--setenv', 'PLUGIN_TRANSLATE_JOBS', str(len(cpus)), '--setenv', 'PLUGIN_TRANSLATE_OPT', 'b',
            '--ro-bind', '/usr', '/usr', '--proc', '/proc', '--dev', '/dev', '--tmpfs', '/tmp',
            '--ro-bind', kit, '/kit', '--ro-bind', TOOLS / 'worker.py', '/worker.py',
            '--ro-bind', tmp / 'inputs', '/inputs', '--bind', tmp / 'work', '/work', '--chdir', '/work']
+    cmd += ['--setenv', 'MALLOC_ARENA_MAX', '2', '--setenv', 'JAVA_TOOL_OPTIONS',
+            f'-XX:ActiveProcessorCount={len(cpus)} -XX:CompressedClassSpaceSize=128m -XX:-UseJVMCICompiler']
+    if not managed:
+        cmd += ['--setenv', 'MC_TRANSLATE_RLIMIT', '1']
+    (tmp / 'metric').write_text(mode)
     for d in ['/bin', '/lib', '/lib64', '/etc/ld.so.cache', '/etc/fonts', '/etc/localtime']:
         if Path(d).exists():
             cmd.extend(['--ro-bind', d, d])
@@ -130,8 +147,12 @@ def translate(home, tmp, args, data, start):
     work.mkdir()
     rc = compile_plugin(kit, tmp, len(sums), bounds)
     data['duration_seconds'] = round(time.monotonic() - start, 3)
+    if (tmp / 'metric').exists():
+        data['peak_memory_metric'] = (tmp / 'metric').read_text()
     if (tmp / 'peak').exists():
         data['peak_memory_bytes'] = int((tmp / 'peak').read_text())
+    if (work / 'rss').exists() and data.get('peak_memory_metric') == 'maxrss':
+        data['peak_memory_bytes'] = max(data['peak_memory_bytes'] or 0, int(regular(work / 'rss', 32).read_text()))
     if (work / 'info.json').exists():
         info = json.loads(regular(work / 'info.json', 65536).read_text())
         for field in ('name', 'version', 'license'):
