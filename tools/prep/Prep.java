@@ -464,7 +464,13 @@ public final class Prep {
             Plugin p = new Plugin();
             p.name = Path.of(a[i]).getFileName().toString();
             try (ZipFile z = new ZipFile(a[i])) {
-                p.key = key(z, new File(a[i]));
+                // The portable worker repacks archives. PluginLoading uses the original
+                // byte length, while the descriptor CRC comes from validated bytes.
+                File input = new File(a[i]);
+                String originals = System.getProperty("nativehost.originals");
+                File original = originals == null ? input : new File(originals, input.getName());
+                if (!original.isFile()) throw new IOException("missing original archive");
+                p.key = key(z, original);
             }
             add(p, new FileInputStream(a[i]));
             Path c = cap.resolve(p.key);

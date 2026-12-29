@@ -8,3 +8,7 @@ description = "Translates Bukkit plugins to one native program"
 [dependencies]
 zip = { version = "2", default-features = false, features = ["deflate"] }
 sha2 = "0.10"
+serde_json = { version = "1", optional = true }
+
+[features]
+portable = ["dep:serde_json"]

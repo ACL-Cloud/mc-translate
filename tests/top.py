@@ -2,7 +2,7 @@
 """top.py paper|dev|native [-j N] [KEY...]: runs the case of each plugin of the frozen list (cases/KEY.json, or a start-up check).
 native: the program of its group (group.sh). Results in runs/top/KIND/KEY. dev: the plugin side runs on a JVM of the test machine, to find problems quickly; never counted as a success."""
 import fcntl, json, os, signal, subprocess, sys, threading, queue
-T = '/opt/mc-translate'; here = os.path.dirname(os.path.abspath(__file__)) + '/top100'
+T = os.environ.get('MC_TRANSLATE_HOME', '/opt/mc-translate'); here = os.path.dirname(os.path.abspath(__file__)) + '/top100'
 a = sys.argv[1:]; kind = a.pop(0); n = int(a[a.index('-j') + 1]) if '-j' in a else 1
 if '-j' in a: del a[a.index('-j'):a.index('-j') + 2]
 all_ = {e['key']: e for e in json.load(open(here + '/list.json'))}; deps = json.load(open(here + '/deps.json')); older = json.load(open(here + '/older.json'))

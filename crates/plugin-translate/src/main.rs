@@ -1,3 +1,5 @@
+#[cfg(feature = "portable")]
+mod portable;
 mod build;
 mod jar;
 mod serve;
@@ -21,6 +23,8 @@ fn service(work: &str) -> Result<serve::Service, String> {
 
 fn run(a: &[String]) -> Result<(), String> {
     match a {
+        #[cfg(feature = "portable")]
+        [cmd, files @ ..] if cmd == "isolated-worker" && !files.is_empty() => portable::run(files),
         [c, socket, work] if c == "serve" => Box::leak(Box::new(service(work)?)).run(socket.as_ref()),
         [c, work, files @ ..] if c == "build" && !files.is_empty() => {
             let s = service(work)?;

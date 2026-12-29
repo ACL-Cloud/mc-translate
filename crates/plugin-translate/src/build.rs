@@ -43,6 +43,32 @@ fn jars_of(d: &Path) -> Result<Vec<PathBuf>, String> {
 fn path_list(l: &[PathBuf]) -> String { l.iter().map(|p| p.display().to_string()).collect::<Vec<_>>().join(":") }
 
 pub fn build(jars: &[&Jar], home: &Path, work: &Path, progress: &mut dyn FnMut(&str)) -> Result<Built, String> {
+    compile(jars, home, work, progress, confined)
+}
+
+// Only the portable worker runs inside an existing network and filesystem sandbox.
+#[cfg(feature = "portable")]
+pub fn isolated(jars: &[&Jar], home: &Path, work: &Path) -> Result<Built, String> {
+    compile(jars, home, work, &mut |_| {}, |program, args, out, _, log| {
+        let io = |e: std::io::Error| e.to_string();
+        fs::create_dir_all(out).map_err(io)?;
+        let mut cmd = if program.ends_with("bin/native-image") && std::env::var_os("MC_TRANSLATE_RLIMIT").is_some() {
+            Command::new("/kit/native-image-jvm")
+        } else {
+            Command::new(program)
+        };
+        if program.ends_with("bin/java") {
+            cmd.arg("-Dnativehost.originals=/inputs");
+        }
+        cmd.args(args).current_dir(out).stdin(Stdio::null())
+            .stdout(log.try_clone().map_err(io)?).stderr(log.try_clone().map_err(io)?);
+        Ok(cmd)
+    })
+}
+
+type Launcher = fn(&Path, &[String], &Path, &str, &fs::File) -> Result<Command, String>;
+
+fn compile(jars: &[&Jar], home: &Path, work: &Path, progress: &mut dyn FnMut(&str), confined: Launcher) -> Result<Built, String> {
     let t = Instant::now();
     let io = |e: std::io::Error| e.to_string();
     let _ = fs::remove_dir_all(work);

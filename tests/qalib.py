@@ -1,5 +1,5 @@
 import subprocess,time,socket,json,os,struct,signal,shutil,threading,re,sys
-R='/opt/mc-qa'; SEED='424242'
+R=os.environ.get('MC_QA_HOME', '/opt/mc-qa'); SEED='424242'
 def dune(sig): subprocess.run(['pkill','-'+sig,'-f','DuneSandboxServer'])
 def vi(n):
     o=b''

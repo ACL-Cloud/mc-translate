@@ -6,7 +6,39 @@ You drop an ordinary Bukkit, Spigot or Paper `.jar` in `plugins/`. mc-translate 
 connects it to [mc-engine](https://github.com/ACL-Cloud/mc-engine), a Minecraft server written in Rust.
 
 > [!WARNING]
-> Work in progress. It is not ready for a server you care about. The build still expects our test machine layout.
+> Work in progress. It is not ready for a server you care about. The full comparison suite still expects our test machine layout. The portable build is experimental.
+
+## Translate on Linux
+
+The experimental CLI targets x86-64-v2 or newer, glibc and Linux with unprivileged user namespaces.
+Install bubblewrap,
+Python 3.11+, Bash, coreutils, util-linux, curl, tar, gzip, patch, GCC, make, libc and zlib
+development headers, and a Rust toolchain supporting edition 2024. Use a dedicated build account.
+No root access is needed once the host prerequisites are present.
+
+```sh
+export MC_TRANSLATE_HOME="$HOME/.cache/mc-translate"  # optional
+./setup.sh
+./translate.sh plugin.jar dependency.jar -o result
+(cd result && sha256sum -c SHA256SUMS)
+```
+
+Omit `dependency.jar` when the plugin stands alone. Supply dependencies as Bukkit plugin
+JARs. The output contains `program`, required shared libraries, `manifest.json` and
+`SHA256SUMS`. Keep the libraries beside the executable. Treat the executable as untrusted.
+The CLI never starts it. A plugin refusal returns 3 and explains why in the manifest.
+A build or host failure returns 1. Use an empty directory for a different build.
+
+Defaults are 8 GiB, four logical CPUs and 2400 seconds. A systemd user manager with
+cgroup v2 limits the whole job. Without a user manager the CLI uses prlimit (virtual
+address space per process), taskset and timeout. Use a parent scope for a total limit. Set `MC_TRANSLATE_MEMORY_GIB`,
+`MC_TRANSLATE_CORES` and `MC_TRANSLATE_SECONDS` to change them. Rerun setup after a source
+update. Translation runs offline. See [build details and limitations](docs/INTERNALS.md#portable-build).
+Run `python3 -B -I tests/portable-real.py` after setup for a networked integration test.
+It downloads three pinned samples and checks translation, cache reuse, checksums and refusal.
+It does not run plugins or verify gameplay. On the 12-CPU test host, cold builds took
+125–195 seconds with peak process RSS of 4.42–5.72 GiB. See the [measurements and
+runtime gaps](docs/PORTABLE.md), especially the missing LuckPerms implementation.
 
 ## Where we are
 
@@ -39,7 +71,7 @@ We fix causes, not plugins: one fix in the shared layer often unlocks several pl
 ## Known limits
 
 - One server version at a time: Minecraft Java 26.4.1.
-- Translating is heavy: up to 14 GiB of memory by default, and from minutes to about an hour for a group of large plugins.
+- Translating is heavy: an 8 GiB limit in the CLI and a 14 GiB compiler heap in the VM service by default, and from minutes to about an hour for a group of large plugins.
 - Plugins that create code at run time or replace the server's own code need an adapter, or do not work.
 - Tested with robot players, for minutes at a time. Not yet with real players for days.
 - Plugins that read the files of the world need `type = "anvil"` under `[world.chunk]` in `pumpkin.toml`.
@@ -49,7 +81,7 @@ We fix causes, not plugins: one fix in the shared layer often unlocks several pl
 
 - **BlueMap, Dynmap**: finish the maps of the native programs.
 - **Paid plugins**: owners of Vulcan, HeadDatabase or Nexo can test their own copy.
-- **Setup**: make the build and the tests run on any Linux machine, without our folder layout.
+- **Setup**: verify native builds on more Linux systems and port the comparison suite.
 - **Your plugin**: open an issue with its name, version and download page.
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) first. A failing test is as useful as a fix.

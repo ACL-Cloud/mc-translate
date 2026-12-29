@@ -23,6 +23,7 @@ pub struct Yml {
     pub name: String,
     pub version: String,
     pub main: String,
+    pub license: Option<String>,
     pub depend: Vec<String>,
 }
 
@@ -84,11 +85,26 @@ fn read_yml(s: &str) -> Yml {
                 lists.insert(key.clone(), i.trim_end_matches(']').split(',').map(clean).filter(|x| !x.is_empty()).collect());
                 continue;
             }
-            match key.as_str() { "name" => y.name = v, "version" => y.version = v, "main" => y.main = v, _ => {} }
+            match key.as_str() { "name" => y.name = v, "version" => y.version = v, "main" => y.main = v, "license" | "licence" => y.license = Some(v), _ => {} }
         } else if let Some(v) = t.strip_prefix('-') {
             lists.entry(key.clone()).or_default().push(clean(v));
         }
     }
     y.depend = lists.remove("depend").unwrap_or_default();
     y
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn plugin_metadata() {
+        let y = read_yml("name: Home\nversion: '1.2'\nlicense: MIT\ndepend: [Vault, Extra]\n");
+        assert_eq!(y.name, "Home");
+        assert_eq!(y.version, "1.2");
+        assert_eq!(y.license.as_deref(), Some("MIT"));
+        assert_eq!(y.depend, ["Vault", "Extra"]);
+        assert!(read_yml("name: Other").license.is_none());
+    }
 }
