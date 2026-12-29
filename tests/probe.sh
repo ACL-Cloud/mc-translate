@@ -1,6 +1,6 @@
 #!/bin/bash
 # probe.sh KEY COMMAND BREAKPOINT < debugger commands: runs one player command with a debugger on the plugin side (test machine JVM).
-T=/opt/mc-translate; cd $T; o=runs/probe; $T/repo/tests/topstop.sh probe > /dev/null 2>&1; rm -rf $o; mkdir -p $o; cat > $o/jdb.in
+T=${MC_TRANSLATE_HOME:-/opt/mc-translate}; cd $T; o=runs/probe; $T/repo/tests/topstop.sh probe > /dev/null 2>&1; rm -rf $o; mkdir -p $o; cat > $o/jdb.in
 echo "-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=5005" > work/devopts
 python3 -c 'import json,sys; json.dump([["alice","join",4],["console","op alice0",1],["alice","sleep 12",1],["alice","say "+sys.argv[1],2],["alice","sleep 25",1]], open("work/probe.json","w"))' "$2"
 export SLIM=1 SYNC=1 PORT=25699 PUMPKIN=$T/bin/pumpkin BRIDGE=$T/bin/dev/plugin_bridge.so PLUGIN_BRIDGE_DEV=$T/repo/tests/devprog.sh STEPS=$T/work/probe.json

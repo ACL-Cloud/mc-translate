@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """topsum.py KIND [KEY...]: first problems of each run of top.py."""
 import json, os, re, sys
-T = '/opt/mc-translate'; here = os.path.dirname(os.path.abspath(__file__)) + '/top100'; kind = sys.argv[1]
+T = os.environ.get('MC_TRANSLATE_HOME', '/opt/mc-translate'); here = os.path.dirname(os.path.abspath(__file__)) + '/top100'; kind = sys.argv[1]
 n = {'ok': 0}
 for e in json.load(open(here + '/list.json')):
     k = e['key']; f = f'{T}/runs/top/{kind}/{k}/console.txt'

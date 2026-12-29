@@ -3,9 +3,9 @@
 Writes chat.json (what each player saw after each action), console.txt, files/ (plugin folders) and facts.json."""
 import json, os, re, shutil, subprocess, sys, threading, time
 sys.dont_write_bytecode = True
-sys.path.insert(0, '/opt/mc-qa')
+sys.path.insert(0, os.environ.get('MC_QA_HOME', '/opt/mc-qa'))
 import qalib
-T = '/opt/mc-translate'; PORT = int(os.environ.get('PORT', '25611'))
+T = os.environ.get('MC_TRANSLATE_HOME', '/opt/mc-translate'); PORT = int(os.environ.get('PORT', '25611'))
 kind, out, jars = sys.argv[1], sys.argv[2], sys.argv[3:]
 steps = json.load(open(os.environ.get('STEPS', T + '/repo/tests/steps.json')))
 d = out + '/server'; shutil.rmtree(out, ignore_errors=True); os.makedirs(d + '/plugins')
@@ -25,8 +25,8 @@ if kind == 'paper':
             if os.path.isdir(f'{cache}/{n}'): shutil.copytree(f'{cache}/{n}', f'{d}/{n}', copy_function=os.link)
     # Ground already made, by an earlier run without plugins (KEEP_WORLD=1).
     if os.path.isdir(T + '/work/paper-world' + old): shutil.copytree(T + '/work/paper-world' + old, d + '/world')
-    paper = [f'{x}/{f}' for x in ('/opt/mc-qa/dl', T + '/dl') for f in os.listdir(x) if f.startswith(f'paper-{version}') and f.endswith('.jar')][0]
-    jdk = os.environ.get('PAPER_JDK') or [f'/opt/mc-qa/jdk/{x}' for x in sorted(os.listdir('/opt/mc-qa/jdk'))][0 if version.startswith('1.') else -1]
+    paper = [f'{x}/{f}' for x in (os.environ.get('MC_QA_HOME', '/opt/mc-qa') + '/dl', T + '/dl') for f in os.listdir(x) if f.startswith(f'paper-{version}') and f.endswith('.jar')][0]
+    jdk = os.environ.get('PAPER_JDK') or [os.path.join(os.environ.get('MC_QA_HOME', '/opt/mc-qa'), 'jdk', x) for x in sorted(os.listdir(os.environ.get('MC_QA_HOME', '/opt/mc-qa') + '/jdk'))][0 if version.startswith('1.') else -1]
     # Versions of 2024 refuse a Java they do not know.
     cmd = [jdk + '/bin/java', '-DPaper.IgnoreJavaVersion=true', '-Xms1G', '-Xmx1G', '-jar', paper, 'nogui']
 else:
@@ -34,7 +34,7 @@ else:
     env = {'PLUGIN_TRANSLATOR': os.environ.get('PLUGIN_TRANSLATOR', f'unix:{T}/run/translate.sock'), 'PLUGIN_BRIDGE_STATS': '1'}
     if not jars: os.remove(d + '/plugins/plugin_bridge.so')
     if os.path.isdir(T + '/work/native-cache'): shutil.copytree(T + '/work/native-cache', d + '/plugins/.translated')
-    cmd = [os.environ.get('PUMPKIN', '/opt/mc-qa/dl/pumpkin-X64-Linux')]
+    cmd = [os.environ.get('PUMPKIN', os.environ.get('MC_QA_HOME', '/opt/mc-qa') + '/dl/pumpkin-X64-Linux')]
     open(d + '/pumpkin.toml', 'w').write(f'''seed = "{qalib.SEED}"
 spawn_protection = 0
 allow_flight = true

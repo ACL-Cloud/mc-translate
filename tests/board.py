@@ -3,7 +3,7 @@
 import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from diff import compare
-T = '/opt/mc-translate/runs/top'; kind = sys.argv[1]; here = os.path.dirname(os.path.abspath(__file__)) + '/top100'
+T = os.environ.get('MC_TRANSLATE_HOME', '/opt/mc-translate') + '/runs/top'; kind = sys.argv[1]; here = os.path.dirname(os.path.abspath(__file__)) + '/top100'
 for e in json.load(open(here + '/list.json')):
     k = e['key']
     if sys.argv[2:] and k not in sys.argv[2:]: continue

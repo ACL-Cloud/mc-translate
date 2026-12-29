@@ -1,9 +1,9 @@
 #!/bin/bash
 # One heavy task at a time on the test machine, after everything else: it shares its host with customers.
-[ "$HEAVY" ] || HEAVY=1 exec flock -o /opt/mc-translate/work/heavy.lock nice -n 19 "$0" "$@"
+[ "$HEAVY" ] || HEAVY=1 exec flock -o ${MC_TRANSLATE_HOME:-/opt/mc-translate}/work/heavy.lock nice -n 19 "$0" "$@"
 # The API classes are built apart from those of the development runs, which may be rebuilt during a translation.
 # nat.sh: rebuilds what changed and restarts the translation service, with everything the rehearsals recorded.
-. /opt/mc-translate/env.sh; cd $T
+. ${MC_TRANSLATE_HOME:-/opt/mc-translate}/env.sh; cd $T
 repo/cargo.sh build --release -p plugin-translate -p plugin-bridge -j 2 2>&1 | grep -E "^error" -A9 && exit 1
 systemctl stop mct-service 2>/dev/null; cp target/release/plugin-translate bin/; cp target/release/libplugin_bridge.so bin/plugin_bridge.so
 FAST=1 repo/shim/build.sh $T/repo/shim $MB $LIBS $EXTRA $T/work/shim $JDK || exit 1

@@ -2,7 +2,7 @@
 """worker.py: runs the lines "KIND KEY" of work/queue, as many at a time as work/workers says (1) and never the same one twice at once, until work/queue is removed.
 Add work with: echo "dev KEY" >> /opt/mc-translate/work/queue. One line is printed for each run."""
 import fcntl, os, subprocess, threading, time
-T = '/opt/mc-translate'; Q = T + '/work/queue'; busy, lock = set(), threading.Lock()
+T = os.environ.get('MC_TRANSLATE_HOME', '/opt/mc-translate'); Q = T + '/work/queue'; busy, lock = set(), threading.Lock()
 
 def take():
     with open(Q, 'r+') as f:

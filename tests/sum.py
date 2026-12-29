@@ -2,7 +2,7 @@
 """sum.py KIND [KEY...]: one line for each plugin: time of the run, lines the same / missing / added against the reference."""
 import json, os, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from diff import compare
-R = '/opt/mc-translate/runs/top/'; kind = sys.argv[1]
+R = os.environ.get('MC_TRANSLATE_HOME', '/opt/mc-translate') + '/runs/top/'; kind = sys.argv[1]
 keys = sys.argv[2:] or [e['key'] for e in json.load(open(os.path.dirname(os.path.abspath(__file__)) + '/top100/list.json'))]
 for k in keys:
     c = f'{R}{kind}/{k}/chat.json'

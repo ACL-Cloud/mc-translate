@@ -10,8 +10,49 @@ Runs existing Bukkit/Spigot/Paper plugins on a Pumpkin (Rust) Minecraft server, 
   commit cb66132), patched by `shim/patch_mock.py`; `shim/src/nativehost` links it to the server.
 - `tests/`: `scenario.py` plays the same actions on Paper (reference) and on the Rust server, `diff.py` compares.
 
-Our own helper scripts (`vm.sh`, `cargo.sh`, `tests/*.sh`) expect a dedicated Linux test machine with everything under
-`/opt/mc-translate` and the test library `tests/qalib.py` in `/opt/mc-qa`. Making this run anywhere is a good first contribution.
+## Portable build
+
+`setup.sh` prepares a private kit in `MC_TRANSLATE_HOME` (default `~/.cache/mc-translate`).
+It verifies the SHA-256 pins in `tools/portable.lock` before using downloaded artifacts,
+uses Cargo.lock for Rust crates, builds the shim and Prep with GraalVM 25.0.2 and compiles
+the Rust worker with the optional `portable` feature. The compiler targets x86-64-v2.
+The build host supplies the OS packages and Cargo. The preparation step uses the network.
+`--prepare-only` allows the trusted build steps to run for diagnostics even when runtime
+prerequisites are missing. It still returns nonzero in that case. No plugin is needed for setup.
+
+The public entry point is `translate.sh`. A lock serializes setup and compilation per home.
+The caller supplies a trusted output path and regular files. The CLI snapshots at most
+16 inputs and 256 MiB combined. The cache key includes the ordered input SHA-256 values,
+the source and toolchain lock fingerprint, the package version and the Minecraft version.
+Cache hits verify checksums and retain the original build measurements. Keep the installation,
+cache and checkout private to the builder. Run setup again after changes.
+
+Each cache miss starts a transient systemd user service with a cgroup memory ceiling, swap
+disabled, CPU affinity and a wall time limit. The limit covers archive analysis and compilation.
+Memory is the cgroup's memory.peak in bytes. Duration includes input staging and service startup.
+The deadline or an OOM kill can leave peak memory unknown. The service runs bubblewrap with
+private namespaces, an empty environment rebuilt from fixed settings, read-only system tools,
+kit and inputs, ephemeral /tmp and a writable job directory. Missing isolation fails the job.
+Never invoke the internal isolated-worker subcommand directly.
+
+Inside the sandbox, `tools/worker.py` checks entry paths and repacks the central directory
+before Rust and Java read it. Combined limits are 60,000 entries and 512 MiB expanded.
+Top-level plugin metadata comes from paper-plugin.yml or plugin.yml. The optional license
+field is self-declared. Unknown fields are null. A refused dependency refuses the entire group.
+The portable build uses static metadata without the VM's recorded reflection traces or captured
+libraries. Plugins that load extra classes at runtime may fail even when compilation succeeds.
+The output is intended for a confined bridge. Never execute it directly on the build host.
+
+Run `python3 -B -I tests/portable.py` for offline tests with synthetic archives and a simulated
+compiler. Run `cargo test --locked -p plugin-translate --features portable` for Rust tests.
+A native integration check requires a provisioned host and separately obtained plugin files.
+
+## Test VM
+
+The existing helpers (`vm.sh`, `cargo.sh`, `tests/*.sh`) still require a dedicated test machine.
+Their defaults remain `/opt/mc-translate` and `/opt/mc-qa`. Override them with `MC_TRANSLATE_HOME`
+and `MC_QA_HOME` for a relocated VM with matching env.sh and tools. Keep these paths separate
+from the portable kit. The VM service continues to use its original systemd isolation.
 
 ## Adapters (`adapters/NAME/`)
 
