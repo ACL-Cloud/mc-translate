@@ -460,6 +460,7 @@ public final class Prep {
         if (Files.isDirectory(dir)) try (var s = Files.list(dir)) { for (Path d : (Iterable<Path>) s.sorted()::iterator) if (Files.exists(d.resolve("adapter.txt"))) adapters.add(new Adapter(d)); }
         List<Plugin> all = new ArrayList<>();
         Map<String, byte[]> taken = new HashMap<>();
+        Set<String> fullReflection = new HashSet<>();
         for (int i = 4; i < a.length; i++) {
             Plugin p = new Plugin();
             p.name = Path.of(a[i]).getFileName().toString();
@@ -473,14 +474,26 @@ public final class Prep {
                 p.key = key(z, original);
             }
             add(p, new FileInputStream(a[i]));
-            Path c = cap.resolve(p.key);
+            // The portable worker selects verified captures by full source SHA-256
+            // and keeps each input separate even when descriptor CRC and size collide.
+            Path input = Path.of(a[i]);
+            Path c = System.getProperty("nativehost.originals") == null ? cap.resolve(p.key)
+                : input.resolveSibling("captured").resolve(p.name.replaceFirst("[.]jar$", ""));
             files(p, c);
+            Set<String> typeOnly = new HashSet<>();
             if (Files.isDirectory(c)) try (var s = Files.walk(c)) {
                 for (Path f : (Iterable<Path>) s.filter(Files::isRegularFile).sorted()::iterator) {
-                    if (f.toString().endsWith(".jar")) add(p, Files.newInputStream(f));
+                    if (f.toString().endsWith("-types.jar") && System.getProperty("nativehost.originals") != null) {
+                        // Only the trusted setup selects this mode. Keep named classes and
+                        // statically reached members without rooting every method in the library.
+                        Set<String> before = new HashSet<>(p.classes.keySet());
+                        add(p, Files.newInputStream(f));
+                        for (String name : p.classes.keySet()) if (!before.contains(name)) typeOnly.add(name);
+                    } else if (f.toString().endsWith(".jar")) add(p, Files.newInputStream(f));
                     else if (f.toString().endsWith(".class")) made(p, Files.readAllBytes(f), strip(f.getFileName().toString()));
                 }
             }
+            LuckPermsEvents.prepare(p.classes);
             StringBuilder properties = new StringBuilder();
             for (Adapter x : adapters) x.apply(p, a[0] + ":" + a[i], c, properties, a);
             p.properties = properties.toString();
@@ -505,6 +518,8 @@ public final class Prep {
                 for (String n : p.classes.keySet()) if (packages.contains(pack(n))) p.renamed.put(n, "p" + i + "/" + n);
             }
             for (var e : p.classes.entrySet()) if (!p.renamed.containsKey(e.getKey())) taken.put(e.getKey(), e.getValue());
+            for (String name : p.classes.keySet()) if (!typeOnly.contains(name))
+                fullReflection.add(p.renamed.getOrDefault(name, name));
             all.add(p);
         }
         // Who already wrote a class: identical copies are written once.
@@ -561,6 +576,11 @@ public final class Prep {
             w.print("{\"reflection\":[");
             String sep = "";
             for (String c : written) {
+                if (!fullReflection.contains(c)) {
+                    w.print(sep + "\n{\"type\":\"" + c.replace('/', '.') + "\"}");
+                    sep = ",";
+                    continue;
+                }
                 w.print(sep + "\n{\"type\":\"" + c.replace('/', '.') + "\"" + (jni.stream().anyMatch(c::startsWith) ? ",\"jniAccessible\":true" : "") + ",\"allDeclaredConstructors\":true,\"allDeclaredMethods\":true,\"allDeclaredFields\":true,\"allPublicMethods\":true" + (instantiable.contains(c) ? ",\"unsafeAllocated\":true}" : "}"));
                 sep = ",";
             }

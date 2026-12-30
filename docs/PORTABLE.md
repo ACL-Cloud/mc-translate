@@ -35,6 +35,57 @@ Peak RSS is the largest process measurement, not aggregate memory.
 | LuckPerms Bukkit 5.5.95 | 194.822 | 4,951,736,320 | Cache hit |
 | EssentialsX 2.22.1 | 129.270 | 6,140,370,944 | Cache hit |
 
+## Nested archives and startup libraries
+
+Run `python3 -B -I tests/portable.py` for offline regression tests. After setup,
+`python3 -B -I tests/portable-nested.py` fetches the pinned LuckPerms sample, runs
+the worker normalization and Prep in a network namespace and checks the actual
+classes and resources in the prepared JAR. It never starts the plugin.
+
+The portable worker recursively stages embedded `.jar` and `.jarinjar` entries
+(case insensitive) as libraries of their containing input. No plugin loader runs.
+The outer JAR remains the server input. Limits apply across the entire job,
+including expanded libraries (60,000 entries, 512 MiB, at most eight nested levels).
+Each level uses the same path, size, duplicate and ZIP checks. Unknown plugins
+receive no external downloads. Their nested content is covered by the input
+digest used for the cache, without independent publisher verification.
+
+For reviewed inputs, add `tools/libraries/<original-jar-sha256>.json` and rerun
+setup. The `nested` map pins exact top-level paths to SHA-256, including archives
+with custom extensions. The `libraries` map pins Maven Central coordinates to
+SHA-256 and optionally maps package prefixes under `relocate`. Include the pinned
+jar-relocator 1.7 coordinate when using relocation. Only setup fetches these
+artifacts and runs the relocator. It hashes the resulting files and indexes them
+by input digest. Translation checks the index, prepared files and pinned payload
+offline. The setup fingerprint covers the lock files and worker code.
+
+The LuckPerms Bukkit 5.5.95 lock uses checksums from its Dependency enum for
+the six global dependencies, four Bukkit dependencies, three relocation tools
+and the default H2 driver. Optional storage and messaging backends need their own
+review. Compiling these classes does not establish that the plugin's dynamic
+loader, file cache or reflection paths work under Native Image.
+
+## Isolated gameplay procedure (unverified)
+
+Use a disposable network namespace with loopback only, no JDK, and one writable
+server directory per plugin. Check the engine's `crates/pumpkin-plugin-wit/v0.2`
+against `crates/bridge/wit` (matching tree at mc-engine 33c7c7ee5). Build the
+bridge with `cargo build --locked -j2 -p plugin-bridge --features dev`, copy
+`libplugin_bridge.so` to `plugins/plugin_bridge.so` and place the original verified
+JAR there. Keep the verified result outside the writable server directory.
+Set `PLUGIN_BRIDGE_PROGRAM` to its absolute program path with sibling shared
+libraries. This selects the confined native launcher. Keep Landlock enabled.
+The bridge opens `plugins/.translated/link` and passes the socket and JAR paths.
+
+Use the native settings from `tests/scenario.py` with `[networking.java]` address
+`127.0.0.1:25611`, Bedrock, telemetry and update checks off. The scenario script
+itself binds all interfaces and clears its output directory on entry. Start the
+engine directly for a persistence test. Drive the repository robot with
+`MODE=ctl SERVER=127.0.0.1:25611 NAME=alice`. Check a saved home and teleport
+for SetHome and EssentialsX, then a group and inherited permission for LuckPerms.
+Stop cleanly, reuse the same server directory, reconnect with the same name and
+verify the saved values before any cleanup steps in the scenarios.
+
 ## What is missing at runtime
 
 `tools/prep/Prep.java` generates reflection metadata for plugin classes, known named
@@ -46,10 +97,15 @@ A reference to a reflection API alone cannot tell us whether those rules suffice
   reflective lookups. No declared loader, library list, nested JAR or direct
   URLClassLoader reference was found. Original key `ee520916-972022`.
 * LuckPerms Bukkit 5.5.95 uses BukkitLoaderPlugin and JarInJarClassLoader. The outer
-  archive contains `luckperms-bukkit.jarinjar`. Prep reads top-level classes and captures,
-  skipping that payload. The native build therefore lacks the implementation. Supply the
-  embedded archive and the libraries selected by the configured storage and messaging
-  backends before testing runtime behavior. Original key `8e8350b3-1509558`.
+  archive contains `luckperms-bukkit.jarinjar`. The original measurements above predate
+  the nested archive worker and startup library lock. Test the default H2 configuration
+  first. Original key `8e8350b3-1509558`.
+  Prep recognizes the 5.5.95 event factory by SHA-256. It emits 42 implementations
+  from the dispatcher list and inherited `@Param` getters, replacing Byte Buddy
+  with direct constructor calls. These conventions are specific to LuckPerms.
+  Failed dispatch also affects command list refresh and auto-op when enabled.
+  Offline JVM check with the kit JDK on PATH and a local copy of the pinned JAR:
+  `bash tests/luckperms-events.sh /path/to/LuckPerms.jar /path/to/kit/libs`.
 * EssentialsX 2.22.1 reports plugin name Essentials. No declared loader, library list,
   nested JAR or direct URLClassLoader reference was found. Enchantments, MaterialUtil
   and VersionUtil use reflection. Check these paths in a rehearsal. Original key

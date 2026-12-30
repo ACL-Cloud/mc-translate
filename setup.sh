@@ -53,6 +53,8 @@ while read -r sha url; do
         *.jar) cp "$f" "$stage/libs/" ;;
     esac
 done < tools/portable.lock
+python3 -B -I tools/libraries/setup.py "$stage" "$home/downloads"
+rm -f "$stage/Relocate.class"
 mkdir -p "$stage/mock/gen"
 cp tools/BuildParameters.java "$stage/mock/gen/"
 unset FAST PATCHED JAVAC_OPTS

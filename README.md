@@ -38,7 +38,7 @@ Run `python3 -B -I tests/portable-real.py` after setup for a networked integrati
 It downloads three pinned samples and checks translation, cache reuse, checksums and refusal.
 It does not run plugins or verify gameplay. On the 12-CPU test host, cold builds took
 125–195 seconds with peak process RSS of 4.42–5.72 GiB. See the [measurements and
-runtime gaps](docs/PORTABLE.md), especially the missing LuckPerms implementation.
+runtime gaps](docs/PORTABLE.md), including the new LuckPerms library checks.
 
 ## Where we are
 

@@ -1,5 +1,6 @@
 """Small offline regression tests. No Java, plugin execution or network."""
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -49,6 +50,73 @@ class Portable(unittest.TestCase):
         for field, cap in [('MAX_ENTRIES', 1), ('MAX_BYTES', 9)]:
             with patch.object(worker, field, cap), self.assertRaises(ValueError):
                 worker.normalize([self.jar, self.jar], self.root)
+
+    @staticmethod
+    def archive(**files):
+        stream = io.BytesIO()
+        with zipfile.ZipFile(stream, 'w', zipfile.ZIP_DEFLATED) as archive:
+            for name, body in files.items():
+                archive.writestr(name, body)
+        return stream.getvalue()
+
+    def test_nested_and_isolated(self):
+        leaf = self.archive(**{'lib/Test.class': b'class', 'config.yml': b'config'})
+        inner = self.archive(**{'more/another.JAR': leaf})
+        self.jar.write_bytes(self.archive(**{'dir/core.jarinjar': inner}))
+        other = self.root / 'other.jar'
+        other.write_bytes(self.archive(**{'dir/core.jarinjar': leaf}))
+        worker.normalize([self.jar, other], self.root)
+        for index, count in enumerate([2, 1]):
+            captures = list((self.root / 'captured' / str(index)).glob('lib-*.jar'))
+            self.assertEqual(len(captures), count)
+            with zipfile.ZipFile(max(captures, key=lambda p: len(p.name))) as jar:
+                self.assertEqual(jar.read('config.yml'), b'config')
+                self.assertEqual(jar.read('lib/Test.class'), b'class')
+
+    def test_nested_refusals(self):
+        deep = self.archive(item=b'hello')
+        for _ in range(9):
+            deep = self.archive(**{'deep.jar': deep})
+        for payload, reason in [(deep, 'levels'), (self.archive(**{'../bad': b'x'}), 'unsafe')]:
+            self.jar.write_bytes(self.archive(**{'test.jar': payload}))
+            with self.assertRaisesRegex(ValueError, reason):
+                worker.normalize([self.jar], self.root)
+        inner = self.archive(item=b'a' * 4096)
+        self.jar.write_bytes(self.archive(**{'test.jar': inner}))
+        for field, cap in [('MAX_ENTRIES', 1), ('MAX_BYTES', len(inner) + 1)]:
+            with patch.object(worker, field, cap), self.assertRaises(ValueError):
+                worker.normalize([self.jar], self.root)
+
+    def test_locked_libraries(self):
+        inner = self.archive(item=b'embedded')
+        self.jar.write_bytes(self.archive(**{'custom.bin': inner}))
+        source = worker.digest(self.jar)
+        bundle = self.root / source
+        bundle.mkdir()
+        library = bundle / 'lib-000.jar'
+        library.write_bytes(self.archive(item=b'library'))
+        manifest = bundle / 'index.json'
+
+        def lock(name, expected):
+            manifest.write_text(json.dumps({'nested': {name: expected},
+                                            'jars': {library.name: worker.digest(library)}}))
+            (self.root / 'sources.json').write_text(json.dumps({source: worker.digest(manifest)}))
+
+        lock('custom.bin', '0' * 64)
+        with self.assertRaisesRegex(ValueError, 'Nested archive checksum'):
+            worker.normalize([self.jar], self.root, self.root)
+        lock('missing.bin', '0' * 64)
+        with self.assertRaisesRegex(ValueError, 'Missing pinned'):
+            worker.normalize([self.jar], self.root, self.root)
+        lock('custom.bin', hashlib.sha256(inner).hexdigest())
+        worker.normalize([self.jar], self.root, self.root)
+        self.assertEqual(len(list((self.root / 'captured/0').glob('lib-*.jar'))), 2)
+        library.write_bytes(b'changed')
+        with self.assertRaisesRegex(ValueError, 'Library checksum'):
+            worker.normalize([self.jar], self.root, self.root)
+        manifest.write_text('{}')
+        with self.assertRaisesRegex(ValueError, 'Invalid library index'):
+            worker.normalize([self.jar], self.root, self.root)
 
     def test_cli_refusal(self):
         output = self.root / 'result'
